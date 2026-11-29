@@ -79,7 +79,7 @@ async function smtpSendSecure(config:SmtpConfig,message:ApplicationEmail):Promis
     await command("AUTH LOGIN",[334]);
     await command(Buffer.from(config.user,"utf8").toString("base64"),[334]);
     await command(Buffer.from(config.pass,"utf8").toString("base64"),[235]);
-    const from=cleanHeader(message.from??config.from);
+    const from="Petit Annonces <"+extractAddress(cleanHeader(message.from??config.from))+">";
     const envelopeFrom=extractAddress(config.user);
     await command(`MAIL FROM:<${envelopeFrom}>`,[250]);
     await command(`RCPT TO:<${extractAddress(message.to)}>`,[250,251]);
