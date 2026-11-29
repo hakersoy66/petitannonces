@@ -403,7 +403,14 @@ export async function registerStripeBillingRoutes(app: FastifyInstance) {
       }
     }catch(error){const code=error instanceof Error?error.message:"listing_renewal_failed";if(["listing_not_found","listing_not_expired","free_renewal_available"].includes(code))return reply.code(409).send({error:code});request.log.error({error},"site credit listing renewal failed");return reply.code(500).send({error:"listing_renewal_failed"})}
     try{
-      const params=new URLSearchParams();params.set("mode","payment");params.set("client_reference_id",user.id);params.set("customer_email",user.email);const nativeReturn=body.data.returnMode==="NATIVE";params.set("success_url",nativeReturn?`https://petitannonces.fr/app/return?target=listings&result=success&scheme=${encodeURIComponent(body.data.appScheme)}`:"https://petitannonces.fr/mon-compte/annonces?renewal=success");params.set("cancel_url",nativeReturn?`https://petitannonces.fr/app/return?target=listings&result=cancel&scheme=${encodeURIComponent(body.data.appScheme)}`:"https://petitannonces.fr/mon-compte/annonces?renewal=cancelled");params.set("line_items[0][quantity]","1");params.set("line_items[0][price_data][currency]",LISTING_RENEWAL_CURRENCY.toLowerCase());params.set("line_items[0][price_data][unit_amount]",String(LISTING_RENEWAL_COST_MINOR));params.set("line_items[0][price_data][product_data][name]",`Prolongation de 30 jours · ${listing.title??"Annonce"}`.slice(0,120));params.set("metadata[pa_listing_renewal]","true");params.set("metadata[pa_user_id]",user.id);params.set("metadata[pa_listing_id]",listing.id);params.set("metadata[pa_amount_minor]",String(LISTING_RENEWAL_COST_MINOR));const checkout=await stripeRequest("/v1/checkout/sessions",{method:"POST",body:params.toString()});const url=typeof checkout.payload.url==="string"?checkout.payload.url:null;if(!url)return reply.code(502).send({error:"stripe_checkout_url_missing"});return reply.send({url,amountMinor:LISTING_RENEWAL_COST_MINOR,currency:LISTING_RENEWAL_CURRENCY});
+      // Hold the listing through Stripe checkout lifetime; the expiry worker locks the same lifecycle row.
+      const hold=await prisma.$transaction(async tx=>{
+        const locked=await tx.$queryRawUnsafe<Array<{id:string}>>(`SELECT "id" FROM "Listing" WHERE "id"=$1 AND "sellerId"=$2 AND "status" IN (\'PUBLISHED\',\'EXPIRED\',\'DRAFT\') FOR UPDATE`,listing.id,user.id);
+        if(!locked.length)return false;
+        return Boolean(await tx.$executeRawUnsafe(`UPDATE "ListingLifecycle" SET "updatedAt"=CURRENT_TIMESTAMP WHERE "listingId"=$1`,listing.id));
+      });
+      if(!hold)return reply.code(409).send({error:"listing_not_expired"});
+      const params=new URLSearchParams();params.set("mode","payment");params.set("client_reference_id",user.id);params.set("customer_email",user.email);const nativeReturn=body.data.returnMode==="NATIVE";params.set("success_url",nativeReturn?`https://petitannonces.fr/app/return?target=listings&result=success&scheme=${encodeURIComponent(body.data.appScheme)}`:"https://petitannonces.fr/mon-compte/annonces?renewal=success");params.set("cancel_url",nativeReturn?`https://petitannonces.fr/app/return?target=listings&result=cancel&scheme=${encodeURIComponent(body.data.appScheme)}`:"https://petitannonces.fr/mon-compte/annonces?renewal=cancelled");params.set("line_items[0][quantity]","1");params.set("line_items[0][price_data][currency]",LISTING_RENEWAL_CURRENCY.toLowerCase());params.set("line_items[0][price_data][unit_amount]",String(LISTING_RENEWAL_COST_MINOR));params.set("line_items[0][price_data][product_data][name]",`Prolongation de 30 jours · ${listing.title??"Annonce"}`.slice(0,120));params.set("metadata[pa_listing_renewal]","true");params.set("metadata[pa_user_id]",user.id);params.set("metadata[pa_listing_id]",listing.id);params.set("metadata[pa_amount_minor]",String(LISTING_RENEWAL_COST_MINOR));const checkout=await stripeRequest("/v1/checkout/sessions",{method:"POST",body:params.toString()});const url=typeof checkout.payload.url==="string"?checkout.payload.url:null;const sessionId=typeof checkout.payload.id==="string"?checkout.payload.id:null;if(!url||!sessionId)return reply.code(502).send({error:"stripe_checkout_url_missing"});await prisma.$executeRawUnsafe(`INSERT INTO "AdminAuditEvent" ("id","actorUserId","action","entityType","entityId","metadata") VALUES ($1,$2,\'LISTING_RENEWAL_CHECKOUT_STARTED\',\'LISTING\',$3,$4::jsonb)`,randomUUID(),user.id,listing.id,JSON.stringify({sessionId}));return reply.send({url,amountMinor:LISTING_RENEWAL_COST_MINOR,currency:LISTING_RENEWAL_CURRENCY});
     }catch(error){request.log.error({error},"listing renewal checkout failed");return reply.code(503).send({error:"stripe_listing_renewal_unavailable"})}
   });
 
@@ -830,9 +837,15 @@ export async function registerStripeBillingRoutes(app: FastifyInstance) {
         const handledPromotion=handledExtra||await handlePromotionStripeEvent(event.type,obj);
         if(!handledPromotion){const handledCredit=await handleSiteCreditCheckoutEvent(event.type,obj);if(!handledCredit){
           const handledProBF=await handleProBlackFridayCheckoutEvent(event.type,obj);
-          if(!handledProBF&&(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded")){
-            const handledRenewal=await handleListingRenewalCheckoutCompleted(obj);
-            if(!handledRenewal)await handleCheckoutCompleted(obj);
+          if(!handledProBF){
+            const completed=event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded";
+            const renewal=(obj.metadata as Record<string,unknown>|undefined)?.pa_listing_renewal==="true";
+            if(renewal){
+              if(completed)await handleListingRenewalCheckoutCompleted(obj);
+              const closed=(completed&&obj.payment_status==="paid")||event.type==="checkout.session.expired"||event.type==="checkout.session.async_payment_failed";
+              const listingId=(obj.metadata as Record<string,unknown>).pa_listing_id;
+              if(closed&&typeof listingId==="string"&&typeof obj.id==="string")await prisma.$executeRawUnsafe(`INSERT INTO "AdminAuditEvent" ("id","action","entityType","entityId","metadata") VALUES ($1,'LISTING_RENEWAL_CHECKOUT_CLOSED','LISTING',$2,$3::jsonb)`,randomUUID(),listingId,JSON.stringify({sessionId:obj.id,eventType:event.type}));
+            }else if(completed)await handleCheckoutCompleted(obj);
           }
         }}
       }
