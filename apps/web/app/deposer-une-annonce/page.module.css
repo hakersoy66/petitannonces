@@ -14,3 +14,12 @@
  .main{padding-top:18px;padding-bottom:calc(28px + env(safe-area-inset-bottom));overflow:visible}
  .shell{width:calc(100% - 20px);min-width:0;margin-inline:auto}
 }
+
+/* Shared header/footer now own the viewport edges: keep listing creation content-sized. */
+.page{min-height:0}
+.main{padding-bottom:24px}
+:global(body):has(.page)>:global(.pa-common-footer){margin-top:0!important}
+@media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen){
+ .page{min-height:0}
+ .main{padding-bottom:16px}
+}
