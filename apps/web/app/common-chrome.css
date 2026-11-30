@@ -158,3 +158,8 @@ html[data-pa-home-theme=dark] body .mobile-bottom-nav .mobile-bottom-count{box-s
  .pa-common-header[data-home=false] .top{grid-template-rows:auto;row-gap:0}
 }
 html.pa-native-shell .pa-common-header[data-home=false] .top>.ai-preview-search{display:none!important}
+
+/* Match the central mobile/PWA action to the brand logo. */
+body .mobile-bottom-nav :is(a,button).is-post{background:#1949b8!important;color:#fff!important;box-shadow:0 5px 14px #1949b83d!important}
+body .mobile-bottom-nav :is(a,button).is-post.is-active{box-shadow:0 5px 14px #1949b84d,inset 0 0 0 2px #ffffff30!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-post{background:#1949b8!important;color:#fff!important}
