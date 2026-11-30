@@ -145,3 +145,13 @@ body:has(.pa-demo-home) .pa-demo-home .ad .preview-ad-meta{max-width:100%;min-wi
  body:has(.pa-demo-home) .pa-demo-header .top .ai-suggestions a>span{min-width:0;overflow-wrap:anywhere}
 }
 @media(max-width:380px){body:has(.pa-demo-home) .pa-demo-header .fullheader .nav>a.header-post{min-width:30px;width:30px}body:has(.pa-demo-home) .pa-demo-header .original-header-logo{width:98px!important}body:has(.pa-demo-home) .pa-demo-header .fullheader .nav{gap:3px}}
+
+/* Homepage dark-mode contrast: links, filters, cards and selected chips. */
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface :is(.link,.citycard span,.storecard small){color:#a8c9ff!important}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .category-feed .sectionhead .link{background:#294568;color:#dbeafe!important}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface :is(.popular-search small,.citycard small,.sectionhead p,.empty){color:#b4c5dc!important}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface :is(.citycard,.storecard,.promo){border-color:#34455e}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .chips button.active{background:#294568!important;border-color:#547cac!important;color:#e5efff!important}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .tile svg{background:#294568!important;color:#b9d6ff!important}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .filters input::placeholder{color:#a8b8ce;opacity:1}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .preview-city-select{color:#e5edf9}

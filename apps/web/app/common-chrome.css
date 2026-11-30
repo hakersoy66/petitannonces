@@ -129,3 +129,19 @@ html[data-pa-home-theme=dark] .pa-common-header .nav #theme{background:#1b293e;b
  .pa-common-header .nav .nav-icon:focus-visible,.pa-common-header .nav #theme:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 }
 @media(max-width:360px){.pa-common-header .nav .nav-icon,.pa-common-header .nav #theme{width:34px;min-width:34px;height:36px;min-height:36px}}
+
+/* Dark-mode shared navigation: avoid light selection panels and washed-out text. */
+html[data-pa-home-theme=dark] body>.pa-common-header.site-header{border-bottom-color:#34455e!important}
+html[data-pa-home-theme=dark] .pa-common-header .original-header-logo{background:transparent!important;padding:0!important;border-radius:0!important;filter:brightness(0) invert(1)!important}
+html[data-pa-home-theme=dark] .pa-common-header .ai-mark{color:#a8c9ff}
+html[data-pa-home-theme=dark] .pa-common-header .ai-preview-search input::placeholder{color:#a8b8ce;opacity:1}
+html[data-pa-home-theme=dark] .pa-common-header .ai-suggestions small{color:#b4c5dc}
+html[data-pa-home-theme=dark] .pa-common-header .nav .nav-icon,html[data-pa-home-theme=dark] .pa-common-header .nav #theme{background:#243958!important;border-color:#3e577b!important;color:#b9d6ff!important}
+html[data-pa-home-theme=dark] .pa-common-header .nav .nav-icon:hover,html[data-pa-home-theme=dark] .pa-common-header .nav #theme:hover{background:#304b70!important;color:#fff!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav,html[data-pa-home-theme=dark] body .mobile-bottom-nav:before{background:#172438!important;border-color:#34455e!important;box-shadow:none!important;color:#e5edf9!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button):not(.is-post){background:transparent!important;color:#c5d6ef!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-active:not(.is-post){background:#294568!important;color:#e5efff!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-active:not(.is-post) :is(svg,small){color:#e5efff!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-post{color:#fff!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-post.is-active{box-shadow:0 5px 14px #2563eb40,inset 0 0 0 2px #ffffff30!important}
+html[data-pa-home-theme=dark] body .mobile-bottom-nav .mobile-bottom-count{box-shadow:0 0 0 2px #172438!important}
