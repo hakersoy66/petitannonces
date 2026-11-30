@@ -79,3 +79,39 @@ body>.pa-common-footer{display:block;width:100%;margin:24px 0 0;padding:0;backgr
 /* Keep the dedicated mobile messaging viewport free of footer scrolling. */
 body.pa-messages-page>.pa-common-footer{display:none!important}
 @media print{body>.pa-common-header,body>.pa-common-footer,.pa-common-header-spacer{display:none!important}}
+
+/* Solid, sharp mobile/PWA header; account and messages remain in bottom navigation. */
+@media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen) {
+ body>.pa-common-header.site-header, body>.pa-common-header.site-header[data-pinned=true] {
+  background:#fff!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;box-shadow:0 1px 0 #e1e9f4!important;
+ }
+ body>.pa-common-header .fullheader, body>.pa-common-header .top {background:#fff;opacity:1;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+ .pa-common-header .header-strip{display:none}
+ .pa-common-header .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;min-height:0;padding:10px 12px 10px}
+ .pa-common-header .top>.ai-preview-search{grid-column:1/-1;grid-row:2;max-width:none;width:100%;margin:0;min-width:0;order:0}
+ .pa-common-header .nav{grid-column:2;grid-row:1;gap:9px;justify-content:flex-end}
+ .pa-common-header .nav>a.chrome-desktop-only{display:none!important}
+ .pa-common-header .nav .nav-icon,.pa-common-header .nav>a.chrome-post{width:37px;min-width:37px;height:38px;min-height:38px;padding:0;margin:0;flex-shrink:0;opacity:1;filter:none}
+ .pa-common-header .nav .nav-icon{color:#26364b;border-color:#dbe4f1}
+ .pa-common-header .nav .nav-icon svg,.pa-common-header .nav .chrome-post svg{width:18px;height:18px;opacity:1;filter:none}
+ .pa-common-header .nav #theme{width:30px;min-width:30px;height:38px;min-height:38px;opacity:1;filter:none}
+ .pa-common-header .nav .chrome-post .nav-post-label{display:none}
+ .pa-common-header .original-header-logo{width:130px!important;max-width:100%!important;height:30px!important;max-height:30px!important;opacity:1;filter:none}
+ .pa-common-header .brand picture{max-width:100%;min-width:0}
+ html[data-pa-home-theme=dark] body>.pa-common-header.site-header,html[data-pa-home-theme=dark] body>.pa-common-header.site-header[data-pinned=true],html[data-pa-home-theme=dark] body>.pa-common-header .fullheader,html[data-pa-home-theme=dark] body>.pa-common-header .top{background:#111d31!important;box-shadow:none!important}
+ html[data-pa-home-theme=dark] .pa-common-header .nav .nav-icon{color:#dbeafe;border-color:#34455e}
+}
+@media(max-width:360px){
+ .pa-common-header .top{gap:7px;padding-inline:9px}
+ .pa-common-header .nav{gap:6px}
+ .pa-common-header .nav .nav-icon,.pa-common-header .nav>a.chrome-post{width:33px;min-width:33px;height:36px;min-height:36px}
+ .pa-common-header .nav #theme{width:27px;min-width:27px}
+ .pa-common-header .original-header-logo{width:112px!important}
+}
+/* iOS standalone: leave a solid buffer below the system status-bar blur. */
+@supports (-webkit-touch-callout:none) {
+ @media (display-mode:standalone), (display-mode:fullscreen) {
+  body>.pa-common-header.site-header,body>.pa-common-header.site-header[data-pinned=true]{padding-top:max(16px,env(safe-area-inset-top,0px))!important}
+ }
+}
