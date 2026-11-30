@@ -122,7 +122,7 @@ export default async function CategoryLandingPage({params,searchParams}:Props){
    </form>
   </section>}
 
-  {!premium&&children.length>0&&<section className={styles.categoryRailWrap} aria-label="Sous-catégories"><div className={styles.categoryRailLabel}><span>Sous-catégories</span><small>{children.length} choix</small></div><div className={styles.categoryRail}>{children.map(child=><a key={child.slug} href={`/categorie/${child.slug}`}><span>{child.name}</span><AppIcon name="chevron-right"/></a>)}</div></section>}
+  {!premium&&children.length>0&&<section className={styles.categoryRailWrap} aria-label="Sous-catégories"><div className={styles.categoryRailLabel}><span>Sous-catégories</span><small>{children.length} choix</small></div><div className={styles.categoryRail}>{children.map(child=><a key={child.slug} href={`/categorie/${child.slug}`}><AppIcon name={category.domain==="REAL_ESTATE"?"home":category.domain==="VEHICLE"?"car":"list"}/><span>{child.name}</span><AppIcon name="chevron-right"/></a>)}</div></section>}
 
   {productLongtailLinks.length>0&&<section className={styles.categoryRailWrap} aria-label="Recherches populaires"><div className={styles.categoryRailLabel}><span>Recherches populaires</span><small>Occasion</small></div><div className={styles.categoryRail}>{productLongtailLinks.map(item=><a key={item.href} href={item.href}><span>{item.label}</span><AppIcon name="chevron-right"/></a>)}</div></section>}
 

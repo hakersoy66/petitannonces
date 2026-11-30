@@ -35,3 +35,10 @@
  .page input,.page select,.page textarea,.page button{font-size:16px!important}
 }
 @media(max-width:390px){.stats{grid-template-columns:1fr!important}}
+
+
+/* 2026-11-30 shared marketplace visual refresh */
+.page{--ui-bg:#f3f6fc;--ui-card:#fff;--ui-ink:#142747;--ui-muted:#62718b;--ui-line:#dce5f2;--ui-soft:#edf4ff;--ui-blue:#174bb4;color:var(--ui-ink)}
+:global(html[data-pa-home-theme=dark]) .page{--ui-bg:#111d31;--ui-card:#1b293e;--ui-ink:#e7effc;--ui-muted:#b4c5dc;--ui-line:#344963;--ui-soft:#243958;--ui-blue:#b9d6ff;color-scheme:dark}
+.page{background:var(--ui-bg)!important;min-height:0}.page .card,.page .panel{border-radius:17px!important}.page .hero{background:linear-gradient(125deg,#102b60,#174bb4)!important}.page .hero h1{color:#fff!important}
+.page :is(.card,.panel){background:var(--ui-card)!important;border-color:var(--ui-line)!important;color:var(--ui-ink);box-shadow:none!important}.page :is(.top p,.card p){color:var(--ui-muted)!important}:global(html[data-pa-home-theme=dark]) .page :is(.card h2,.card h3,.top h1){color:var(--ui-ink)!important}

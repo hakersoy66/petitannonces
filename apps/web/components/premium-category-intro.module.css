@@ -125,3 +125,13 @@
 @media (max-width:350px) {
   .hero .inner { padding:17px 12px; }
 }
+
+
+/* 2026-11-30 shared marketplace visual refresh */
+.hero{--ui-bg:#f3f6fc;--ui-card:#fff;--ui-ink:#142747;--ui-muted:#62718b;--ui-line:#dce5f2;--ui-soft:#edf4ff;--ui-blue:#174bb4;color:var(--ui-ink)}
+:global(html[data-pa-home-theme=dark]) .hero{--ui-bg:#111d31;--ui-card:#1b293e;--ui-ink:#e7effc;--ui-muted:#b4c5dc;--ui-line:#344963;--ui-soft:#243958;--ui-blue:#b9d6ff;color-scheme:dark}.explore{--ui-bg:#f3f6fc;--ui-card:#fff;--ui-ink:#142747;--ui-muted:#62718b;--ui-line:#dce5f2;--ui-soft:#edf4ff;--ui-blue:#174bb4;color:var(--ui-ink)}
+:global(html[data-pa-home-theme=dark]) .explore{--ui-bg:#111d31;--ui-card:#1b293e;--ui-ink:#e7effc;--ui-muted:#b4c5dc;--ui-line:#344963;--ui-soft:#243958;--ui-blue:#b9d6ff;color-scheme:dark}
+.hero{border:1px solid var(--ui-line);border-radius:20px;background:linear-gradient(120deg,#102b60,#174bb4)!important;color:white}.hero:before,.hero:after{opacity:.22}.intro h1{color:#fff!important;font-size:clamp(28px,3.6vw,43px)}.intro>span,.intro p{color:#dbeafe!important}.hero .search{background:var(--ui-card)!important;border-color:var(--ui-line)!important;box-shadow:none}.hero .search button{background:#2563eb!important;color:white}.hero .assurance{color:#e5efff!important}.hero .assurance a,.hero .assurance span{color:#e5efff!important}.explore .types a{border-color:var(--ui-line)!important;background:var(--ui-card)!important;color:var(--ui-ink)!important;box-shadow:none}.explore .types strong,.explore .exploreHead h2{color:var(--ui-ink)!important}.explore .types a i{background:var(--ui-soft)!important;color:var(--ui-blue)!important}.explore .types a span,.explore .exploreHead a,.explore .exploreHead span{color:var(--ui-blue)!important}.explore .types .current{outline:2px solid #2563eb;outline-offset:-2px}
+@media(max-width:760px){.hero .inner{padding:16px 0!important;width:calc(100% - 24px)!important}.hero .intro h1{font-size:26px!important}.hero .intro p{font-size:13px!important}.hero .search{margin-top:14px!important}.hero .assurance a[href="/deposer-annonce-gratuite"]{display:none!important}.explore .types{gap:8px!important}}
+.hero :is(.search input){background:var(--ui-card)!important;border-color:var(--ui-line)!important;color:var(--ui-ink)!important}
+.hero :is(input,textarea)::placeholder{color:var(--ui-muted);opacity:1}:global(html[data-pa-home-theme=dark]) .hero :is(.search label>span){color:var(--ui-ink)!important}.hero :is(.search label>div){background:var(--ui-soft)!important;border-color:var(--ui-line)!important;color:var(--ui-blue)!important}
