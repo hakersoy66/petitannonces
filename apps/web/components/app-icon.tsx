@@ -2,7 +2,7 @@ import "./professional-card-label.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { config, type IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
-  faArrowLeft, faArrowRight, faBell, faBolt, faBox, faBriefcase, faCalendarDays,
+  faMoon, faSun, faArrowLeft, faArrowRight, faBell, faBolt, faBox, faBriefcase, faCalendarDays,
   faCamera, faCar, faCheck, faChevronDown, faChevronLeft, faChevronRight,
   faCircleCheck, faCircleInfo, faClock, faComments, faCreditCard, faDoorOpen,
   faEnvelope, faEye, faFutbol, faGasPump, faGaugeHigh, faGears, faHandshake,
@@ -17,7 +17,7 @@ import { faHeart } from "@fortawesome/free-regular-svg-icons";
 config.autoAddCss = false;
 
 export type AppIconName =
-  | "arrow-left" | "arrow-right" | "bell" | "bolt" | "box" | "briefcase" | "calendar"
+  | "moon" | "sun" | "arrow-left" | "arrow-right" | "bell" | "bolt" | "box" | "briefcase" | "calendar"
   | "camera" | "car" | "check" | "chevron-down" | "chevron-left" | "chevron-right"
   | "circle-check" | "info" | "clock" | "comments" | "credit-card" | "door"
   | "envelope" | "eye" | "football" | "fuel" | "gauge" | "gears" | "handshake" | "heart"
@@ -28,7 +28,7 @@ export type AppIconName =
   | "motorcycle" | "paw" | "wifi" | "grip" | "ellipsis" | "xmark";
 
 const icons: Record<AppIconName, IconDefinition> = {
-  "arrow-left": faArrowLeft, "arrow-right": faArrowRight, bell: faBell, bolt: faBolt,
+  moon: faMoon, sun: faSun, "arrow-left": faArrowLeft, "arrow-right": faArrowRight, bell: faBell, bolt: faBolt,
   box: faBox, briefcase: faBriefcase, calendar: faCalendarDays, camera: faCamera, car: faCar,
   check: faCheck, "chevron-down": faChevronDown, "chevron-left": faChevronLeft,
   "chevron-right": faChevronRight, "circle-check": faCircleCheck, info: faCircleInfo,
