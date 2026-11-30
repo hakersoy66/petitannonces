@@ -277,6 +277,7 @@ export async function registerSeoPublicRoutes(app: FastifyInstance) {
 
   app.get("/seo/city/:city", async (request, reply) => {
     const p=z.object({city:z.string().min(1)}).safeParse(request.params);if(!p.success)return reply.code(400).send({error:"invalid_route"});
+    const q=z.object({page:z.coerce.number().int().min(1).max(10000).default(1)}).safeParse(request.query??{});if(!q.success)return reply.code(400).send({error:"invalid_page"});const offset=(q.data.page-1)*24;
     const rows=await prisma.$queryRawUnsafe<Array<{city:string;count:bigint}>>(`SELECT "city",COUNT(*)::bigint AS "count" FROM "Listing" WHERE "status"='PUBLISHED' AND "city" IS NOT NULL AND BTRIM("city")<>'' GROUP BY "city" ORDER BY COUNT(*) DESC,MAX("updatedAt") DESC`);
     const matches=rows.filter(x=>slugify(x.city)===p.data.city);if(!matches.length)return reply.code(404).send({error:"not_found"});
     const resolved=matches[0]!.city;const variants=matches.map(x=>x.city);
@@ -299,7 +300,7 @@ export async function registerSeoPublicRoutes(app: FastifyInstance) {
                 (SELECT 'https://petitannonces.fr/api/media/watermark/' || lm."id" FROM "ListingMedia" lm WHERE lm."listingId"=l."id" AND lm."status"='READY' AND lm."publicUrl" IS NOT NULL ORDER BY lm."isCover" DESC,lm."sortOrder" ASC,lm."createdAt" ASC LIMIT 1) AS "imageUrl"
          FROM "Listing" l JOIN "Category" c ON c."id"=l."categoryId" LEFT JOIN "PropertyDetails" p ON p."listingId"=l."id"
          WHERE l."status"='PUBLISHED' AND l."slug" IS NOT NULL AND l."city" = ANY($1::text[])
-         ORDER BY l."publishedAt" DESC NULLS LAST,l."updatedAt" DESC LIMIT 24`,variants),
+         ORDER BY l."publishedAt" DESC NULLS LAST,l."updatedAt" DESC,l."id" ASC LIMIT 24 OFFSET $2`,variants,offset),
     ]);
     const total=Number(stats[0]?.count??0n);
     const s=stats[0];
