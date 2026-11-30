@@ -1,8 +1,9 @@
 "use client";
 import {useEffect} from "react";
 
-export function ListingViewTracker({listingId}:{listingId:string}){
+export function ListingViewTracker({listingId,categorySlug}:{listingId:string;categorySlug?:string}){
  useEffect(()=>{
+  try{if(categorySlug&&localStorage.getItem("pa.home.v2.recommend-optout")!=="true")localStorage.setItem("pa.home.v2.interest",JSON.stringify({slug:categorySlug,id:listingId,at:Date.now()}))}catch{}
   let cancelled=false;
   let timeoutId:number|undefined;
   let idleId:number|undefined;
@@ -17,6 +18,6 @@ export function ListingViewTracker({listingId}:{listingId:string}){
   if(typeof win.requestIdleCallback==="function")idleId=win.requestIdleCallback(send,{timeout:1800});
   else timeoutId=window.setTimeout(send,900);
   return()=>{cancelled=true;if(idleId!==undefined&&typeof win.cancelIdleCallback==="function")win.cancelIdleCallback(idleId);if(timeoutId!==undefined)window.clearTimeout(timeoutId)};
- },[listingId]);
+ },[listingId,categorySlug]);
  return null;
 }

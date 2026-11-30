@@ -13,7 +13,7 @@ type Category={id:string;name:string;slug:string;domain:string;children?:Categor
 type HeaderSummary={unreadConversations:number;pendingOffers:number;unreadNotifications:number};
 type SearchSuggestion={type:"listing";label:string;value:string;id?:string;imageUrl?:string|null;priceMinor?:number|null;currency?:string|null;city?:string|null};
 type PublicSiteConfig={siteName:string;tagline:string;logoUrl:string|null;mobileLogoUrl:string|null;accentColor:string;navigationCategorySlugs?:string[]};
-function paletteLogo(url:string|null|undefined){if(url==="https://media.petitannonces.fr/site/branding/logo/b60ecd01-8295-4e6b-acfc-7015099bda8b.svg")return "/preview-palette-logo.svg";if(url==="https://media.petitannonces.fr/site/branding/mobileLogo/a9ac39cc-0391-437a-ab1c-cd619c38fd69.svg")return "/preview-palette-mobileLogo.svg";return url??undefined;}
+function paletteLogo(url:string|null|undefined){if(url==="https://media.petitannonces.fr/site/branding/logo/b60ecd01-8295-4e6b-acfc-7015099bda8b.svg")return "/preview-palette-logo.svg?v=2";if(url==="https://media.petitannonces.fr/site/branding/mobileLogo/a9ac39cc-0391-437a-ab1c-cd619c38fd69.svg")return "/preview-palette-mobileLogo.svg?v=2";return url??undefined;}
 function apiBase(){return (process.env.NEXT_PUBLIC_API_URL??"/api").replace(/\/$/,"");}
 function formatSuggestionPrice(priceMinor?:number|null,currency?:string|null){if(priceMinor==null||!Number.isFinite(priceMinor))return null;try{return new Intl.NumberFormat("fr-FR",{style:"currency",currency:currency||"EUR",maximumFractionDigits:0}).format(priceMinor/100)}catch{return `${Math.round(priceMinor/100)} €`}}
 

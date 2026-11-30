@@ -47,3 +47,22 @@ export function RotatingDiscovery({pool}:{pool:DemoListing[]}){
  },[pool]);
  return <div className="cards" data-discovery-rotating="true">{items.map(item=><DemoCard key={item.id} item={item}/>)}{!items.length&&<p className="empty">Aucune annonce disponible pour le moment.</p>}</div>
 }
+
+/** Recommendations are based on the last category viewed on this device only. */
+export function PersonalizedDemoFeed({initial}:{initial:DemoListing[]}){
+ const [items,setItems]=useState(initial),[personal,setPersonal]=useState(false),[optout,setOptout]=useState(false);
+ useEffect(()=>{
+  const disabled=load<boolean>("recommend-optout",false);setOptout(disabled);if(disabled)return;
+  const interest=load<{slug:string;id:string;at:number}|null>("interest",null);
+  if(!interest?.slug||Date.now()-interest.at>30*86400000)return;
+  const a=new AbortController();fetch(api+"/search?"+new URLSearchParams({category:interest.slug,limit:"12",sort:"recent"}),{signal:a.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(p=>{if(a.signal.aborted)return;const rows=(p.items??[]).filter((x:DemoListing)=>x.slug&&x.id!==interest.id).slice(0,6);if(rows.length){setItems(rows);setPersonal(true)}}).catch(()=>{});return()=>a.abort();
+ },[initial]);
+ function toggle(){const next=!optout;save("recommend-optout",next);try{localStorage.removeItem(storage+"interest")}catch{}setOptout(next);setPersonal(false);setItems(initial)}
+ return <section className="feature smart-feed" id="recommended"><div className="sectionhead"><div><h2>{personal?"Pour vous, selon vos visites":"À découvrir pour vous"}</h2><p>{personal?"Des annonces de la dernière catégorie que vous avez consultée.":"Une sélection d’annonces à explorer."}</p></div></div><div className="cards">{items.map(x=><DemoCard item={x} key={x.id}/>)}{!items.length&&<p className="empty">Aucune annonce disponible pour le moment.</p>}</div><button type="button" className="recommend-setting" onClick={toggle}>{optout?"Activer les suggestions personnalisées":"Désactiver les suggestions personnalisées"}</button></section>
+}
+export function GuestBenefits(){
+ const [guest,setGuest]=useState(false),[dismissed,setDismissed]=useState(true);
+ useEffect(()=>{const a=new AbortController();setDismissed(load<number>("benefits-dismissed",0)>Date.now());fetch(api+"/auth/me",{credentials:"include",signal:a.signal,cache:"no-store"}).then(r=>{if(!a.signal.aborted)setGuest(r.status===401)}).catch(()=>{});return()=>a.abort()},[]);
+ if(!guest||dismissed)return null;
+ return <section className="feature guest-benefits" aria-label="Les avantages d’un compte gratuit"><button type="button" className="guest-benefits-close" aria-label="Masquer les avantages" onClick={()=>{save("benefits-dismissed",Date.now()+7*86400000);setDismissed(true)}}><AppIcon name="xmark"/></button><div className="guest-benefits-icon"><AppIcon name="user"/></div><div className="guest-benefits-copy"><h2>Vos bonnes affaires commencent ici</h2><p>Créez un compte gratuit pour profiter de tous vos avantages.</p><div className="guest-benefits-points"><span><AppIcon name="heart"/> Gardez vos favoris</span><span><AppIcon name="bell"/> Soyez alerté des baisses de prix</span><span><AppIcon name="message"/> Échangez avec les vendeurs</span></div><div className="guest-benefits-actions"><a href="/inscription">Créer mon compte gratuit <AppIcon name="arrow-right"/></a><a href="/connexion">Me connecter</a></div></div></section>
+}
