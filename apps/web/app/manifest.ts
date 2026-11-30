@@ -53,7 +53,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     related_applications:[{platform:"play",id:"fr.petitannonces.petitannoncesapp",url:"https://play.google.com/store/apps/details?id=fr.petitannonces.petitannoncesapp"},{platform:"webapp",url:"/manifest.webmanifest",id:"https://petitannonces.fr/"}],
     prefer_related_applications:false,
     share_target:{action:"/importer-une-annonce?source=pwa-share",method:"GET",enctype:"application/x-www-form-urlencoded",params:{title:"share_title",text:"share_text",url:"share_url"}},
-    background_color:"#ffffff",theme_color:site.accentColor?.toLowerCase()==="#5b4cf0"?"#2563eb":(site.accentColor||"#2563eb"),lang:"fr-FR",categories:["shopping","business","lifestyle"],
+    background_color:"#1949b8",theme_color:site.accentColor?.toLowerCase()==="#5b4cf0"?"#2563eb":(site.accentColor||"#2563eb"),lang:"fr-FR",categories:["shopping","business","lifestyle"],
     icons,
     shortcuts:[
       {name:"Rechercher",short_name:"Rechercher",description:"Rechercher une annonce",url:"/recherche?source=pwa",icons:[{src:shortcutIcon,sizes:shortcutSizes,type:imageType(shortcutIcon)}]},

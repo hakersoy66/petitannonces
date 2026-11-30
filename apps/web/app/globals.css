@@ -748,7 +748,7 @@ input,select,textarea,button{max-width:100%}
 
 /* 2026-09-08 installed PWA launch splash — skipped until onboarding is complete */
 @layer components{
-  .pwa-launch-splash{position:fixed;z-index:10000;inset:0;display:none;place-items:center;background:#2563eb;color:#fff;padding:max(24px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));overscroll-behavior:none;touch-action:none;animation:pwaLaunchSplashFade .18s ease .82s forwards}
+  .pwa-launch-splash{position:fixed;z-index:10000;inset:0;display:none;place-items:center;background:#1949b8;color:#fff;padding:max(24px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));overscroll-behavior:none;touch-action:none;animation:pwaLaunchSplashFade .18s ease .82s forwards}
   html.pa-pwa-launch-splash-active .pwa-launch-splash{display:grid}
   .pwa-launch-splash-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:translateY(-2vh)}
   .pwa-launch-splash-logo{display:block;width:min(38.4vw,196px);height:auto;max-height:132px;object-fit:contain;filter:drop-shadow(0 10px 28px rgba(20,52,100,.16))}
