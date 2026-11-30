@@ -123,3 +123,88 @@
   .page{background:#f8f9fc!important}
   .main{padding-top:max(10px,env(safe-area-inset-top))!important}
 }
+
+/* Modern shared sign-in / sign-up surfaces. Scoped to these two routes. */
+.modern{--auth-bg:#f3f6fc;--auth-card:#fff;--auth-ink:#142747;--auth-muted:#62718b;--auth-line:#dce5f2;--auth-soft:#edf4ff;--auth-accent:#174bb4;min-height:0;background:var(--auth-bg);color:var(--auth-ink);overflow-x:clip}
+.modern .main{width:min(1120px,calc(100% - 48px));padding:36px 0 32px}
+.modern .authGrid,.modern .wizardFrame{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:start}
+.modern .wizardMain{max-width:1120px!important;padding-top:36px!important}
+.modern .formCard,.modern .wizardShell{width:100%;min-width:0;box-sizing:border-box;padding:30px!important;border:1px solid var(--auth-line)!important;border-radius:22px!important;background:var(--auth-card)!important;color:var(--auth-ink);box-shadow:0 12px 35px #173a7510!important;backdrop-filter:none}
+.modern .authEmblem{display:grid;place-items:center;width:48px;height:48px;margin:0 0 14px;border:1px solid #cfe0fc;border-radius:15px;background:var(--auth-soft);color:var(--auth-accent);font-size:21px}
+.modern .eyebrow{font-size:11px!important;letter-spacing:.11em;color:var(--auth-accent);margin-bottom:8px!important}
+.modern .title,.modern .wizardTop h1{font-size:clamp(28px,3vw,36px)!important;letter-spacing:-.035em!important;line-height:1.13!important;margin:0 0 10px!important;color:var(--auth-ink)}
+.modern .lead,.modern .authIntro{font-size:14px;line-height:1.55;color:var(--auth-muted);margin:0 0 20px}
+.modern .authIntro{margin-bottom:12px}
+.modern .switcher{background:var(--auth-soft);border:1px solid var(--auth-line);border-radius:12px;padding:4px;margin:0 0 20px!important;gap:4px}
+.modern .switcher a{display:grid;place-items:center;min-height:42px;padding:7px;box-sizing:border-box;color:var(--auth-muted);font-size:13px!important}
+.modern .switcher .active{background:var(--auth-card);color:var(--auth-accent)}
+.modern .form,.modern .wizardCard{gap:16px!important}
+.modern .field{font-size:13px!important;gap:7px!important;color:var(--auth-ink);min-width:0}
+.modern .field input,.modern .field select{font-size:16px!important;min-height:50px!important;border:1px solid var(--auth-line);border-radius:12px!important;background:var(--auth-card)!important;color:var(--auth-ink);padding:12px 14px!important}
+.modern .field input::placeholder{color:var(--auth-muted);opacity:.85;font-size:14px}
+.modern .field input:focus,.modern .field select:focus{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb20}
+.modern .passwordWrap{position:relative;display:block;min-width:0}
+.modern .passwordWrap input{padding-right:52px!important}
+.modern .passwordToggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--auth-accent);cursor:pointer}
+.modern .primary{display:flex;align-items:center;justify-content:center;min-height:50px!important;border-radius:12px!important;background:#2563eb!important;color:#fff!important;box-shadow:0 6px 16px #2563eb25!important;text-align:center;padding:12px 16px!important;line-height:1.25;font-size:14px!important}
+.modern .primary:hover{background:#174bb4!important}
+.modern .inlineLink,.modern .footText a{color:var(--auth-accent)}
+.modern .check,.modern .footText,.modern .socialNote{color:var(--auth-muted)}
+.modern .check input{width:18px;height:18px;flex-shrink:0}
+.modern .divider{color:var(--auth-muted);margin:14px 0!important}
+.modern .socialButton{border-color:var(--auth-line);min-height:48px!important;border-radius:12px!important;background:var(--auth-card);color:var(--auth-ink)}
+.modern .appleButton{background:#111;color:#fff}
+.modern .socialNote{font-size:11px!important;line-height:1.5}
+.modern .benefitCard,.modern .wizardAside{position:relative;top:auto;min-height:0;border-radius:22px;padding:30px;background:linear-gradient(145deg,#102b60,#174bb4);box-shadow:0 12px 35px #173a751a}
+.modern .benefitCard .title{color:#fff}
+.modern .benefitCard .eyebrow,.modern .benefitCard .lead{color:#dbeafe}
+.modern .wizardTop .eyebrow{background:none;padding:0}
+.modern .accountChoices{grid-template-columns:1fr;gap:12px!important}
+.modern .accountChoices>button{min-height:0;padding:18px!important;grid-template-columns:48px minmax(0,1fr)!important;gap:14px!important;border:1px solid var(--auth-line);border-radius:16px!important;background:var(--auth-card)!important;color:var(--auth-ink);box-shadow:none!important;text-align:left}
+.modern .accountChoices>button:hover{border-color:#7ba6ef;background:var(--auth-soft)!important;transform:none}
+.modern .accountChoices>button:after{display:none}
+.modern .accountChoices>button>span{width:48px!important;height:48px!important;border-radius:14px!important;background:var(--auth-soft)!important;color:var(--auth-accent)!important}
+.modern .accountChoices h2{font-size:21px!important;letter-spacing:-.02em;color:var(--auth-ink)}
+.modern .accountChoices small,.modern .accountChoices p{color:var(--auth-muted);font-size:12px!important}
+.modern .accountChoices b{display:inline-block!important;white-space:normal;width:auto;margin-top:12px!important;padding:0!important;color:var(--auth-accent);background:none!important;font-size:12px!important}
+.modern .wizardProgress{overflow:visible;margin:20px 0!important;padding:12px 5px!important;border-radius:14px!important;border-color:var(--auth-line);background:var(--auth-soft)}
+.modern .wizardProgress>div{flex:1 1 0;min-width:0!important;padding:0 2px;color:var(--auth-muted);overflow-wrap:anywhere;box-sizing:border-box}
+.modern .wizardProgress span{font-size:10px!important;line-height:1.25}
+.modern .wizardProgress i{width:28px!important;height:28px!important;font-size:11px!important}
+.modern .wizardProgress>div:before{top:14px;background:var(--auth-line)}
+.modern .wizardProgressActive{color:var(--auth-accent)!important}
+.modern .wizardCard{padding:18px!important;background:var(--auth-card)!important;border:1px solid var(--auth-line)!important;border-radius:16px!important;box-shadow:none;box-sizing:border-box;min-width:0}
+.modern .wizardCardHead{border-color:var(--auth-line);align-items:center}
+.modern .wizardCardHead h2{color:var(--auth-ink);font-size:21px!important}
+.modern .wizardCardHead p{color:var(--auth-muted);font-size:12px!important}
+.modern .secondary,.modern .wizardReset{background:var(--auth-card)!important;color:var(--auth-accent);border-color:var(--auth-line);min-height:40px}
+.modern .wizardActions{position:static!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.modern .wizardStage{contain:none;will-change:auto}
+.modern .signupSuccess h2{color:var(--auth-ink)}
+.modern .signupSuccess p{color:var(--auth-muted)}
+.modern :is(a,button):focus-visible{outline:2px solid #2563eb;outline-offset:3px}
+:global(body):has(.modern)>:global(.pa-common-footer){margin-top:0!important}
+:global(html[data-pa-home-theme=dark]) .modern{--auth-bg:#111d31;--auth-card:#1b293e;--auth-ink:#e7effc;--auth-muted:#b2c3dc;--auth-line:#344963;--auth-soft:#243958;--auth-accent:#a8c9ff}
+:global(html[data-pa-home-theme=dark]) .modern .authEmblem{border-color:var(--auth-line)}
+:global(html[data-pa-home-theme=dark]) .modern .wizardProgress i{background:#334a68;color:#e7effc}
+:global(html[data-pa-home-theme=dark]) .modern .wizardCardHead>span{background:var(--auth-soft);color:var(--auth-accent)}
+@media (max-width:900px), (display-mode:standalone), (display-mode:fullscreen){
+ .modern .main,.modern .wizardMain{width:min(560px,100%)!important;max-width:560px!important;padding:16px 12px 20px!important;box-sizing:border-box}
+ .modern .authGrid,.modern .wizardFrame{display:block!important}
+ .modern .benefitCard,.modern .wizardAside{display:none!important}
+ .modern .formCard,.modern .wizardShell{padding:20px 16px!important;border-radius:19px!important;max-width:none!important;margin:0!important}
+ .modern .title,.modern .wizardTop h1{font-size:27px!important}
+ .modern .authEmblem{width:42px;height:42px;margin-bottom:12px;font-size:19px}
+ .modern .lead,.modern .authIntro{font-size:13px!important;margin-bottom:16px!important}
+ .modern .wizardCard{padding:14px 12px!important}
+ .modern .wizardTop{display:block!important}
+ .modern .wizardReset{margin:4px 0 0!important}
+ .modern .twoCols,.modern .socialGrid{grid-template-columns:1fr!important;gap:12px!important}
+ .modern .wizardActions{display:grid!important;grid-template-columns:1fr 1.5fr!important;gap:9px!important}
+ .modern .loginOptions .check,.modern .loginOptions .inlineLink{font-size:12px!important}
+ .modern .footText{font-size:13px!important;margin-top:16px!important}
+ .modern .accountChoices>button{padding:15px!important;grid-template-columns:42px minmax(0,1fr)!important;gap:12px!important}
+ .modern .accountChoices>button>span{width:42px!important;height:42px!important}
+ .modern .wizardProgress span{font-size:9px!important}
+}
+@media(max-width:360px){.modern .main,.modern .wizardMain{padding-inline:8px!important}.modern .formCard,.modern .wizardShell{padding-inline:12px!important}.modern .wizardProgress span{font-size:8.5px!important}}

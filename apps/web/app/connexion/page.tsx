@@ -34,7 +34,7 @@ async function pageData(){
 export default async function LoginPage({searchParams}:Props){
  const [query,{brand,categories,oauthProviders}]=await Promise.all([searchParams,pageData()]);
  const nextPath=safeNext(query.next);
- return <div className={styles.page}>
+ return <div className={`${styles.page} ${styles.modern}`}>
   
   <main className={styles.main}>
    <div className={`${styles.authGrid} ${styles.formFirstMobile}`}>
