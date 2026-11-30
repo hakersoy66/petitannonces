@@ -108,3 +108,40 @@ body:has(.pa-demo-home) .pa-demo-home .tiles .mobile-category-extra{display:none
 @media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen) {
   body:has(.pa-demo-home) .pa-demo-home .home-actions {display:none!important;}
 }
+
+/* SEO-first hero: clear text, real navigation and lightweight decorative map. */
+body:has(.pa-demo-home) .pa-demo-home .hero{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;min-height:290px;padding:35px 44px;background:radial-gradient(ellipse at 86% 25%,#398cf1 0%,transparent 48%),linear-gradient(115deg,#102b60 3%,#174bb4 65%,#2563eb);border-radius:20px}
+body:has(.pa-demo-home) .pa-demo-home .hero .herocopy{max-width:68%;min-width:0}
+body:has(.pa-demo-home) .pa-demo-home .hero .hero-eyebrow{letter-spacing:.08em;margin-bottom:12px}
+body:has(.pa-demo-home) .pa-demo-home .hero h1{font-size:clamp(31px,3.2vw,48px);font-weight:850;line-height:1.13;letter-spacing:-.04em;margin:0 0 12px;color:#fff;text-wrap:balance}
+body:has(.pa-demo-home) .pa-demo-home .hero h1 span{display:block;color:#a6e2ff}
+body:has(.pa-demo-home) .pa-demo-home .hero p{font-size:15px;line-height:1.6;max-width:650px;color:#e3efff;margin:0 0 18px}
+body:has(.pa-demo-home) .pa-demo-home .hero-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+body:has(.pa-demo-home) .pa-demo-home .hero-cta a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 15px;border:1px solid #ffffff70;border-radius:10px;font-size:13px;font-weight:750;color:#fff;text-decoration:none}
+body:has(.pa-demo-home) .pa-demo-home .hero-cta a:first-child{background:#fff;color:#174bb4;border-color:#fff}
+body:has(.pa-demo-home) .pa-demo-home .hero-cta a:hover{background:#dbeafe;color:#174bb4}
+body:has(.pa-demo-home) .pa-demo-home .hero-cta svg{width:15px;height:15px}
+body:has(.pa-demo-home) .pa-demo-home .hero .trust{margin-top:19px;gap:16px}
+body:has(.pa-demo-home) .pa-demo-home .hero .map{right:2%;top:5%;width:32%;height:90%;opacity:.48;filter:brightness(1.7)}
+body:has(.pa-demo-home) .pa-demo-home .hero-location{position:absolute;right:5%;bottom:13%;display:flex;align-items:center;gap:10px;max-width:26%;padding:12px 15px;border:1px solid #ffffff65;border-radius:12px;background:#102b60dc;color:#fff;box-shadow:0 7px 25px #0e22432a;font-weight:700;font-size:13px}
+body:has(.pa-demo-home) .pa-demo-home .hero-location svg{color:#93d4ff;width:22px;height:22px}
+body:has(.pa-demo-home) .pa-demo-home .hero-location small{display:block;font-size:10px;font-weight:500;color:#dbeafe;margin-top:3px}
+body:has(.pa-demo-home) .pa-demo-home .ad .adbody{min-width:0;max-width:100%}
+body:has(.pa-demo-home) .pa-demo-home .ad .adtitle{width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+body:has(.pa-demo-home) .pa-demo-home .ad .city{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+body:has(.pa-demo-home) .pa-demo-home .ad .preview-ad-meta{max-width:100%;min-width:0;overflow-wrap:anywhere}
+@media(min-width:701px) and (max-width:1000px){body:has(.pa-demo-home) .pa-demo-home .hero{padding:28px 30px}body:has(.pa-demo-home) .pa-demo-home .hero .herocopy{max-width:72%}body:has(.pa-demo-home) .pa-demo-home .hero-location{right:3%;max-width:24%;font-size:11px;padding:9px}}
+@media(max-width:700px){
+ body:has(.pa-demo-home) .pa-demo-home .hero{display:block;min-height:0;padding:20px 16px;border-radius:16px}
+ body:has(.pa-demo-home) .pa-demo-home .hero .herocopy{max-width:100%}
+ body:has(.pa-demo-home) .pa-demo-home .hero h1{font-size:clamp(23px,6.1vw,30px);letter-spacing:-.025em;line-height:1.18}
+ body:has(.pa-demo-home) .pa-demo-home .hero p{font-size:12px;line-height:1.45;margin-bottom:0}
+ body:has(.pa-demo-home) .pa-demo-home .hero .hero-cta,body:has(.pa-demo-home) .pa-demo-home .hero-location{display:none}
+ body:has(.pa-demo-home) .pa-demo-home .hero .map{width:55%;right:0;opacity:.19}
+ body:has(.pa-demo-home) .pa-demo-home .hero .trust{display:none}
+ body:has(.pa-demo-home) .pa-demo-header .fullheader .nav>a.header-post{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;position:relative;min-width:36px;width:36px;min-height:36px;height:36px}
+ body:has(.pa-demo-home) .pa-demo-header .fullheader .nav .nav-icon{min-height:36px;height:36px}
+ body:has(.pa-demo-home) .pa-demo-header .top .ai-preview-search input{font-size:16px}
+ body:has(.pa-demo-home) .pa-demo-header .top .ai-suggestions a>span{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:380px){body:has(.pa-demo-home) .pa-demo-header .fullheader .nav>a.header-post{min-width:30px;width:30px}body:has(.pa-demo-home) .pa-demo-header .original-header-logo{width:98px!important}body:has(.pa-demo-home) .pa-demo-header .fullheader .nav{gap:3px}}

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import {blueBrandIcons,resolveBrandIcon} from "../lib/brand-icons";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -19,20 +20,22 @@ async function siteConfig():Promise<SiteConfig>{
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const site=await siteConfig();
+  const brandRaster=resolveBrandIcon(site.pwaIcon512Url,blueBrandIcons.large)===blueBrandIcons.large;
   const hasRaster=Boolean(site.pwaIcon192Url&&site.pwaIcon512Url);
   const icons:NonNullable<MetadataRoute.Manifest["icons"]>=hasRaster?[
-    {src:site.pwaIcon192Url!,sizes:"192x192",type:"image/png",purpose:"any"},
-    {src:site.pwaIcon512Url!,sizes:"512x512",type:"image/png",purpose:"any"},
+    {src:resolveBrandIcon(site.pwaIcon192Url,blueBrandIcons.small),sizes:"192x192",type:"image/png",purpose:"any"},
+    {src:resolveBrandIcon(site.pwaIcon512Url,blueBrandIcons.large),sizes:"512x512",type:"image/png",purpose:"any"},
   ]:site.pwaIconUrl?[
-    {src:site.pwaIconUrl,sizes:"any",type:imageType(site.pwaIconUrl),purpose:"any"},
-    {src:"/icons/icon-192.png",sizes:"192x192",type:"image/png",purpose:"any"},
-    {src:"/icons/icon-512.png",sizes:"512x512",type:"image/png",purpose:"any"},
+    {src:resolveBrandIcon(site.pwaIconUrl,blueBrandIcons.svg),sizes:"any",type:imageType(site.pwaIconUrl),purpose:"any"},
+    {src:blueBrandIcons.small,sizes:"192x192",type:"image/png",purpose:"any"},
+    {src:blueBrandIcons.large,sizes:"512x512",type:"image/png",purpose:"any"},
   ]:[
-    {src:"/icons/icon-192.png",sizes:"192x192",type:"image/png",purpose:"any"},
-    {src:"/icons/icon-512.png",sizes:"512x512",type:"image/png",purpose:"any"},
-    {src:"/icons/icon-maskable-512.png",sizes:"512x512",type:"image/png",purpose:"maskable"},
+    {src:blueBrandIcons.small,sizes:"192x192",type:"image/png",purpose:"any"},
+    {src:blueBrandIcons.large,sizes:"512x512",type:"image/png",purpose:"any"},
+    {src:blueBrandIcons.maskable,sizes:"512x512",type:"image/png",purpose:"maskable"},
   ];
-  const shortcutIcon=site.pwaIcon192Url??site.pwaIconUrl??site.mobileLogoUrl??site.faviconUrl??"/icons/icon-192.png";
+  const shortcutIcon=resolveBrandIcon(site.pwaIcon192Url??site.pwaIconUrl??site.faviconUrl,blueBrandIcons.small);
+  if(brandRaster&&!icons.some(x=>x.purpose==="maskable"))icons.push({src:blueBrandIcons.maskable,sizes:"512x512",type:"image/png",purpose:"maskable"});
   const shortcutSizes=site.pwaIcon192Url?"192x192":(site.pwaIconUrl||site.mobileLogoUrl||site.faviconUrl?"any":"192x192");
   const appManifest:MetadataRoute.Manifest&{
     handle_links:"preferred";

@@ -1,8 +1,11 @@
-const CACHE = "pa-shell-v52";
+const CACHE = "pa-shell-v53";
 const OFFLINE_URL = "/offline";
 const CORE = [
   OFFLINE_URL,
   "/icons/icon-192.png",
+  "/icons/blue-v1/icon-192.png",
+  "/icons/blue-v1/icon-512.png",
+  "/icons/blue-v1/icon-maskable-512.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
   "/icons/badge-96.png",
