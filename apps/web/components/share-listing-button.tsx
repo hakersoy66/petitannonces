@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import styles from "./share-listing-button.module.css";
 import { analyticsAllowed } from "./site-telemetry";
 import { AppIcon } from "./app-icon";
 
@@ -21,9 +22,16 @@ function trackedUrl(channel:ShareChannel,shareUrl?:string){
   return url.toString();
 }
 
-export function ShareListingButton({title,listingId,shareUrl,className,iconOnly=false}:{title:string;listingId:string;shareUrl?:string;className?:string;iconOnly?:boolean}){
+export function ShareListingButton({title,listingId,shareUrl,className,iconOnly=false,price,location,imageUrl}:{title:string;listingId:string;shareUrl?:string;className?:string;iconOnly?:boolean;price?:string;location?:string;imageUrl?:string|null}){
   const [copied,setCopied]=useState(false);
   const [open,setOpen]=useState(false);
+  const [manualLink,setManualLink]=useState("");
+  const [canNative,setCanNative]=useState(false);
+  const [notice,setNotice]=useState("");
+  const dialogRef=useRef<HTMLDialogElement>(null),buttonRef=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{setCanNative(typeof navigator.share==="function")},[]);
+  useEffect(()=>{const d=dialogRef.current;if(open&&d&&!d.open)d.showModal();else if(!open&&d?.open)d.close()},[open]);
+  const shareText=[title,price,location,"Petit Annonces"].filter(Boolean).join(" · ");
 
   function track(channel:ShareChannel){
     if(!analyticsAllowed())return;
@@ -34,12 +42,12 @@ export function ShareListingButton({title,listingId,shareUrl,className,iconOnly=
   }
 
   async function copy(){
-    try{const url=trackedUrl("copy",shareUrl);await navigator.clipboard.writeText(url);track("copy");setCopied(true);window.setTimeout(()=>setCopied(false),1800);setOpen(false)}catch{}
+    const url=trackedUrl("copy",shareUrl);try{await navigator.clipboard.writeText(url);track("copy");setCopied(true);setNotice("Lien copié !");window.setTimeout(()=>setCopied(false),1800)}catch{setManualLink(url);setNotice("Copiez le lien ci-dessous.")}
   }
 
   function social(channel:"whatsapp"|"facebook"|"x"){
     const url=trackedUrl(channel,shareUrl);
-    const text=`${title} · Petit Annonces`;
+    const text=shareText;
     const destination=channel==="whatsapp"?`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`:channel==="facebook"?`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`:`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     track(channel);
     window.open(destination,"_blank","noopener,noreferrer,width=760,height=620");
@@ -47,15 +55,21 @@ export function ShareListingButton({title,listingId,shareUrl,className,iconOnly=
   }
 
   async function share(){
-    try{
-      if(navigator.share){const url=trackedUrl("native_share",shareUrl);await navigator.share({title,text:`${title} · Petit Annonces`,url});track("native_share");return}
-      setOpen(true);
-    }catch{}
+    try{if(navigator.share){await navigator.share({title,text:shareText,url:trackedUrl("native_share",shareUrl)});track("native_share");setOpen(false);return}}catch(e){if(e instanceof Error&&e.name==="AbortError")return}
+    setNotice("Choisissez un mode de partage ci-dessous.");setOpen(true);
   }
-
-  const buttonLabel=copied?"Lien copié":"Partager";
+  function show(){setManualLink("");setNotice("");setOpen(true)}
+  function close(){setOpen(false);buttonRef.current?.focus()}
   return <>
-    <button type="button" className={className} onClick={share} aria-label={copied?"Lien copié":"Partager l’annonce"} title={copied?"Lien copié":"Partager"}><span aria-hidden="true"><AppIcon name="share"/></span>{!iconOnly&&buttonLabel}</button>
-    {open&&<div role="presentation" onClick={()=>setOpen(false)} style={{position:"fixed",inset:0,zIndex:1400,background:"rgba(16,22,31,.42)",display:"grid",placeItems:"center",padding:18}}><div role="dialog" aria-modal="true" aria-label="Partager cette annonce" onClick={e=>e.stopPropagation()} style={{width:"min(440px,100%)",background:"white",borderRadius:22,padding:22,boxShadow:"0 24px 70px rgba(18,33,55,.24)"}}><div style={{display:"flex",justifyContent:"space-between",gap:16,alignItems:"center"}}><div><small style={{color:"#6c7b94",fontWeight:800}}>Partager l’annonce</small><strong style={{display:"block",marginTop:4,fontSize:17,color:"#1f2937",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:330}}>{title}</strong></div><button type="button" onClick={()=>setOpen(false)} aria-label="Fermer" style={{border:0,background:"#f0f3f8",borderRadius:999,width:36,height:36,cursor:"pointer",fontSize:20}}>×</button></div><div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,marginTop:20}}><button type="button" onClick={()=>social("whatsapp")} style={{border:"1px solid #e3e8f1",background:"#fff",borderRadius:14,padding:"13px 10px",fontWeight:850,cursor:"pointer"}}>WhatsApp</button><button type="button" onClick={()=>social("facebook")} style={{border:"1px solid #e3e8f1",background:"#fff",borderRadius:14,padding:"13px 10px",fontWeight:850,cursor:"pointer"}}>Facebook</button><button type="button" onClick={()=>social("x")} style={{border:"1px solid #e3e8f1",background:"#fff",borderRadius:14,padding:"13px 10px",fontWeight:850,cursor:"pointer"}}>X</button><button type="button" onClick={()=>void copy()} style={{border:"1px solid #e3e8f1",background:"#fff",borderRadius:14,padding:"13px 10px",fontWeight:850,cursor:"pointer"}}>Copier le lien</button></div><p style={{margin:"14px 0 0",fontSize:12,lineHeight:1.5,color:"#7b89a0"}}>Les liens partagés incluent uniquement les paramètres de campagne nécessaires pour mesurer les visites générées.</p></div></div>}
+    <button ref={buttonRef} type="button" className={className} onClick={show} aria-label="Partager l’annonce" title="Partager"><span aria-hidden="true"><AppIcon name="share"/></span>{!iconOnly&&"Partager"}</button>
+    <dialog ref={dialogRef} className={styles.dialog} aria-label="Partager cette annonce" onClose={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+      <div className={styles.content}>
+        <header className={styles.head}><div><small>PETIT ANNONCES</small><h2>Partager l’annonce</h2></div><button type="button" className={styles.close} onClick={close} aria-label="Fermer"><AppIcon name="xmark"/></button></header>
+        <div className={styles.preview}>{imageUrl&&<img src={imageUrl} alt=""/>}<div><strong>{title}</strong>{price&&<b>{price}</b>}{location&&<small><AppIcon name="location"/>{location}</small>}</div></div>
+        <div className={styles.channels}><button type="button" onClick={()=>social("whatsapp")}><AppIcon name="message"/>WhatsApp</button><button type="button" onClick={()=>social("facebook")}><AppIcon name="share"/>Facebook</button><button type="button" onClick={()=>social("x")}><AppIcon name="share"/>X</button><button type="button" onClick={()=>void copy()}><AppIcon name={copied?"check":"share"}/>{copied?"Lien copié":"Copier le lien"}</button></div>
+        {canNative&&<button type="button" className={styles.native} onClick={()=>void share()}><AppIcon name="share"/>Autres applications</button>}
+        {notice&&<p role="status" className={styles.notice}>{notice}</p>}{manualLink&&<input className={styles.manual} aria-label="Lien de l’annonce" readOnly value={manualLink} onFocus={e=>e.target.select()}/>}
+      </div>
+    </dialog>
   </>;
 }
