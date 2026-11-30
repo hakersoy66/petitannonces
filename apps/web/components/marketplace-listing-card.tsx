@@ -1,3 +1,4 @@
+import {listingCardImage} from "../lib/listing-card-image";
 import Image from "next/image";
 import { FavoriteButton } from "./favorite-button";
 import { AppIcon, type AppIconName } from "./app-icon";
@@ -51,7 +52,8 @@ export function MarketplaceListingCard({item,variant="default",showFavorite=true
   const shippingAvailable=item.commerce?.shippingEnabled===true;
   const securePaymentAvailable=item.commerce?.securePaymentEnabled===true;
   const transactionType=typeof (item.property as any)?.transactionType==="string"?(item.property as any).transactionType:null;
-  const imageUrl=publicImageUrl(item.imageUrl);
+  const originalImage=publicImageUrl(item.imageUrl);
+  const imageUrl=originalImage?listingCardImage(originalImage):null;
   return <article className={`${styles.card} ${variant==="similar"?styles.similar:""}`}>
     <div className={styles.visual}>
       <a className={styles.imageLink} href={href} aria-label={item.title??item.category.name}>{imageUrl?<Image src={imageUrl} alt={item.title??item.category.name} fill sizes="(max-width:700px) 50vw, (max-width:1180px) 33vw, 260px" quality={68} priority={imagePriority} fetchPriority={imagePriority?"high":"auto"} unoptimized={imageUrl.includes("/api/media/watermark/")}/>:<ListingCategoryPlaceholder category={item.category}/>}</a>

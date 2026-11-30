@@ -64,6 +64,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
   app.get("/media/watermark/:mediaId", async (request, reply) => {
     const parsed=z.object({mediaId:z.string().uuid()}).safeParse(request.params);
     if(!parsed.success)return reply.code(400).send({error:"invalid_media_id"});
+    const query=z.object({size:z.enum(["640","960"]).optional()}).safeParse(request.query??{});if(!query.success)return reply.code(400).send({error:"invalid_image_size"});const size=query.data.size?Number(query.data.size):null;
     const rows=await prisma.$queryRawUnsafe<Array<{objectKey:string;mimeType:string;listingId:string}>>(
       `SELECT m."objectKey",m."mimeType",m."listingId" FROM "ListingMedia" m JOIN "Listing" l ON l."id"=m."listingId" WHERE m."id"=$1 AND m."status"='READY' AND l."status"='PUBLISHED' LIMIT 1`,parsed.data.mediaId,
     );
@@ -72,9 +73,14 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     const settings=await getSiteSettings().catch(()=>({watermarkEnabled:true,watermarkReinforced:true,watermarkOpacity:.88,fingerprintEnabled:true,fingerprintStrength:2,fingerprintVersion:1} as any));
     const secret=imageFingerprintSecret();
     const fingerprintEnabled=settings.fingerprintEnabled!==false&&Boolean(secret);
-    if(!settings.watermarkEnabled&&!fingerprintEnabled){reply.header("Cache-Control","public, max-age=3600, s-maxage=3600");return reply.type(row.mimeType).send(input);}
-    const image=sharp(input,{failOn:"none",limitInputPixels:80_000_000}).rotate();
-    const metadata=await image.metadata();const width=Math.max(1,Number(metadata.width??1200)),height=Math.max(1,Number(metadata.height??900));
+    if(!size&&!settings.watermarkEnabled&&!fingerprintEnabled){reply.header("Cache-Control","public, max-age=3600, s-maxage=3600");return reply.type(row.mimeType).send(input);}
+    // Resize before watermarking/fingerprinting, never resize the protected output.
+    // Keep the full-size variant unchanged in quality and preserve very narrow image fingerprints.
+    const source=sharp(input,{failOn:"none",limitInputPixels:80_000_000}).rotate().toColourspace("srgb");
+    const candidate=size?await source.clone().resize({width:size,height:size,fit:"inside",withoutEnlargement:true}).removeAlpha().raw().toBuffer({resolveWithObject:true}):null;
+    const pixels=candidate&&(!fingerprintEnabled||(candidate.info.width>=220&&candidate.info.height>=180))?candidate:await source.removeAlpha().raw().toBuffer({resolveWithObject:true});
+    const width=pixels.info.width,height=pixels.info.height;
+    const image=sharp(pixels.data,{raw:{width,height,channels:pixels.info.channels}});
     const opacity=Math.max(.35,Math.min(1,Number(settings.watermarkOpacity??.88)));
     const unit=Math.max(10,Math.round(Math.min(width,height)*.018)),pad=Math.max(14,Math.round(unit*.9));
     const badgeW=Math.min(Math.round(width*.34),unit*17),badgeH=Math.round(unit*3.15),x=pad,y=height-pad-badgeH;
@@ -85,7 +91,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     if(fingerprintEnabled&&secret){
       embedInvisibleFingerprint({data:raw.data,width:raw.info.width,height:raw.info.height,channels:raw.info.channels,mediaId:parsed.data.mediaId,listingId:row.listingId,secret,strength:Number(settings.fingerprintStrength??2),version:Math.max(2,Number(settings.fingerprintVersion??2))});
     }
-    const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp({quality:84,effort:3}).toBuffer();
+    const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp({quality:size?78:84,effort:3}).toBuffer();
     reply.header("Cache-Control","public, max-age=300, s-maxage=3600, stale-while-revalidate=3600");
     reply.header("X-Content-Type-Options","nosniff");
     return reply.type("image/webp").send(output);
