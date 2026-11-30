@@ -155,7 +155,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
     if("serviceWorker" in navigator){
       // Never reload Android while its service worker changes mid-navigation.
       // Stale Next.js chunks are recovered separately by NavigationRecovery.
-      navigator.serviceWorker.register("/sw.js?v=52",{scope:"/",updateViaCache:"none"}).then(reg=>{
+      navigator.serviceWorker.register("/sw.js?v=54",{scope:"/",updateViaCache:"none"}).then(reg=>{
         const update=()=>void reg.update().catch(()=>undefined);
         if(document.visibilityState==="hidden")update();
         else if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(update,{timeout:8000});

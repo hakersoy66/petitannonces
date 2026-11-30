@@ -189,8 +189,8 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
             <div className={styles.heroGrid}>
               <div className={styles.copy}>
                 <span className={styles.kicker}><AppIcon name="sparkles" /> Offre de lancement · 90 jours Pro offerts</span>
-                <h1>Boutiques et professionnels en France.<br /><em>Ouvrez votre vitrine Pro.</em></h1>
-                <p>Publiez vos annonces professionnelles, présentez votre commerce ou votre magasin, importez votre catalogue et centralisez messages, visibilité et activité dans un espace conçu pour vendre plus simplement sur Petit Annonces.</p>
+                <h1>Les professionnels <em>près de chez vous.</em></h1>
+                <p>Découvrez les boutiques de France ou développez votre activité avec une vitrine professionnelle, vos annonces et vos contacts réunis au même endroit.</p>
                 <div className={styles.actions}>
                   <CampaignLink className={styles.primary} href="/inscription/pro" cta="pro_hero_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink>
                   <a className={styles.secondary} href="#annuaire">Voir les professionnels</a>
@@ -203,21 +203,72 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
                   <span><AppIcon name="gauge" /> Pilotage centralisé</span>
                 </div>
               </div>
-              <div className={styles.mock}>
-                <div className={styles.mockTop}><span /><span /><span /><b>Petit Annonces · Espace Pro</b><em>Entreprise vérifiée</em></div>
-                <div className={styles.mockBody}>
-                  <aside><i>PA</i><small>ESPACE PRO</small><strong>Tableau de bord</strong><strong>Mes annonces</strong><strong>Imports</strong><strong>Messages</strong><strong>Statistiques</strong></aside>
-                  <section>
-                    <div className={styles.mockHead}><div><small>Bonjour, votre activité en un coup d’œil</small><h3>Tableau de bord Pro</h3></div><button>+ Annonce</button></div>
-                    <div className={styles.mockKpis}><div><span>Annonces actives</span><b>48</b></div><div><span>Contacts</span><b>126</b></div><div><span>Vues</span><b>4,8k</b></div></div>
-                    <div className={styles.mockChart}><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
-                    <div className={styles.mockFooter}><span><AppIcon name="circle-check" /> Catalogue synchronisé</span><b>+18% cette semaine</b></div>
-                  </section>
-                </div>
-              </div>
+              <aside className={styles.heroSummary}>
+                <div className={styles.summaryHead}><i><AppIcon name="store"/></i><div><small>ESPACE PROFESSIONNEL</small><h2>Votre activité, votre vitrine.</h2></div></div>
+                <div className={styles.heroStats}><div><strong>{allStores.length}</strong><span>Boutiques actives</span></div><div><strong>{allStores.reduce((sum,store)=>sum+store.activeListings,0)}</strong><span>Annonces en ligne</span></div></div>
+                <div className={styles.summaryFeatures}><span><AppIcon name="circle-check"/> Catalogue et import</span><span><AppIcon name="circle-check"/> Messages et statistiques</span><span><AppIcon name="circle-check"/> Identité professionnelle</span></div>
+                <a href="#tarifs">Découvrir les formules Pro <AppIcon name="arrow-right"/></a>
+              </aside>
             </div>
           </div>
         </section>
+
+        <section id="annuaire" className={styles.directory}>
+          <div className={styles.shell}>
+            <div className={styles.directoryIntro}>
+              <div><span>Annuaire professionnel</span><h2>Trouvez une boutique Pro</h2><p>Recherchez par nom, activité, ville ou code postal. Les boutiques affichées possèdent au moins une annonce active.</p></div>
+              <div className={styles.directoryCount}><strong>{filtered.length}</strong><span>boutique{filtered.length !== 1 ? "s" : ""}</span></div>
+            </div>
+
+            <form className={styles.directoryFilters} action="/professionnels#annuaire" method="get">
+              <label className={styles.searchField}><span>Rechercher</span><input name="q" defaultValue={q} placeholder="Nom, activité, code postal…" /></label>
+              <label><span>Ville</span><select name="city" defaultValue={city}><option value="">Toute la France</option>{cities.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select></label>
+              <label><span>Secteur</span><select name="sector" defaultValue={sector}><option value="">Tous les secteurs</option>{sectors.map((item) => <option key={item.slug} value={item.slug}>{item.name} ({item.count})</option>)}</select></label>
+              <button type="submit"><AppIcon name="search"/> Rechercher</button>
+              {hasFilters && <a className={styles.resetFilters} href="/professionnels#annuaire">Effacer</a>}
+            </form>
+
+            {hasFilters && <div className={styles.activeFilters}>
+              <span>Filtres actifs :</span>
+              {q && <b>“{q}”</b>}
+              {city && <b>{city}</b>}
+              {sector && <b>{sectors.find((item) => item.slug === sector)?.name ?? sector}</b>}
+            </div>}
+
+            {(sectors.length > 0 || cities.length > 0) && <div className={styles.hubLinks}>
+              <div><strong>Explorer par secteur</strong><span>{sectors.slice(0,8).map(item => <a key={item.slug} href={`/professionnels/secteur/${item.slug}`}>{item.name}</a>)}</span></div>
+              <div><strong>Explorer par ville</strong><span>{cities.slice(0,8).map(([name]) => <a key={name} href={`/professionnels/ville/${slugify(name)}`}>{name}</a>)}</span></div>
+            </div>}
+
+            {visibleStores.length > 0 ? <div className={styles.storeGrid}>
+              {visibleStores.map((store) => <article className={styles.storeCard} key={store.id}>
+                <a className={styles.storeCover} href={`/boutique/${store.slug}`} aria-label={`Voir la boutique ${store.name}`}>
+                  <img src={store.coverUrl || DEFAULT_STORE_COVER} alt="" width={960} height={360} loading="lazy" decoding="async" />
+                  {store.verified && <span className={styles.verifiedBadge}><AppIcon name="circle-check" /> Vérifié</span>}
+                </a>
+                <div className={styles.storeBody}>
+                  <a className={styles.storeLogo} href={`/boutique/${store.slug}`}><img src={store.logoUrl || DEFAULT_STORE_LOGO} alt={`Logo ${store.name}`} width={68} height={68} loading="lazy" decoding="async" /></a>
+                  <div className={styles.storeTitleRow}><div><h3><a href={`/boutique/${store.slug}`}>{store.name}</a></h3><p><AppIcon name="location"/> {[store.postalCode, store.city].filter(Boolean).join(" ") || "France"}</p></div><strong>{store.activeListings}<span> annonces</span></strong></div>
+                  <div className={styles.storeTags}>
+                    {store.primarySector && store.city ? <a href={`/professionnels/${store.primarySector.slug}/${slugify(store.city)}`}>{store.primarySector.name} · {store.city}</a> : store.primarySector && <span>{store.primarySector.name}</span>}
+                    {store.siretVerified && <span className={styles.siretTag}>SIRET vérifié</span>}
+                  </div>
+                  {store.description && <p className={styles.storeDescription}>{store.description}</p>}
+                  <div className={styles.storeFooter}><span>{store.sectors?.length > 1 ? `${store.sectors.length} secteurs` : store.primarySector?.name ?? "Professionnel"}</span><a href={`/boutique/${store.slug}`}>Voir la boutique <AppIcon name="arrow-right" /></a></div>
+                </div>
+              </article>)}
+            </div> : <div className={styles.emptyDirectory}><i><AppIcon name="store" /></i><h3>Aucun professionnel ne correspond à votre recherche.</h3><p>Essayez une autre ville, un autre secteur ou supprimez les filtres.</p><a href="/professionnels#annuaire">Voir tous les professionnels</a></div>}
+
+            {pageCount > 1 && <nav className={styles.pagination} aria-label="Pagination de l’annuaire">
+              {page > 1 && <a href={directoryUrl({ q, city, sector, page: page - 1 })}>← Précédent</a>}
+              <span>Page {page} sur {pageCount}</span>
+              {page < pageCount && <a href={directoryUrl({ q, city, sector, page: page + 1 })}>Suivant →</a>}
+            </nav>}
+
+            <div className={styles.directoryCta}><div><span>Vous êtes professionnel ?</span><h3>Déposez vos annonces et ouvrez votre boutique Pro.</h3><p>Créez votre vitrine professionnelle, publiez vos annonces en France et profitez de l’offre de lancement avec 90 jours Pro offerts.</p></div><CampaignLink href="/inscription/pro" cta="pro_directory_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink></div>
+          </div>
+        </section>
+
 
         <section className={styles.proConversion}>
           <div className={styles.shell}>
@@ -243,62 +294,6 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
               <article><i><AppIcon name="home" /></i><h3>Bureaux & locaux commerciaux</h3><p>Publiez vos annonces de bureaux et locaux commerciaux avec les critères immobiliers adaptés et une localisation claire.</p><a href="/categorie/bureaux-commerces">Voir les bureaux et commerces →</a></article>
               <article><i><AppIcon name="car" /></i><h3>Garages & professionnels de l’auto</h3><p>Importez votre parc de véhicules, centralisez vos annonces et dirigez les acheteurs vers votre boutique professionnelle.</p><a href="/pro/automobile">Découvrir l’offre automobile →</a></article>
             </div>
-          </div>
-        </section>
-
-        <section id="annuaire" className={styles.directory}>
-          <div className={styles.shell}>
-            <div className={styles.directoryIntro}>
-              <div><span>Annuaire professionnel</span><h2>Trouvez une boutique Pro</h2><p>Recherchez par nom, activité, ville ou code postal. Les boutiques affichées possèdent au moins une annonce active.</p></div>
-              <div className={styles.directoryCount}><strong>{filtered.length}</strong><span>professionnel{filtered.length > 1 ? "s" : ""}</span></div>
-            </div>
-
-            <form className={styles.directoryFilters} action="/professionnels#annuaire" method="get">
-              <label className={styles.searchField}><span>Rechercher</span><input name="q" defaultValue={q} placeholder="Nom, activité, code postal…" /></label>
-              <label><span>Ville</span><select name="city" defaultValue={city}><option value="">Toute la France</option>{cities.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select></label>
-              <label><span>Secteur</span><select name="sector" defaultValue={sector}><option value="">Tous les secteurs</option>{sectors.map((item) => <option key={item.slug} value={item.slug}>{item.name} ({item.count})</option>)}</select></label>
-              <button type="submit">Rechercher</button>
-              {hasFilters && <a className={styles.resetFilters} href="/professionnels#annuaire">Effacer</a>}
-            </form>
-
-            {hasFilters && <div className={styles.activeFilters}>
-              <span>Filtres actifs :</span>
-              {q && <b>“{q}”</b>}
-              {city && <b>{city}</b>}
-              {sector && <b>{sectors.find((item) => item.slug === sector)?.name ?? sector}</b>}
-            </div>}
-
-            {(sectors.length > 0 || cities.length > 0) && <div className={styles.hubLinks}>
-              <div><strong>Explorer par secteur</strong><span>{sectors.slice(0,8).map(item => <a key={item.slug} href={`/professionnels/secteur/${item.slug}`}>{item.name}</a>)}</span></div>
-              <div><strong>Explorer par ville</strong><span>{cities.slice(0,8).map(([name]) => <a key={name} href={`/professionnels/ville/${slugify(name)}`}>{name}</a>)}</span></div>
-            </div>}
-
-            {visibleStores.length > 0 ? <div className={styles.storeGrid}>
-              {visibleStores.map((store) => <article className={styles.storeCard} key={store.id}>
-                <a className={styles.storeCover} href={`/boutique/${store.slug}`} aria-label={`Voir la boutique ${store.name}`}>
-                  <img src={store.coverUrl || DEFAULT_STORE_COVER} alt="" width={960} height={360} loading="lazy" decoding="async" />
-                  {store.verified && <span className={styles.verifiedBadge}><AppIcon name="circle-check" /> Vérifié</span>}
-                </a>
-                <div className={styles.storeBody}>
-                  <a className={styles.storeLogo} href={`/boutique/${store.slug}`}><img src={store.logoUrl || DEFAULT_STORE_LOGO} alt={`Logo ${store.name}`} width={68} height={68} loading="lazy" decoding="async" /></a>
-                  <div className={styles.storeTitleRow}><div><h3><a href={`/boutique/${store.slug}`}>{store.name}</a></h3><p>{[store.postalCode, store.city].filter(Boolean).join(" ") || "France"}</p></div><strong>{store.activeListings}<span> annonces</span></strong></div>
-                  <div className={styles.storeTags}>
-                    {store.primarySector && store.city ? <a href={`/professionnels/${store.primarySector.slug}/${slugify(store.city)}`}>{store.primarySector.name} · {store.city}</a> : store.primarySector && <span>{store.primarySector.name}</span>}
-                    {store.siretVerified && <span className={styles.siretTag}>SIRET vérifié</span>}
-                  </div>
-                  {store.description && <p className={styles.storeDescription}>{store.description}</p>}
-                  <div className={styles.storeFooter}><span>{store.sectors?.length > 1 ? `${store.sectors.length} secteurs` : store.primarySector?.name ?? "Professionnel"}</span><a href={`/boutique/${store.slug}`}>Voir la boutique <AppIcon name="arrow-right" /></a></div>
-                </div>
-              </article>)}
-            </div> : <div className={styles.emptyDirectory}><i><AppIcon name="store" /></i><h3>Aucun professionnel ne correspond à votre recherche.</h3><p>Essayez une autre ville, un autre secteur ou supprimez les filtres.</p><a href="/professionnels#annuaire">Voir tous les professionnels</a></div>}
-
-            {pageCount > 1 && <nav className={styles.pagination} aria-label="Pagination de l’annuaire">
-              {page > 1 && <a href={directoryUrl({ q, city, sector, page: page - 1 })}>← Précédent</a>}
-              <span>Page {page} sur {pageCount}</span>
-              {page < pageCount && <a href={directoryUrl({ q, city, sector, page: page + 1 })}>Suivant →</a>}
-            </nav>}
-
-            <div className={styles.directoryCta}><div><span>Vous êtes professionnel ?</span><h3>Déposez vos annonces et ouvrez votre boutique Pro.</h3><p>Créez votre vitrine professionnelle, publiez vos annonces en France et profitez de l’offre de lancement avec 90 jours Pro offerts.</p></div><CampaignLink href="/inscription/pro" cta="pro_directory_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink></div>
           </div>
         </section>
 
@@ -329,7 +324,7 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
         <section id="tarifs" className={styles.pricing}>
           <div className={styles.shell}>
             <div className={styles.sectionHead}><span>Tarifs professionnels</span><h2>Choisissez l’offre adaptée à votre activité.</h2><p>Les tarifs ci-dessous sont gérés depuis l’administration Petit Annonces et peuvent évoluer selon les services activés.</p></div>
-            <div className={styles.cards}>{ps.map((p, index) => <article className={`${styles.plan} ${index === 1 ? styles.featured : ""}`} key={p.id}>{index === 1 && <div className={styles.popular}>Le plus choisi</div>}<span className={styles.planCode}>{p.code}</span><h3>{p.name}</h3><p>{p.description ?? "Une formule professionnelle pour développer votre présence."}</p><div className={styles.price}><strong>{euro(p.monthlyPriceMinor, p.currency)}</strong><span>/ mois</span></div>{p.yearlyPriceMinor && <small className={styles.year}>ou {euro(p.yearlyPriceMinor, p.currency)} / an</small>}<CampaignLink className={styles.planButton} href={`/inscription/pro?plan=${encodeURIComponent(p.code)}`} cta="pro_plan_signup" landing="/professionnels" campaign="internal_navigation">Choisir {p.name}</CampaignLink><ul>{features(p).map(([label, value]) => <li key={label}><span>{value === "—" ? "—" : "✓"}</span><div><strong>{label}</strong><small>{value}</small></div></li>)}</ul></article>)}</div>
+            {ps.length===0&&<p className={styles.emptyDirectory}>Les tarifs sont temporairement indisponibles. Veuillez réessayer ultérieurement.</p>}<div className={styles.cards}>{ps.map((p, index) => <article className={`${styles.plan} ${index === 1 ? styles.featured : ""}`} key={p.id}>{index === 1 && <div className={styles.popular}>Formule intermédiaire</div>}<span className={styles.planCode}>{p.code}</span><h3>{p.name}</h3><p>{p.description ?? "Une formule professionnelle pour développer votre présence."}</p><div className={styles.price}><strong>{euro(p.monthlyPriceMinor, p.currency)}</strong><span>/ mois</span></div>{p.yearlyPriceMinor && <small className={styles.year}>ou {euro(p.yearlyPriceMinor, p.currency)} / an</small>}<CampaignLink className={styles.planButton} href={`/inscription/pro?plan=${encodeURIComponent(p.code)}`} cta="pro_plan_signup" landing="/professionnels" campaign="internal_navigation">Choisir {p.name}</CampaignLink><ul>{features(p).map(([label, value]) => <li key={label}><span>{value === "—" ? "—" : "✓"}</span><div><strong>{label}</strong><small>{value}</small></div></li>)}</ul></article>)}</div>
             <div className={styles.note}><AppIcon name="info" /><p>La création du compte professionnel et de la fiche entreprise est distincte de l’activation d’une formule payante. Les paiements d’abonnement seront proposés uniquement lorsqu’un moyen de paiement compatible est configuré.</p></div>
           </div>
         </section>

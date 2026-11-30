@@ -1,5 +1,5 @@
-const CACHE = "pa-shell-v53";
-const OFFLINE_URL = "/offline";
+const CACHE = "pa-shell-v54";
+const OFFLINE_URL = "/offline-shell.html";
 const CORE = [
   OFFLINE_URL,
   "/icons/icon-192.png",
@@ -26,34 +26,20 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-function isPrivatePath(pathname) {
-  return pathname.startsWith("/api/") ||
-    pathname.startsWith("/mon-compte") ||
-    pathname.startsWith("/messages") ||
-    pathname.startsWith("/commandes") ||
-    pathname.startsWith("/checkout") ||
-    pathname.startsWith("/deposer-une-annonce") ||
-    pathname.startsWith("/importer-une-annonce") ||
-    pathname.startsWith("/connexion") ||
-    pathname.startsWith("/espace-pro");
-}
-
+// Do not persist HTML, account data, API responses or listing photographs.
+// Public navigations can fail fast on a stalled connection; private routes retain normal network behavior.
+function isPublicBrowse(pathname){return pathname==="/"||pathname==="/recherche"||/^\/(?:annonce|categorie|ville|c|professionnels|boutique)(?:\/|$)/.test(pathname)}
+async function offlineResponse(){return (await caches.match(OFFLINE_URL))||new Response("Connexion indisponible. Réessayez lorsque vous êtes en ligne.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})}
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
   if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request).catch(async () => {
-        if (!isPrivatePath(url.pathname)) {
-          const cached = await caches.match(event.request);
-          if (cached) return cached;
-        }
-        return caches.match(OFFLINE_URL);
-      })
-    );
-    return;
+    event.respondWith((async()=>{
+      if(!isPublicBrowse(url.pathname))return fetch(event.request).catch(offlineResponse);
+      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+      try{return await fetch(event.request,{signal:controller.signal})}catch{return await offlineResponse()}finally{clearTimeout(timer)}
+    })());return;
   }
 
   if (!["style", "script", "image", "font"].includes(event.request.destination)) return;
