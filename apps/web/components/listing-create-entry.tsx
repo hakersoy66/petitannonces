@@ -35,16 +35,13 @@ export function ListingCreateEntry({initialListingId,initialMode,initialResumeSt
  if(entryMode==="manual")return <ListingWizard initialListingId={initialListingId} initialResumeStep={initialResumeStep} initialCategorySlug={initialCategorySlug}/>;
  if(launchingManual)return <WizardLoading/>;
  if(entryMode==="import")return <WizardLoading/>;
- return <section className={styles.card}>
-  <div className={styles.icon}><AppIcon name="sparkles"/></div>
-  <span className={styles.kicker}>Déposer une annonce</span>
-  <h1>Comment souhaitez-vous commencer ?</h1>
-  <p>Choisissez simplement entre créer une nouvelle annonce ou importer une annonce que vous avez déjà publiée ailleurs.</p>
+ return <section className={`${styles.card} ${styles.modern}`}>
+  <div className={styles.intro}><div className={styles.introCopy}><span className={styles.kicker}><AppIcon name="sparkles"/> Déposer une annonce</span><h1>Publiez votre annonce en quelques minutes.</h1><p>Donnez une seconde vie à vos objets ou développez votre activité. Choisissez comment commencer.</p></div><div className={styles.introArt} aria-hidden="true"><AppIcon name="box"/><span><AppIcon name="plus"/></span></div></div>
   {navigationError&&<div className={styles.helper} role="alert"><AppIcon name="info"/><span>{navigationError}</span></div>}
   <div className={styles.choiceGrid}>
-   <button type="button" className={`${styles.choiceCard} ${styles.newChoice}`} onClick={openManual}><span className={styles.choiceIcon}><AppIcon name="plus"/></span><div><strong>Créer une nouvelle annonce</strong><small>Commencez de zéro avec notre wizard en 6 étapes : catégorie, photos, détails, prix, visibilité et publication.</small></div><span className={styles.choiceArrow}><AppIcon name="arrow-right"/></span></button>
-   <button type="button" className={`${styles.choiceCard} ${styles.importChoice}`} onClick={openImport}><span className={styles.choiceIcon}><AppIcon name="share"/></span><div><strong>Importer une annonce</strong><small>Importez votre propre annonce depuis Leboncoin, Vinted ou un autre site public compatible.</small></div><span className={styles.choiceArrow}><AppIcon name="arrow-right"/></span></button>
+   <button type="button" className={`${styles.choiceCard} ${styles.newChoice}`} onClick={openManual}><span className={styles.choiceIcon}><AppIcon name="plus"/></span><div><span className={styles.choiceTag}>Création guidée · 6 étapes</span><strong>Créer une nouvelle annonce</strong><small>Ajoutez vos photos, décrivez votre article et choisissez votre prix.</small><span className={styles.choiceAction}>Commencer <AppIcon name="arrow-right"/></span></div></button>
+   <button type="button" className={`${styles.choiceCard} ${styles.importChoice}`} onClick={openImport}><span className={styles.choiceIcon}><AppIcon name="share"/></span><div><span className={styles.choiceTag}>Import rapide</span><strong>Importer une annonce</strong><small>Récupérez votre propre annonce déjà publiée sur un site compatible.</small><span className={styles.sourceTags}><span>Leboncoin</span><span>Vinted</span><span>Autres sites</span></span><span className={styles.choiceAction}>Importer <AppIcon name="arrow-right"/></span></div></button>
   </div>
-  <div className={styles.helper}><AppIcon name="shield"/><span>Dans les deux cas, vous pourrez vérifier et modifier toutes les informations avant publication.</span></div>
+  <div className={styles.helper}><span className={styles.helperIcon}><AppIcon name="shield"/></span><div><strong>Gardez le contrôle de votre annonce</strong><span>Vérifiez et modifiez toutes les informations avant la mise en ligne.</span></div></div>
  </section>;
 }

@@ -74,3 +74,19 @@
  .stepMenuItem,.stepMenuItem:disabled,.stepMenuCurrent{min-width:104px}
  .stepMenuLabel b{max-width:62px}
 }
+
+/* Match the publication entry's compact card rhythm. Preserve all wizard controls. */
+.wrapper .card{border-radius:18px;gap:20px;box-shadow:0 8px 24px #173a750a}
+.wrapper .cardHead h2{font-size:clamp(23px,2.4vw,30px);letter-spacing:-.025em}
+.wrapper .field input,.wrapper .field select,.wrapper .descriptionSection textarea{border-radius:12px}
+.wrapper .footer button{min-height:48px;border-radius:12px}
+:global(html[data-pa-home-theme=dark]) .wrapper{color:#e7effc}
+:global(html[data-pa-home-theme=dark]) .wrapper :is(.card,.wizardHeader,.steps,.wizardStatus,.stepMenu,.scoreCard){background:#1b293e;border-color:#344963;color:#e7effc;box-shadow:none}
+:global(html[data-pa-home-theme=dark]) .wrapper :is(.cardHead h2,.wizardHeader h1,.descriptionHead h3,.field,.multiField legend,.extraHeading span){color:#e7effc}
+:global(html[data-pa-home-theme=dark]) .wrapper :is(.cardHead p,.wizardHeader p,.field>small,.emptyFields,.autosave,.extraHeading p,.charCount){color:#b4c5dc}
+:global(html[data-pa-home-theme=dark]) .wrapper :is(.kicker,.wizardHeader>div:first-child>span){color:#b9d6ff}
+:global(html[data-pa-home-theme=dark]) .wrapper :is(.field input,.field select,.descriptionSection textarea,.check,.optionChip span,.plateForm input,.plateInputWrap){background:#172438;border-color:#344963;color:#e7effc}
+:global(html[data-pa-home-theme=dark]) .wrapper :is(.headIcon,.locationEditor,.plate,.notice,.aiHint,.aiButton){background:#243958;border-color:#344963;color:#b9d6ff}
+:global(html[data-pa-home-theme=dark]) .wrapper .footer{border-color:#344963}
+:global(html[data-pa-home-theme=dark]) .wrapper .footer .secondary{background:#243958;color:#e7effc}
+@media(max-width:760px){.wrapper .card{padding:16px;gap:16px}.wrapper .cardHead h2{font-size:23px}.wrapper .cardHead p{font-size:13px}.wrapper .headIcon{width:42px;height:42px;flex-basis:42px;border-radius:12px}}

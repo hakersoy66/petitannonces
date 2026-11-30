@@ -23,3 +23,6 @@
  .page{min-height:0}
  .main{padding-bottom:16px}
 }
+:global(html[data-pa-home-theme=dark]) .page{background:#111d31;color:#e7effc}
+:global(html[data-pa-home-theme=dark]:has(.page)),:global(html[data-pa-home-theme=dark] body:has(.page)){background:#111d31}
+@media(max-width:760px){.main{padding-top:12px}}
