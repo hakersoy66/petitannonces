@@ -172,3 +172,16 @@
 :global(html[data-pa-home-theme=dark]) .page{--search-bg:#111d31;--search-card:#1b293e;--search-ink:#e7effc;--search-muted:#b4c5dc;--search-line:#344963;--search-soft:#243958;--search-blue:#b9d6ff}
 @media(max-width:760px){.page .shell{padding:10px 0 18px!important;width:calc(100% - 20px)!important}.page .hero{padding:8px!important;border-radius:15px!important;margin-bottom:10px}.page .searchbar{padding:0!important;border:0!important}.page .results{padding:10px!important;border-radius:15px!important}.page .toolbar{flex-wrap:wrap;gap:8px!important}.page .sortForm{flex:1;justify-content:flex-end;min-width:0}.page .sortForm label{font-size:11px;gap:5px}.page .sortForm select{max-width:124px;font-size:13px}.page .resultCount>b{font-size:15px}.page .grid{gap:9px!important}.page :global(.pa-search-alert) strong{font-size:13px!important}.page :global(.pa-search-alert) span{font-size:11px!important}.page :global(.pa-search-alert) button{padding:9px 12px!important;font-size:12px;min-height:40px}.page .pagination{padding-bottom:0!important}}
 @media(max-width:360px){.page .toolbar{align-items:flex-start}.page .sortForm{width:100%;flex-basis:100%;justify-content:space-between}.page .sortForm select{max-width:none;width:140px!important}.page .sortForm button{min-width:70px}}
+
+/* Compact mobile results toolbar: fit the full native select label without clipping. */
+@media (max-width:760px), (display-mode:standalone) and (max-width:920px){
+ .page .toolbar{position:static!important;top:auto!important;backdrop-filter:none!important;background:var(--search-card)!important;display:grid!important;grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:center;gap:8px!important;margin:0 0 8px;padding:4px 0 10px}
+ .page .resultCount{min-width:0}.page .resultCount>b{font-size:13px!important;white-space:nowrap;letter-spacing:-.025em}
+ .page .sortForm{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px!important;width:100%!important;min-width:0}
+ .page .sortForm label{display:block;min-width:0}.page .sortLabel{display:none}
+ .page .sortForm select{width:100%!important;max-width:none!important;min-width:0;height:42px!important;box-sizing:border-box;font-size:16px!important;font-weight:650;padding:0 5px!important;letter-spacing:-.04em}
+ .page .sortForm button{height:42px!important;min-width:0!important;padding:0 9px!important;font-size:11px!important}
+ .page .rankingNote{margin:5px 0 9px;font-size:10.5px;line-height:1.45}
+ .page .hero{margin-bottom:8px!important}.page .results{padding:9px!important}
+}
+@media(max-width:400px){.page .toolbar{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}.page .resultCount{display:flex;align-items:baseline;gap:8px}.page .resultCount>b{font-size:14px!important}.page .sortForm{grid-template-columns:minmax(0,1fr) auto}.page .sortForm select{letter-spacing:0;padding:0 10px!important}.page .sortForm button{padding:0 14px!important}}

@@ -3,3 +3,12 @@
 .shell .segmented{background:var(--view-soft);border-color:var(--view-line)}.shell .segmented button,.shell .around{color:var(--view-blue);min-height:40px}.shell .segmented .active{background:#2563eb;color:#fff;box-shadow:none}.shell .around{background:var(--view-bg);border-color:var(--view-line)}
 :global(html[data-pa-home-theme=dark]) .shell{--view-bg:#1b293e;--view-soft:#243958;--view-ink:#e7effc;--view-blue:#b9d6ff;--view-line:#344963}
 @media(max-width:700px){.shell{position:static;background:var(--view-bg);backdrop-filter:none;gap:6px}.shell .segmented button,.shell .around{font-size:11px}.shell .around[href]{margin-left:0!important;min-height:36px}}
+
+@media (max-width:760px), (display-mode:standalone) and (max-width:920px){
+ .shell .desktopPost{display:none!important}
+ .shell{margin:0 0 10px!important;padding:0!important;gap:6px!important;flex-wrap:nowrap}
+ .shell .segmented{min-width:0;flex:1;padding:3px}
+ .shell .segmented button{min-width:0;flex:1;padding:0 8px;font-size:11px;white-space:nowrap}
+ .shell .around{flex:0 0 auto;padding:0 9px;font-size:11px;white-space:nowrap}
+ .shell:has(.error){flex-wrap:wrap}
+}
