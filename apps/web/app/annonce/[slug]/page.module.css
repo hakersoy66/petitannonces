@@ -941,3 +941,7 @@
  .page .mobileActionShare svg,.page .mobileBarCheckout .mobileContactButton svg{color:var(--detail-blue)!important}
  .page .mobileBuyButton{background:#2563eb!important;color:#fff!important;font-size:13px!important}
 }
+
+/* Show payment options once on mobile/PWA, directly below the listing price. */
+.desktopPaymentOptions{display:grid}
+@media (max-width:760px), (display-mode:standalone){.page .desktopPaymentOptions{display:none!important}}
