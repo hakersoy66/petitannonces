@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AccountSidebar } from "../../../components/account-sidebar";
 import styles from "./page.module.css";
@@ -50,6 +50,13 @@ export default function MyListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [status, setStatus] = useState<Status | "ALL">("ALL");
   const [query, setQuery] = useState("");
+  const [sortMode,setSortMode]=useState("recent");
+  const [needsImprovement,setNeedsImprovement]=useState(false);
+  const visibleListings=useMemo(()=>{
+    const rows=listings.filter(x=>!needsImprovement||Boolean(x.quality?.issues.length));
+    return [...rows].sort((a,b)=>sortMode==="views"?(b.performance?.views7??0)-(a.performance?.views7??0):sortMode==="quality"?(a.quality?.score??101)-(b.quality?.score??101):sortMode==="offers"?(b.performance?.offers??0)-(a.performance?.offers??0):Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+  },[listings,sortMode,needsImprovement]);
+  const totals=useMemo(()=>listings.reduce((a,x)=>({views:a.views+(x.performance?.views7??0),favorites:a.favorites+(x.performance?.favorites??0),offers:a.offers+(x.performance?.offers??0),improve:a.improve+(x.quality?.issues.length?1:0)}),{views:0,favorites:0,offers:0,improve:0}),[listings]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [counts, setCounts] = useState<Record<Status | "ALL",number>>({ALL:0,DRAFT:0,PENDING:0,PUBLISHED:0,SUSPENDED:0,SOLD:0,EXPIRED:0});
@@ -196,6 +203,7 @@ export default function MyListingsPage() {
 
           {counts.EXPIRED > 0 && status !== "EXPIRED" && <a className={styles.renewalCallout} href="/mon-compte/annonces?status=EXPIRED"><span><strong>{counts.EXPIRED} annonce{counts.EXPIRED > 1 ? "s" : ""} expirée{counts.EXPIRED > 1 ? "s" : ""}</strong><small>Renouvelez chaque annonce pour 30 jours : première prolongation gratuite.</small></span><b>Renouveler mes annonces →</b></a>}
 
+          {!loading&&listings.length>0&&<section className={styles.sellerSummary} aria-label="Indicateurs des annonces chargées"><div className={styles.summaryHead}><strong>Vos annonces en un coup d’œil</strong><small>{listings.length} annonce{listings.length>1?"s":""} chargée{listings.length>1?"s":""} · sélection actuelle{listings.length===100?" (100 maximum)":""}</small></div><div className={styles.summaryGrid}><div><small>Vues sur 7 jours</small><b>{totals.views.toLocaleString("fr-FR")}</b></div><div><small>Favoris</small><b>{totals.favorites.toLocaleString("fr-FR")}</b></div><div><small>Offres</small><b>{totals.offers.toLocaleString("fr-FR")}</b></div><button type="button" aria-pressed={needsImprovement} onClick={()=>setNeedsImprovement(v=>!v)}><small>À améliorer</small><b>{totals.improve}</b></button></div></section>}
           <div className={styles.toolbar}>
             <div className={styles.tabs}>
               {(Object.keys(labels) as Array<Status | "ALL">).map((item) => (
@@ -208,15 +216,16 @@ export default function MyListingsPage() {
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher dans mes annonces" />
               <button>Rechercher</button>
             </form>
+            <div className={styles.sellerSort}><label>Trier <select aria-label="Trier mes annonces" value={sortMode} onChange={e=>setSortMode(e.target.value)}><option value="recent">Dernières mises à jour</option><option value="views">Plus vues sur 7 jours</option><option value="quality">Qualité à améliorer</option><option value="offers">Plus d’offres</option></select></label><button type="button" aria-pressed={needsImprovement} onClick={()=>setNeedsImprovement(v=>!v)}>{needsImprovement?"Toutes les qualités":"À améliorer uniquement"}</button></div>
           </div>
 
           {blackFridayOpen&&<div className={styles.blackFridayInvite}><div><small>ÉVÉNEMENT · {blackFridayDates.toUpperCase()}</small><strong>Black Friday {blackFridayCampaign?.edition}</strong><span>Inscrivez gratuitement vos annonces éligibles dans la sélection spéciale.</span></div><a href="/black-friday">Voir l’événement →</a></div>}
           {message && <div className={styles.notice}>{message}</div>}
-          {loading ? <div className={`${styles.empty} ${styles.loadingReserve}`} aria-busy="true"><b>Chargement de vos annonces…</b><span>Préparation de votre espace d’annonces.</span></div> : listings.length === 0 ? (
-            <div className={styles.empty}><b>Aucune annonce dans cette section.</b><span>Créez une nouvelle annonce ou changez de filtre.</span></div>
+          {loading ? <div className={`${styles.empty} ${styles.loadingReserve}`} aria-busy="true"><b>Chargement de vos annonces…</b><span>Préparation de votre espace d’annonces.</span></div> : visibleListings.length === 0 ? (
+            <div className={styles.empty}><b>Aucune annonce dans cette sélection.</b><span>{needsImprovement?"Aucune amélioration signalée parmi les annonces chargées.":"Créez une nouvelle annonce ou changez de filtre."}</span></div>
           ) : (
             <div className={styles.list}>
-              {listings.map((item) => (
+              {visibleListings.map((item) => (
                 <article className={styles.card} id={`annonce-${item.id}`} key={item.id}>
                   <div className={styles.thumb}>{item.imageUrl?<img src={item.imageUrl} alt={item.title??"Annonce"}/>:<span>{item.category.name.slice(0, 1).toUpperCase()}</span>}</div>
                   <div className={styles.mainInfo}>
