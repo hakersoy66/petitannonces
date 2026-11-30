@@ -40,3 +40,12 @@ body:has(.pa-demo-home) .pa-demo-surface .footer-cookie-preferences{color:#dbeaf
 html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-header,html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-header .fullheader{background:#111d31!important;color:#e5edf9!important}
 html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-header .nav a,html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-header .nav button{color:#e5edf9}
 @media(max-width:700px){body:has(.pa-demo-home) .pa-demo-header .original-header-logo{width:180px;max-height:40px}body:has(.pa-demo-home) .pa-demo-header .nav{display:flex!important}body:has(.pa-demo-home) .pa-demo-header .nav a{display:none!important}body:has(.pa-demo-home) .pa-demo-header .nav button{font-size:11px;padding:8px}body:has(.pa-demo-home) .pa-demo-header .top{flex-wrap:nowrap!important}body:has(.pa-demo-home) .pa-demo-surface .ad .fav{min-width:44px;min-height:44px}body:has(.pa-demo-home) .pa-demo-surface .footer-inner{padding-bottom:90px}}
+
+/* Keep the demo theme above legacy mobile/PWA background defaults. */
+html:has(.pa-demo-home),body:has(.pa-demo-home){background:#f5f7fb!important}
+html[data-pa-home-theme=dark]:has(.pa-demo-home),html[data-pa-home-theme=dark] body:has(.pa-demo-home){background:#101827!important;color:#e5edf9!important}
+body:has(.pa-demo-home) .pa-demo-home{background:#f5f7fb;color:#102747}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-home{background:#101827;color:#e5edf9}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-header .original-header-logo{background:#fff;border-radius:6px;padding:3px}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .mobile-bottom-nav,html[data-pa-home-theme=dark] body:has(.pa-demo-home) .mobile-bottom-nav:before{background:#172438!important;border-color:#34455e!important;color:#e5edf9!important}
+html[data-pa-home-theme=dark] body:has(.pa-demo-home) .mobile-bottom-nav a{color:#dbeafe!important}
