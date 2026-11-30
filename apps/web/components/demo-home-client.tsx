@@ -28,3 +28,22 @@ export function LatestDemoFeed({initial,categories}:{initial:DemoListing[];categ
 }
 export function NearbyDemoFeed({cities}:{cities:{city:string;slug:string}[]}){const [city,setCity]=useState(""),[items,setItems]=useState<DemoListing[]>([]),[loading,setLoading]=useState(false);useEffect(()=>{setCity(load<string>("city",""))},[]);useEffect(()=>{if(!city){setItems([]);return}const a=new AbortController();setLoading(true);fetch(api+"/search?"+new URLSearchParams({city,limit:"6",sort:"recent"}),{signal:a.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(p=>{if(!a.signal.aborted)setItems((p.items??[]).filter((x:DemoListing)=>x.slug))}).catch(()=>{if(!a.signal.aborted)setItems([])}).finally(()=>{if(!a.signal.aborted)setLoading(false)});return()=>a.abort()},[city]);return <section className="feature preview-feed category-feed" id="preview-nearby"><div className="sectionhead"><div><h2>Près de chez vous</h2><p>Choisissez une ville pour découvrir les annonces locales.</p></div><select className="preview-city-select" aria-label="Choisir ma ville" value={city} onChange={e=>{setCity(e.target.value);save("city",e.target.value)}}><option value="">Choisir ma ville</option>{cities.map(x=><option key={x.slug} value={x.city}>{x.city}</option>)}</select></div><div className="cards">{items.map(x=><DemoCard item={x} key={x.id}/>)}{!items.length&&<p className="empty">{loading?"Recherche…":city?"Aucune annonce disponible.":"Sélectionnez votre ville pour retrouver les annonces locales."}</p>}</div></section>}
 export function HomeThemeButton(){const [dark,setDark]=useState(false);useEffect(()=>{const v=load<boolean>("dark",false);setDark(v);document.documentElement.dataset.paHomeTheme=v?"dark":"light";return()=>{delete document.documentElement.dataset.paHomeTheme}},[]);return <button id="theme" type="button" onClick={()=>{const v=!dark;setDark(v);save("dark",v);document.documentElement.dataset.paHomeTheme=v?"dark":"light"}} aria-label="Changer le thème" aria-pressed={dark}>◐ Thème</button>}
+
+/** Rotate the discovery selection on each visit/reload, while keeping SSR deterministic. */
+export function RotatingDiscovery({pool}:{pool:DemoListing[]}){
+ const [items,setItems]=useState(()=>pool.slice(0,6));
+ useEffect(()=>{
+  const unique=[...new Map(pool.filter(item=>item.id&&item.slug).map(item=>[item.id,item])).values()];
+  if(!unique.length){setItems([]);return}
+  const prior=new Set(load<string[]>("discovery-last",[]));
+  function shuffled(rows:DemoListing[]){
+   const result=[...rows];
+   for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j]!,result[i]!]}
+   return result;
+  }
+  const picked=[...shuffled(unique.filter(item=>!prior.has(item.id))),...shuffled(unique.filter(item=>prior.has(item.id)))].slice(0,6);
+  save("discovery-last",picked.map(item=>item.id));
+  setItems(picked);
+ },[pool]);
+ return <div className="cards" data-discovery-rotating="true">{items.map(item=><DemoCard key={item.id} item={item}/>)}{!items.length&&<p className="empty">Aucune annonce disponible pour le moment.</p>}</div>
+}
