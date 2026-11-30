@@ -142,7 +142,8 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const description=(baseDescription.length>=105?baseDescription:`${baseDescription}${baseDescription?" ":""}Découvrez cette annonce ${context?context.toLowerCase():listing.category.name.toLowerCase()} sur Petit Annonces et contactez le vendeur en toute simplicité.`).slice(0,155);
   const socialTransactionType=typeof listing.property?.transactionType==="string"?listing.property.transactionType:null;
   const socialPrice=listing.priceMinor!=null?formatListingPrice(listing.priceMinor,listing.currency,{domain:listing.category.domain,transactionType:socialTransactionType},""):"";
-  const socialTitle=[rawTitle,socialPrice].filter(Boolean).join(" · ").slice(0,120);
+  const titleBudget=Math.max(24,120-(socialPrice?socialPrice.length+3:0));
+  const socialTitle=[rawTitle.length>titleBudget?rawTitle.slice(0,titleBudget-1).trimEnd()+"…":rawTitle,socialPrice].filter(Boolean).join(" · ");
   const socialDescription=[listing.city,description].filter(Boolean).join(" · ").slice(0,220);
   const coverMedia=listing.media.find(m=>m.isCover)??listing.media[0]??null;
   const image=coverMedia?.id?protectedMediaAbsolute(coverMedia.id):undefined;
