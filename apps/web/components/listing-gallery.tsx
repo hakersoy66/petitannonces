@@ -36,12 +36,12 @@ export function ListingGallery({media,title,classes,category}:{media:Media[];tit
   <div className={classes.heroImage} onTouchStart={e=>{const t=e.touches[0];if(t)startTouch(t.clientX,t.clientY)}} onTouchEnd={e=>{const t=e.changedTouches[0];if(t)swipe(t.clientX,t.clientY)}}>
    <div className={classes.heroBackdrop} style={{backgroundImage:`url(${current.url})`}} aria-hidden="true"/>
    <div className={classes.heroShade} aria-hidden="true"/>
-   <img className={classes.heroMainImage} src={current.url} alt={current.altText??`${title} — photo ${active+1}`} width={current.width??1200} height={current.height??900} loading={active===initial?"eager":"lazy"} fetchPriority={active===initial?"high":"auto"} onClick={()=>setLightboxOpen(true)}/>
+   <img className={classes.heroMainImage} src={current.url} alt={current.altText??`${title} — photo ${active+1}`} width={current.width??1200} height={current.height??900} loading={active===initial?"eager":"lazy"} fetchPriority={active===initial?"high":"auto"} role="button" tabIndex={0} aria-label={`Agrandir la photo ${active+1} sur ${media.length}`} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setLightboxOpen(true)}}} onClick={()=>setLightboxOpen(true)}/>
    {media.length>1&&<><button type="button" className={`${classes.galleryArrow} ${classes.galleryPrev}`} onClick={previous} aria-label="Photo précédente"><AppIcon name="chevron-left"/></button><button type="button" className={`${classes.galleryArrow} ${classes.galleryNext}`} onClick={next} aria-label="Photo suivante"><AppIcon name="chevron-right"/></button></>}
    <span className={classes.photoBadge}><AppIcon name="camera"/> {active+1} / {media.length}</span>
   </div>
   <div className={classes.thumbs}>
-   {visible.map((item,index)=><button type="button" key={item.id} className={`${classes.thumb} ${index===active?classes.thumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`}><img src={item.url} alt={item.altText??`${title} — miniature ${index+1}`} loading="lazy" decoding="async"/></button>)}
+   {visible.map((item,index)=><button type="button" key={item.id} className={`${classes.thumb} ${index===active?classes.thumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`} aria-pressed={index===active}><img src={item.url} alt={item.altText??`${title} — miniature ${index+1}`} loading="lazy" decoding="async"/></button>)}
    {media.length>5&&<button type="button" className={`${classes.thumb} ${classes.moreThumb}`} onClick={()=>{setActive(5);setLightboxOpen(true)}}>+{media.length-5}</button>}
   </div>
   {lightboxOpen&&<div className={classes.lightbox} role="dialog" aria-modal="true" aria-label={`Galerie photo de ${title}`} onClick={()=>setLightboxOpen(false)}>
@@ -51,7 +51,7 @@ export function ListingGallery({media,title,classes,category}:{media:Media[];tit
     <img className={classes.lightboxImage} src={current.url} alt={current.altText??`${title} — photo ${active+1}`}/>
     {media.length>1&&<><button type="button" className={`${classes.lightboxArrow} ${classes.lightboxPrev}`} onClick={previous} aria-label="Photo précédente"><AppIcon name="chevron-left"/></button><button type="button" className={`${classes.lightboxArrow} ${classes.lightboxNext}`} onClick={next} aria-label="Photo suivante"><AppIcon name="chevron-right"/></button></>}
    </div>
-   {media.length>1&&<div className={classes.lightboxThumbs} onClick={e=>e.stopPropagation()}>{media.map((item,index)=><button type="button" key={item.id} className={`${classes.lightboxThumb} ${index===active?classes.lightboxThumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`}><img src={item.url} alt="" loading="lazy"/></button>)}</div>}
+   {media.length>1&&<div className={classes.lightboxThumbs} onClick={e=>e.stopPropagation()}>{media.map((item,index)=><button type="button" key={item.id} className={`${classes.lightboxThumb} ${index===active?classes.lightboxThumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`} aria-pressed={index===active}><img src={item.url} alt="" loading="lazy"/></button>)}</div>}
   </div>}
  </div>;
 }

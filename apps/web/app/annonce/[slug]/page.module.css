@@ -868,3 +868,76 @@
 
 /* Official CDA listing status — never based on seller self-declaration. */
 .cdaVerified{display:inline-flex;align-items:center;gap:7px;max-width:100%;width:fit-content;margin:9px 0 2px;padding:7px 11px;border:1px solid #a7e2ca;border-radius:9px;background:#edf9f2;color:#10623f;font-size:13px;font-weight:800;line-height:1.3}.cdaVerified svg{flex-shrink:0;color:#168453;font-size:14px}
+
+/* Modern detail layout — shared blue brand, content-sized sections, accessible actions. */
+.page{--detail-card:#fff;--detail-bg:#f3f6fc;--detail-ink:#142747;--detail-muted:#62718b;--detail-line:#dce5f2;--detail-soft:#edf4ff;--detail-blue:#174bb4;min-height:0;background:var(--detail-bg);color:var(--detail-ink)}
+.page .shell{padding-top:18px!important;padding-bottom:24px!important}
+.page .layout{gap:20px}
+.page .sidebar{gap:14px;position:static}
+.page .titleArea{margin:12px 0 14px;padding:20px!important;background:var(--detail-card);border:1px solid var(--detail-line);border-radius:18px;box-shadow:0 6px 20px #173a7508}
+.page .titleRow h1{font-size:clamp(24px,2.4vw,34px)!important;line-height:1.18!important;color:var(--detail-ink);overflow-wrap:anywhere;letter-spacing:-.03em}
+.page .meta{font-size:12px;color:var(--detail-muted);line-height:1.5}
+.page .heroImage,.page .galleryEmpty{border-radius:18px!important;border-color:var(--detail-line)!important}
+.page .galleryArrow{background:#fff!important;color:#174bb4!important;border:1px solid #dce5f2;border-radius:12px;box-shadow:0 4px 12px #102b6030}
+.page .photoBadge{background:#142747e8;color:#fff;border:1px solid #ffffff50}
+.page .thumb{border-radius:10px}.page .thumbActive{border-color:#2563eb!important}
+.page .heroMainImage:focus-visible,.page button:focus-visible,.page a:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.page :is(.detailsCard,.sidebar>section,.mobileSpecsCard,.mobileDescriptionCard,.mobileSecurityCard,.vehicleHistoryCard){background:var(--detail-card)!important;border:1px solid var(--detail-line)!important;border-radius:18px!important;box-shadow:0 6px 20px #173a7508!important}
+.page .sidebar>section{padding:18px!important}
+.page .priceCard{border-color:#c8daf6!important}
+.page .priceTop strong{color:var(--detail-blue);font-size:32px!important;line-height:1.1;overflow-wrap:anywhere}
+.page .priceTop span{color:var(--detail-muted);font-size:12px}
+.actionHeading{display:none;margin:0 0 12px;font-size:17px;color:var(--detail-ink)}
+.page .buyButton,.page .contactButton,.page .offerButton,.page .profileButton,.page .storeButton{min-height:46px!important;border-radius:12px!important;font-size:13px!important}
+.page .buyButton,.page .contactButton{background:#2563eb!important;color:#fff!important}
+.page .offerButton,.page .profileButton,.page .storeButton{border:1px solid var(--detail-line)!important;background:var(--detail-soft)!important;color:var(--detail-blue)!important}
+.page .sellerName strong{font-size:17px!important;color:var(--detail-ink);overflow-wrap:anywhere}
+.page .sellerHead{border-color:var(--detail-line)!important}
+.page .sellerStats{background:var(--detail-soft)!important;border:1px solid var(--detail-line)!important;border-radius:12px!important}
+.page .sellerStats>div+div{border-color:var(--detail-line)!important}
+.page .sellerStats small,.page .sellerHead small{color:var(--detail-muted)!important;font-size:11px!important}
+.page .sellerStats strong{color:var(--detail-ink);font-size:13px!important}
+.page :is(.descriptionBlock,.featureSection){background:var(--detail-card);border-color:var(--detail-line)}
+.page :is(.descriptionBlock h2,.mobileDescriptionCard h2,.featureHead h2,.deliveryHead h2,.locationHead h2,.sectionTitle h2,.trustTitle h2,.mobileSecurityHead h2,.reviewCardHead h2){color:var(--detail-ink)!important;font-size:19px!important;line-height:1.25}
+.page :is(.descriptionBlock p,.mobileDescriptionCard p){color:var(--detail-muted)!important;font-size:14px!important;line-height:1.7!important;overflow-wrap:anywhere}
+.page .spec{background:var(--detail-soft)!important;border:1px solid var(--detail-line)!important;box-shadow:none!important}
+.page .specIcon{background:var(--detail-card)!important;color:var(--detail-blue)!important}
+.page .spec strong{color:var(--detail-ink)!important}.page .spec small{color:var(--detail-muted)!important}
+.page .featureHead span,.page .sectionTitle a,.page .breadcrumb a,.page .reportLink{color:var(--detail-blue)!important}
+.reportLink{display:block;text-align:center;margin-top:12px;font-size:12px;text-decoration:underline}
+.page .sectionTitle{gap:10px}.page .sectionTitle a{font-size:12px;white-space:nowrap}
+.page .reassurance{border-color:var(--detail-line)}.page .reassurance>div{border-color:var(--detail-line)}
+.page .safePurchase{background:var(--detail-soft);border-color:var(--detail-line)}
+.page .safePurchase small{color:var(--detail-muted);font-size:11px}
+:global(body):has(.page)>:global(.pa-common-footer){margin-top:0!important}
+:global(html[data-pa-home-theme=dark]) .page{--detail-card:#1b293e;--detail-bg:#111d31;--detail-ink:#e7effc;--detail-muted:#b4c5dc;--detail-line:#344963;--detail-soft:#243958;--detail-blue:#b9d6ff}
+:global(html[data-pa-home-theme=dark]) .page :is(.titleArea,.priceCard,.detailsCard,.sidebar>section,.mobileSpecsCard,.mobileDescriptionCard,.mobileSecurityCard,.vehicleHistoryCard){box-shadow:none!important;border-color:var(--detail-line)!important}
+:global(html[data-pa-home-theme=dark]) .page :is(.featureHead em,.chip,.viewChip,.goodChip,.mobileSecurityGrid>div,.mobileSecurityGrid>div>span,.mobileSecurityHead>span,.energyRow>div,.reviewList article,.locationActions a,.mapUnavailable,.vehicleHistoryGrid>div){background:var(--detail-soft)!important;color:var(--detail-ink)!important;border-color:var(--detail-line)!important}
+:global(html[data-pa-home-theme=dark]) .page :is(.mobileSecurityGrid strong,.mobileSecurityHead small,.deliveryRows small,.deliveryHead small,.locationPrivacy,.locationHead p,.locationHead>span,.mapAttribution,.reassurance small,.trustCard ul,.trustScore>span,.breadcrumb,.reviewList p,.reviewList small,.rating>span){color:var(--detail-muted)!important}
+:global(html[data-pa-home-theme=dark]) .page :is(.deliveryRows strong,.safePurchase strong,.reassurance strong,.reviewTop strong){color:var(--detail-ink)!important}
+:global(html[data-pa-home-theme=dark]) .page :is(.deliveryRows>div,.featureSection,.sellerHead,.sellerStats,.locationHead){border-color:var(--detail-line)!important}
+:global(html[data-pa-home-theme=dark]) .page :is(.deliveryRows>div>svg,.mobileSecurityGrid>div>span,.mobileSecurityHead>span){background:var(--detail-soft)!important;color:var(--detail-blue)!important}
+:global(html[data-pa-home-theme=dark]) .page .safePurchase{background:var(--detail-soft)!important;border-color:var(--detail-line)!important}
+:global(html[data-pa-home-theme=dark]) .page .mobilePriceSummary{border-color:var(--detail-line)!important}
+:global(html[data-pa-home-theme=dark]) .page .mobilePriceSummary strong{color:var(--detail-blue)!important}
+:global(html[data-pa-home-theme=dark]) .page :is(.mobilePriceSummary small,.mobilePriceSummary>span){color:var(--detail-muted)!important}
+@media(max-width:760px){
+ .page .shell{padding-top:10px!important;padding-bottom:86px!important}
+ .page .layout{gap:10px!important}
+ .page .titleArea{margin:0!important;padding:14px!important;border-radius:16px!important}
+ .page .titleRow h1{font-size:23px!important}
+ .page .mobilePriceSummary{margin-bottom:10px!important;padding-bottom:10px!important;border-color:var(--detail-line)!important}
+ .page .mobilePriceSummary strong{font-size:29px!important;color:var(--detail-blue)!important;white-space:normal!important}
+ .page .mobilePriceSummary small,.page .mobilePriceSummary>span{color:var(--detail-muted)!important}
+ .page .priceCard{display:block!important;order:3!important;margin:0!important;width:100%;box-sizing:border-box;padding:14px!important;min-width:0}
+ .page .priceCard .priceTop{display:none!important}.page .actionHeading{display:block}
+ .page .priceCard .safePurchase{margin-top:10px}
+ .page .mobileSpecsCard{order:4!important;margin:0!important}.page .mobileDescriptionCard{order:5!important;margin:0!important}
+ .page .sellerCard{order:6!important}.page .mobileSecurityCard{order:7!important}.page .deliveryCard{order:8!important}.page .detailsCard{order:9!important}.page .energyCard{order:10!important}.page .reviewCard{order:11!important}.page .trustCard{order:12!important}.page .locationCard{order:13!important}.page .similarSection{order:14!important}
+ .page .mobileBar{background:var(--detail-card)!important;border-color:var(--detail-line)!important;bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;border-radius:16px!important;box-shadow:0 8px 26px #102b6020!important}
+ .page .mobileBar:not(.mobileBarCheckout) .mobileBarActions{grid-template-columns:48px minmax(0,1fr)!important}
+ .page .mobileBar:not(.mobileBarCheckout) .mobileContactButton{font-size:14px!important;display:flex!important;color:#fff!important;background:#2563eb!important}
+ .page .mobileActionShare,.page .mobileBarCheckout .mobileContactButton{background:var(--detail-soft)!important;color:var(--detail-blue)!important;border-color:var(--detail-line)!important}
+ .page .mobileActionShare svg,.page .mobileBarCheckout .mobileContactButton svg{color:var(--detail-blue)!important}
+ .page .mobileBuyButton{background:#2563eb!important;color:#fff!important;font-size:13px!important}
+}
