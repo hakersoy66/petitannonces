@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppIcon, type AppIconName } from "./app-icon";
+import { HomeThemeButton } from "./demo-home-client";
 import { lockBodyScroll } from "../lib/body-scroll-lock";
 import { navigateApp } from "../lib/app-navigation";
 import noticeStyles from "./recel-notice.module.css";
@@ -263,7 +264,8 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
    <p><strong>Le recel est un délit.</strong> <a href="/lutte-contre-le-recel">Découvrez nos actions</a> et <a href="/signaler-contenu-illicite">comment signaler une annonce.</a></p>
    <button type="button" onClick={()=>{setRecelNoticeVisible(false);try{window.localStorage.setItem("pa_recel_notice_hidden_until_v1",String(Date.now()+7*24*60*60*1000))}catch{}}} aria-label="Fermer cet avertissement"><AppIcon name="xmark"/></button>
   </div>
- </aside>}<span ref={stickyAnchorRef} className={noticeStyles.anchor} aria-hidden="true"/><header ref={stickyHeaderRef} className={`site-header${headerPinned?` ${noticeStyles.pinned}`:""}`}>
+ </aside>}<span ref={stickyAnchorRef} className={noticeStyles.anchor} aria-hidden="true"/><header ref={stickyHeaderRef} className={`site-header${pathname==="/"?" pa-demo-header pa-demo-surface":""}${headerPinned&&pathname!=="/"?` ${noticeStyles.pinned}`:""}`}>
+{pathname==="/"?<div className="fullheader"><div className="header-strip"><span>La marketplace près de chez vous</span><div><a href="https://petitannonces.be/">Belgique ↗</a><a href="/assistance">Centre d’aide</a></div></div><div className="top"><a className="brand" href="/" aria-label={brand.siteName+", accueil"}>{brand.logoUrl?<picture><source media="(max-width: 720px)" srcSet={brand.mobileLogoUrl??brand.logoUrl}/><img className="original-header-logo" src={brand.logoUrl} alt={brand.siteName}/></picture>:<strong>{brand.siteName}</strong>}</a><nav className="nav" aria-label="Navigation principale"><HomeThemeButton/><a href="/">Accueil</a><a href="/recherche">Annonces</a><a href="/emploi">Emploi</a><a href="/professionnels">Boutiques Pro</a><a href={authenticated?"/mon-compte/favoris":"/connexion?next=%2Fmon-compte%2Ffavoris"}><AppIcon name="heart"/> Favoris</a><a href={authenticated?"/messages":"/connexion?next=%2Fmessages"}><AppIcon name="comments"/> Messages {authenticated&&summary.unreadConversations>0&&<b>{summary.unreadConversations}</b>}</a><a href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications"><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<b>{summary.unreadNotifications}</b>}</a><a href={authenticated?(accountKind==="PROFESSIONNEL"?"/espace-pro":"/mon-compte"):"/connexion"}><AppIcon name="user"/> Mon compte</a><a className="header-post" href="/deposer-une-annonce"><AppIcon name="plus"/> Déposer une annonce</a></nav></div></div>:<>
   <div className="header-wide">
    <div className="header-brand-cluster">
     <a className="brand brand-modern" href="/" aria-label={`${brand.siteName}, accueil`}>{brand.logoUrl?<picture className="brand-logo-picture"><source media="(max-width: 720px)" srcSet={brand.mobileLogoUrl??brand.logoUrl}/><img className="brand-logo-img" src={brand.logoUrl} alt={brand.siteName}/></picture>:!brandResolved?<span className="brand-logo-placeholder" aria-hidden="true"/>:brand.siteName==="Petit Annonces"?<span className="brand-name"><b>Petit</b> <strong>Annonces</strong></span>:<span className="brand-name"><b>{brand.siteName}</b></span>}{headerCategory&&<span className="header-category-brand"><span className="header-category-divider" aria-hidden="true"/><span>{headerCategory}</span></span>}</a>
@@ -342,7 +344,8 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
     </aside>
    </div>}
   </div>
-  </header>{headerPinned&&<div aria-hidden="true" style={{height:headerPinnedHeight}}/>}
+  </>}
+  </header>{headerPinned&&pathname!=="/"&&<div aria-hidden="true" style={{height:headerPinnedHeight}}/>}
   {authenticated&&<><button type="button" className={`mobile-account-backdrop ${mobileAccountOpen?"is-open":""}`} aria-label="Fermer le menu du compte" onClick={()=>setMobileAccountOpen(false)}/><aside className={`mobile-account-drawer ${mobileAccountOpen?"is-open":""}`} aria-hidden={!mobileAccountOpen} data-no-pull-refresh>
    <div className="mobile-account-drawer-head"><div className="mobile-account-identity"><span className={`mobile-account-avatar${accountAvatarUrl?" has-avatar":""}`}>{accountAvatarUrl?<img src={accountAvatarUrl} alt={`Photo de ${accountName}`}/>:<AppIcon name="user"/>}</span><div><small>{accountKind==="PROFESSIONNEL"?"Compte professionnel":"Mon espace"}</small><strong>{accountName}</strong></div></div><button type="button" aria-label="Fermer" onClick={()=>setMobileAccountOpen(false)}>×</button></div>
    <nav aria-label="Navigation du compte">

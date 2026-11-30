@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 230" fill="none" aria-hidden="true"  class="be-promo-artwork" preserveAspectRatio="xMidYMid meet">
+  <circle cx="225" cy="121" r="113" fill="#FFFFFF" opacity=".09"/>
+  <circle cx="234" cy="119" r="88" stroke="#C7DDFF" opacity=".18" stroke-width="1.5"/>
+  <ellipse cx="233" cy="206" rx="135" ry="13" fill="#041C54" opacity=".24"/>
+  <g transform="translate(94 41) rotate(-12 83 86)">
+   <rect x="24" y="13" width="130" height="154" rx="16" fill="#EEF5FF" opacity=".97"/>
+   <rect x="33" y="23" width="112" height="134" rx="11" stroke="#C1D9FF" stroke-width="2"/>
+   <path d="M56 67h67M56 79h48" stroke="#B1C8F0" stroke-width="5" stroke-linecap="round"/>
+   <path d="m75 110 21 19 25-39" stroke="#235AEC" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(191 41) rotate(9 72 77)">
+   <rect x="12" y="22" width="137" height="145" rx="15" fill="#F8FBFF"/>
+   <path d="M35 54h91l-6 82H41Z" fill="#DCE8FF" stroke="#2B61CE" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M59 56v-8a21 21 0 0 1 42 0v8" stroke="#245AF0" stroke-width="5" stroke-linecap="round"/>
+   <path d="m70 97 12 11 22-27" stroke="#245AF0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="342" cy="40" r="25" fill="#FFD685"/>
+  <text x="342" y="50" font-family="Arial,sans-serif" font-size="29" font-weight="800" text-anchor="middle" fill="#21418A">€</text>
+  <circle cx="85" cy="161" r="12" fill="#A9D8FF" opacity=".87"/>
+  <path d="M85 151v20m-10-10h20" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <path d="m368 155 7 16 17 7-17 7-7 16-7-16-17-7 17-7Z" fill="#F5DC9D" opacity=".9"/>
+ </svg>
