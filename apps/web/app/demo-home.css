@@ -155,3 +155,17 @@ html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .chips bu
 html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .tile svg{background:#294568!important;color:#b9d6ff!important}
 html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .filters input::placeholder{color:#a8b8ce;opacity:1}
 html[data-pa-home-theme=dark] body:has(.pa-demo-home) .pa-demo-surface .preview-city-select{color:#e5edf9}
+
+/* Home property promotion, between popular searches and nearby listings. */
+body:has(.pa-demo-home) .pa-demo-surface .property-promo{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;overflow:hidden;gap:24px;margin:18px 0;padding:27px 32px;border:1px solid #315ea7;border-radius:20px;background:radial-gradient(ellipse at 92% 10%,#397ff0 0,transparent 58%),linear-gradient(125deg,#102b60,#174bb4);color:#fff;box-sizing:border-box}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-copy{position:relative;z-index:1;flex:1;min-width:0;max-width:780px}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-kicker{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #ffffff50;border-radius:99px;background:#ffffff16;color:#e5efff;font-size:10px;font-weight:800;letter-spacing:.08em}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo h2{margin:11px 0 8px;color:#fff!important;font-size:clamp(23px,2.4vw,34px);line-height:1.16;letter-spacing:-.035em;font-weight:850}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo p{max-width:630px;margin:0 0 16px;color:#dbeafe!important;font-size:14px;line-height:1.55}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-actions{display:flex;gap:9px;flex-wrap:wrap}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:11px;background:#fff;color:#174bb4!important;font-weight:800;font-size:13px;text-decoration:none;box-sizing:border-box}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-actions a:nth-child(2){background:#ffffff18;color:#fff!important;border-color:#ffffff75}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-all{display:inline-flex;align-items:center;gap:7px;margin-top:12px;color:#e5efff!important;font-size:12px;font-weight:750;text-decoration:none}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body:has(.pa-demo-home) .pa-demo-surface .property-promo-art{display:block;flex:0 0 min(30%,290px);width:min(30%,290px);height:auto;max-height:210px;pointer-events:none}
+@media (max-width:760px), (display-mode:standalone){body:has(.pa-demo-home) .pa-demo-surface .property-promo{display:block;margin:12px 0;padding:19px 16px 16px;border-radius:16px;min-height:0}body:has(.pa-demo-home) .pa-demo-surface .property-promo-art{position:absolute;z-index:-1;right:-22px;top:8px;width:47%;height:auto;opacity:.16}body:has(.pa-demo-home) .pa-demo-surface .property-promo h2{font-size:23px;margin-top:10px}body:has(.pa-demo-home) .pa-demo-surface .property-promo p{font-size:12.5px;margin-bottom:12px}body:has(.pa-demo-home) .pa-demo-surface .property-promo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}body:has(.pa-demo-home) .pa-demo-surface .property-promo-actions a{padding:0 9px;gap:7px}body:has(.pa-demo-home) .pa-demo-surface .property-promo-all{margin-top:11px;font-size:11.5px}}
