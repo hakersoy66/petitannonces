@@ -145,3 +145,9 @@ html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-active:no
 html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-post{color:#fff!important}
 html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-post.is-active{box-shadow:0 5px 14px #2563eb40,inset 0 0 0 2px #ffffff30!important}
 html[data-pa-home-theme=dark] body .mobile-bottom-nav .mobile-bottom-count{box-shadow:0 0 0 2px #172438!important}
+
+/* Slightly larger mobile/PWA wordmark without increasing header height. */
+@media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen){
+ .pa-common-header .original-header-logo{width:148px!important;max-width:100%!important;height:30px!important;max-height:30px!important}
+}
+@media(max-width:360px){.pa-common-header .original-header-logo{width:128px!important}}
