@@ -151,3 +151,10 @@ html[data-pa-home-theme=dark] body .mobile-bottom-nav .mobile-bottom-count{box-s
  .pa-common-header .original-header-logo{width:148px!important;max-width:100%!important;height:30px!important;max-height:30px!important}
 }
 @media(max-width:360px){.pa-common-header .original-header-logo{width:128px!important}}
+
+/* The AI search belongs to the home screen on mobile/PWA; desktop keeps it everywhere. */
+@media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen){
+ .pa-common-header[data-home=false] .top>.ai-preview-search{display:none!important}
+ .pa-common-header[data-home=false] .top{grid-template-rows:auto;row-gap:0}
+}
+html.pa-native-shell .pa-common-header[data-home=false] .top>.ai-preview-search{display:none!important}
