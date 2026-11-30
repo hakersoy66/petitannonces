@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AppIcon } from "./app-icon";
 import styles from "./catalog-filter-panel.module.css";
 import { lockBodyScroll } from "../lib/body-scroll-lock";
 
@@ -65,23 +66,23 @@ export function CatalogFilterPanel({category="",city="",minPrice="",maxPrice="",
     const max=priceRange.max??0;if(max>0&&max<=200)return[25,50,100];if(max>0&&max<=1200)return[100,250,500];if(max>0&&max<=10000)return[500,1000,5000];return[1000,5000,10000];
   },[priceRange.max]);
   const activeCount=useMemo(()=>{
-    let n=0;if(cityValue)n++;if(minPriceValue)n++;if(maxPriceValue)n++;if(radiusValue)n++;
+    let n=selectedCategory?1:0;if(cityValue)n++;if(minPriceValue)n++;if(maxPriceValue)n++;if(radiusValue)n++;
     n+=Object.values(attributeValues).filter(Boolean).length;
     n+=Object.values(attributeRanges).filter(r=>r.min||r.max).length;
     return n;
-  },[cityValue,minPriceValue,maxPriceValue,radiusValue,attributeValues,attributeRanges]);
+  },[selectedCategory,cityValue,minPriceValue,maxPriceValue,radiusValue,attributeValues,attributeRanges]);
   function setAttr(key:string,value:string){setAttributeValues(current=>{const next={...current,[key]:value};if(key==="brand")next.model="";return next})}
   function setRange(key:string,side:keyof NumericRange,value:string){setAttributeRanges(current=>({...current,[key]:{...(current[key]??{min:"",max:""}),[side]:value}}))}
 
   return <aside className={styles.wrap}>
-    <button type="button" className={styles.mobileToggle} onClick={()=>setOpen(v=>!v)} aria-expanded={open}><span>Filtres{activeCount>0&&<em>{activeCount}</em>}</span><b>{open?"Fermer":"Afficher"}</b></button>
+    <button type="button" className={styles.mobileToggle} onClick={()=>setOpen(v=>!v)} aria-expanded={open}><span><AppIcon name="gears"/> Filtres{activeCount>0&&<em>{activeCount}</em>}</span><b>{open?"Fermer":"Affiner"} <AppIcon name={open?"xmark":"chevron-down"}/></b></button>
     {open&&<button type="button" className={styles.backdrop} aria-label="Fermer les filtres" onClick={()=>setOpen(false)}/>}
-    <form action="/recherche" method="get" className={`${styles.panel} ${open?styles.open:""}`} data-no-pull-refresh>
+    <form action="/recherche" method="get" className={`${styles.panel} ${open?styles.open:""}`} data-no-pull-refresh aria-label="Filtres de recherche">
       {q&&<input type="hidden" name="q" value={q}/>}
       {sort&&<input type="hidden" name="sort" value={sort}/>}
       {view==="map"&&<input type="hidden" name="view" value="map"/>}
       {nearValue&&<input type="hidden" name="near" value={nearValue}/>}
-      <div className={styles.head}><div><span>Filtres</span><small>{facetsLoading?"Mise à jour des choix…":"Affinez les résultats"}</small></div><a href={selectedCategory?`/recherche?category=${encodeURIComponent(selectedCategory)}`:"/recherche"}>Réinitialiser</a></div>
+      <div className={styles.head}><div><span>Filtres</span><small>{facetsLoading?"Mise à jour des choix…":"Affinez les résultats"}</small></div><a href={selectedCategory?`/recherche?category=${encodeURIComponent(selectedCategory)}`:"/recherche"}>Réinitialiser</a><button type="button" className={styles.closeSheet} aria-label="Fermer le panneau de filtres" onClick={()=>setOpen(false)}><AppIcon name="xmark"/></button></div>
       <label className={styles.field}><span>Catégorie</span><select name="category" value={selectedCategory} onChange={e=>{setSelectedCategory(e.target.value);setAttributeValues({});setAttributeRanges({})}}><option value="">Toutes les catégories</option>{categoryOptions.map(item=><option value={item.slug} key={item.slug}>{`${item.depth?`${"— ".repeat(Math.min(item.depth,2))}`:""}${item.name}`}</option>)}</select></label>
 
       <div className={styles.quickFilters}><span>Filtres rapides</span><div>{quickPriceValues.map(value=><button type="button" key={`price-${value}`} className={maxPriceValue===String(value)?styles.quickActive:""} onClick={()=>setMaxPriceValue(maxPriceValue===String(value)?"":String(value))}>≤ {value.toLocaleString("fr-FR")} €</button>)}{cityValue.trim()&&[10,25,50].map(value=><button type="button" key={`radius-${value}`} className={radiusValue===String(value)?styles.quickActive:""} onClick={()=>setRadiusValue(radiusValue===String(value)?"":String(value))}>{value} km</button>)}</div></div>

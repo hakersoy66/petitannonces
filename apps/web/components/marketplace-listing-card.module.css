@@ -50,3 +50,11 @@
 /* Professional listing: readable PRO label instead of storefront icon. */
 .proIconBadge{font-size:9px;font-weight:950;letter-spacing:-.025em}
 @media(max-width:700px),(display-mode:standalone){.proIconBadge{font-size:8px}}
+
+/* Unified readable card typography, including dark mode across catalog pages. */
+.card{--listing-ink:#142747;--listing-muted:#62718b;--listing-blue:#174bb4;--listing-line:#dce5f2;--listing-bg:#fff;border-color:var(--listing-line);background:var(--listing-bg);box-shadow:none}
+.card .body h3 a{color:var(--listing-ink)}.card .footer>strong{color:var(--listing-blue)}.card .topline,.card .topline span:last-child,.card .city,.card .sellerCopy b{color:var(--listing-muted)}.card .footer{border-color:var(--listing-line)}
+:global(html[data-pa-home-theme=dark]) .card{--listing-ink:#e7effc;--listing-muted:#b4c5dc;--listing-blue:#b9d6ff;--listing-line:#344963;--listing-bg:#1b293e}
+:global(html[data-pa-home-theme=dark]) .card :is(.visual,.imageLink){background:#243958!important}
+:global(html[data-pa-home-theme=dark]) .card .sellerFallback{background:#243958;border-color:#344963;color:#b9d6ff}
+@media(max-width:700px){.card .body h3{font-size:13px;min-height:36px;max-height:36px}.card .footer>strong{font-size:15.5px}.card .city{font-size:10px}}

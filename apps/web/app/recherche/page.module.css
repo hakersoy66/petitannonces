@@ -144,3 +144,31 @@
   .results{padding:14px!important}
   .grid{gap:10px!important}
 }
+
+/* Modern search surface — compact, brand-aligned and content-sized. */
+.page{--search-bg:#f3f6fc;--search-card:#fff;--search-ink:#142747;--search-muted:#62718b;--search-line:#dce5f2;--search-soft:#edf4ff;--search-blue:#174bb4;min-height:0;background:var(--search-bg);color:var(--search-ink)}
+.page .shell{padding:20px 0 24px!important}
+.page .hero{border:1px solid var(--search-line);border-radius:20px;background:var(--search-card);padding:22px 24px;box-shadow:none;gap:18px}
+.page .hero h1{color:var(--search-ink);font-size:clamp(28px,3vw,38px)}
+.page .eyebrow{color:var(--search-blue)}.page .heroCopy>p:last-child{color:var(--search-muted)}
+.page .searchbar{background:var(--search-card);border-color:var(--search-line);box-shadow:none}
+.page .searchField{background:var(--search-soft);border-color:var(--search-line)}
+.page .searchField input{color:var(--search-ink);font-size:16px!important}.page .searchField input::placeholder{color:var(--search-muted)}
+.page .searchField svg{color:var(--search-blue)}
+.page .searchbar button,.page .sortForm button{background:#2563eb;color:#fff;box-shadow:none}
+.page .results{background:var(--search-card);border:1px solid var(--search-line);border-radius:18px;box-shadow:none}
+.page .toolbar{border-color:var(--search-line);gap:10px}
+.page .resultCount>b{color:var(--search-ink);font-size:17px}.page .resultCount>span{color:var(--search-blue)!important}
+.page .sortForm label{color:var(--search-muted)}.page .sortForm select{background:var(--search-soft);border-color:var(--search-line);color:var(--search-ink);min-height:42px}
+.page .sortForm button{min-height:42px}
+.page .activeFilters a{background:var(--search-soft);border-color:var(--search-line);color:var(--search-blue);max-width:100%;overflow-wrap:anywhere;min-height:32px;box-sizing:border-box}
+.page .activeFilters .clearAll{background:var(--search-card);color:var(--search-muted)}
+.rankingNote{font-size:11px;line-height:1.5;color:var(--search-muted);margin:8px 0 12px}.rankingLink{color:var(--search-blue);font-weight:750}
+.page .empty{background:var(--search-card);border-color:var(--search-line);color:var(--search-muted)}.page .empty strong{color:var(--search-ink)}.page .empty a{background:var(--search-soft);color:var(--search-blue);border-color:var(--search-line)}
+.page .pagination a{border-color:var(--search-line);background:var(--search-card);color:var(--search-blue)}.page .pagination .activePage{background:#2563eb;color:#fff}
+.page :global(.pa-search-alert){background:var(--search-soft)!important;border-color:var(--search-line)!important;gap:9px!important;padding:12px!important}
+.page :global(.pa-search-alert) strong{color:var(--search-ink)!important}.page :global(.pa-search-alert) span{color:var(--search-muted)!important}
+:global(body):has(.page)>:global(.pa-common-footer){margin-top:0!important}
+:global(html[data-pa-home-theme=dark]) .page{--search-bg:#111d31;--search-card:#1b293e;--search-ink:#e7effc;--search-muted:#b4c5dc;--search-line:#344963;--search-soft:#243958;--search-blue:#b9d6ff}
+@media(max-width:760px){.page .shell{padding:10px 0 18px!important;width:calc(100% - 20px)!important}.page .hero{padding:8px!important;border-radius:15px!important;margin-bottom:10px}.page .searchbar{padding:0!important;border:0!important}.page .results{padding:10px!important;border-radius:15px!important}.page .toolbar{flex-wrap:wrap;gap:8px!important}.page .sortForm{flex:1;justify-content:flex-end;min-width:0}.page .sortForm label{font-size:11px;gap:5px}.page .sortForm select{max-width:124px;font-size:13px}.page .resultCount>b{font-size:15px}.page .grid{gap:9px!important}.page :global(.pa-search-alert) strong{font-size:13px!important}.page :global(.pa-search-alert) span{font-size:11px!important}.page :global(.pa-search-alert) button{padding:9px 12px!important;font-size:12px;min-height:40px}.page .pagination{padding-bottom:0!important}}
+@media(max-width:360px){.page .toolbar{align-items:flex-start}.page .sortForm{width:100%;flex-basis:100%;justify-content:space-between}.page .sortForm select{max-width:none;width:140px!important}.page .sortForm button{min-width:70px}}

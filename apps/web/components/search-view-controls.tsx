@@ -32,8 +32,8 @@ export function SearchViewControls({view}:Props){
   }
   return <div className={styles.shell}>
     <div className={styles.segmented} role="group" aria-label="Mode d’affichage">
-      <button type="button" className={view==="list"?styles.active:""} onClick={()=>switchView("list")}><AppIcon name="list"/>Liste</button>
-      <button type="button" className={view==="map"?styles.active:""} onClick={()=>switchView("map")}><AppIcon name="map"/>Carte</button>
+      <button type="button" className={view==="list"?styles.active:""} aria-pressed={view==="list"} onClick={()=>switchView("list")}><AppIcon name="list"/>Liste</button>
+      <button type="button" className={view==="map"?styles.active:""} aria-pressed={view==="map"} onClick={()=>switchView("map")}><AppIcon name="map"/>Carte</button>
     </div>
     <button type="button" className={styles.around} disabled={locating} onClick={()=>void aroundMe()}><AppIcon name="location"/>{locating?"Localisation…":"Autour de moi"}</button>
     <a href="/deposer-annonce-gratuite" className={styles.around} style={{textDecoration:"none",marginLeft:"auto"}}><AppIcon name="plus"/>Déposer une annonce</a>
