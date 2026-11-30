@@ -21,6 +21,7 @@ import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
 import "./maintenance.css";
 import "./pwa.css";
+import "./common-chrome.css";
 
 type SiteConfig={
  siteName:string;tagline:string;logoUrl:string|null;footerLogoUrl:string|null;footerDescription?:string;footerGroups?:FooterGroup[];appLogoUrl:string|null;mobileLogoUrl:string|null;

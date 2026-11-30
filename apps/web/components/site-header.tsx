@@ -147,16 +147,9 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
   const anchor=stickyAnchorRef.current;
   const header=stickyHeaderRef.current;
   if(!anchor||!header)return;
-  // Mobile already uses CSS sticky. Toggling fixed/placeholder during a
-  // swipe shifts the layout and can trap Android scrolling at the threshold.
-  if(window.matchMedia("(max-width:760px)").matches){
-   setHeaderPinned(false);
-   setHeaderPinnedHeight(0);
-   return;
-  }
   let frame=0;
   const sync=()=>{
-   const shouldPin=anchor.getBoundingClientRect().top<0;
+   const shouldPin=anchor.getBoundingClientRect().top < -1;
    if(shouldPin){
     const measuredHeight=header.offsetHeight;
     setHeaderPinnedHeight(previous=>previous===measuredHeight?previous:measuredHeight);
@@ -169,12 +162,15 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
   };
   const observer=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(schedule):null;
   observer?.observe(anchor);
+  const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(schedule):null;
+  resizeObserver?.observe(header);
   window.addEventListener("scroll",schedule,{passive:true});
   document.addEventListener("scroll",schedule,true);
   window.addEventListener("resize",schedule);
   schedule();
   return()=>{
    observer?.disconnect();
+   resizeObserver?.disconnect();
    window.removeEventListener("scroll",schedule);
    document.removeEventListener("scroll",schedule,true);
    window.removeEventListener("resize",schedule);
@@ -266,88 +262,9 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
    <p><strong>Le recel est un délit.</strong> <a href="/lutte-contre-le-recel">Découvrez nos actions</a> et <a href="/signaler-contenu-illicite">comment signaler une annonce.</a></p>
    <button type="button" onClick={()=>{setRecelNoticeVisible(false);try{window.localStorage.setItem("pa_recel_notice_hidden_until_v1",String(Date.now()+7*24*60*60*1000))}catch{}}} aria-label="Fermer cet avertissement"><AppIcon name="xmark"/></button>
   </div>
- </aside>}<span ref={stickyAnchorRef} className={noticeStyles.anchor} aria-hidden="true"/><header ref={stickyHeaderRef} className={`site-header${pathname==="/"?" pa-demo-header pa-demo-surface":""}${headerPinned&&pathname!=="/"?` ${noticeStyles.pinned}`:""}`}>
-{pathname==="/"?<div className="fullheader"><div className="header-strip"><span>La marketplace près de chez vous</span><div><a href="https://petitannonces.be/">Belgique ↗</a><a href="/assistance">Centre d’aide</a></div></div><div className="top"><a className="brand" href="/" aria-label={brand.siteName+", accueil"}>{brand.logoUrl?<picture><source media="(max-width: 720px)" srcSet={paletteLogo(brand.mobileLogoUrl??brand.logoUrl)}/><img className="original-header-logo" src={paletteLogo(brand.logoUrl)} alt={brand.siteName}/></picture>:<strong>{brand.siteName}</strong>}</a><HomeV2Search/><nav className="nav" aria-label="Navigation principale"><HomeThemeButton/><a className="nav-icon" title="Favoris" aria-label="Favoris" href={authenticated?"/mon-compte/favoris":"/connexion?next=%2Fmon-compte%2Ffavoris"}><AppIcon name="heart"/></a><a className="nav-icon" title="Messages" aria-label="Messages" href={authenticated?"/messages":"/connexion?next=%2Fmessages"}><AppIcon name="comments"/> {authenticated&&summary.unreadConversations>0&&<b>{summary.unreadConversations}</b>}</a><a className="nav-icon nav-notification" title="Notifications" href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications"><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<b>{summary.unreadNotifications}</b>}</a><a className="nav-icon" title="Mon compte" aria-label="Mon compte" href={authenticated?(accountKind==="PROFESSIONNEL"?"/espace-pro":"/mon-compte"):"/connexion"}><AppIcon name="user"/></a><a className="header-post" href="/deposer-une-annonce" aria-label="Déposer une annonce"><AppIcon name="plus"/> <span className="nav-post-label">Déposer une annonce</span></a></nav></div></div>:<>
-  <div className="header-wide">
-   <div className="header-brand-cluster">
-    <a className="brand brand-modern" href="/" aria-label={`${brand.siteName}, accueil`}>{brand.logoUrl?<picture className="brand-logo-picture"><source media="(max-width: 720px)" srcSet={paletteLogo(brand.mobileLogoUrl??brand.logoUrl)}/><img className="brand-logo-img" src={paletteLogo(brand.logoUrl)} alt={brand.siteName}/></picture>:!brandResolved?<span className="brand-logo-placeholder" aria-hidden="true"/>:brand.siteName==="Petit Annonces"?<span className="brand-name"><b>Petit</b> <strong>Annonces</strong></span>:<span className="brand-name"><b>{brand.siteName}</b></span>}{headerCategory&&<span className="header-category-brand"><span className="header-category-divider" aria-hidden="true"/><span>{headerCategory}</span></span>}</a>
-    <a className="mobile-account-trigger mobile-notification-trigger" href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications"><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<i className="mobile-notification-count">{summary.unreadNotifications>99?"99+":summary.unreadNotifications}</i>}</a>
-   </div>
-   <form ref={searchFormRef} className={`header-search header-ai-search ${pathname==="/"?"header-search-home":"header-search-inner"}`} role="search" onSubmit={submitAiSearch}>
-    <span className="ai-search-mark"><AppIcon name="sparkles"/><b>IA</b></span>
-    <input name="q" type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} onFocus={()=>{if(searchQuery.trim().length>=2)setSearchSuggestionsOpen(true)}} placeholder="Décrivez ce que vous cherchez…" aria-label="Recherche assistée par IA" aria-expanded={searchSuggestionsOpen}/>
-    <button type="submit" aria-label="Rechercher" disabled={searching}>{searching?<span className="ai-search-loader"/>:<AppIcon name="arrow-right"/>}</button>
-    {searchSuggestionsOpen&&searchQuery.trim().length>=2&&<div className="header-search-suggestions" role="listbox" aria-label="Annonces correspondantes">
-      <div className="header-search-suggestions-head"><strong>Annonces correspondantes</strong><span>{searchSuggestionsLoading?"Recherche…":`${searchSuggestions.length} résultat${searchSuggestions.length>1?"s":""}`}</span></div>
-      {searchSuggestionsLoading&&searchSuggestions.length===0?<div className="header-search-suggestion-empty">Recherche des annonces…</div>:searchSuggestions.length===0?<div className="header-search-suggestion-empty">Aucune annonce correspondante.</div>:searchSuggestions.map(item=>{const price=formatSuggestionPrice(item.priceMinor,item.currency);return <a className="header-search-suggestion" href={`/annonce/${item.value}`} key={item.id??item.value} role="option" aria-label={item.label}>
-        <span className="header-search-suggestion-image">{item.imageUrl?<img src={item.imageUrl} alt=""/>:<AppIcon name="image"/>}</span>
-        <span className="header-search-suggestion-copy"><strong>{item.label}</strong><small>{[price,item.city].filter(Boolean).join(" · ")||"Voir l’annonce"}</small></span>
-        <AppIcon name="chevron-right"/>
-      </a>})}
-      <a className="header-search-suggestion-all" href={`/recherche?q=${encodeURIComponent(searchQuery.trim())}`}>Voir tous les résultats <AppIcon name="arrow-right"/></a>
-    </div>}
-   </form>
-   <div className="header-actions header-actions-modern">
-    <a className="header-icon-link" href={authenticated?"/mon-compte/favoris":"/connexion?next=%2Fmon-compte%2Ffavoris"} aria-label="Favoris"><AppIcon name="heart"/></a>
-    <a className="header-icon-link" href={authenticated?"/messages":"/connexion?next=%2Fmessages"} aria-label="Messages" style={{position:"relative"}}><AppIcon name="comments"/>{authenticated&&summary.unreadConversations>0&&<i className="header-count">{summary.unreadConversations>99?"99+":summary.unreadConversations}</i>}</a>
-    <a className="header-icon-link" href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications" style={{position:"relative"}}><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<i className="header-count">{summary.unreadNotifications>99?"99+":summary.unreadNotifications}</i>}</a>
-    <div className="header-account-wrap">
-      <a data-native-navigation="true" className={`header-user${authenticated&&accountAvatarUrl?" has-avatar":""}`} href={authenticated?(accountKind==="PROFESSIONNEL"?"/espace-pro":"/mon-compte"):"/connexion"} aria-label={authenticated?(accountKind==="PROFESSIONNEL"?"Espace Pro":"Mon compte"):"Connexion"}>{authenticated&&accountAvatarUrl?<img src={accountAvatarUrl} alt={`Photo de ${accountName}`}/>:<AppIcon name="user"/>}</a>
-      {!authenticated&&<div className="header-account-menu" role="menu"><div className="header-account-welcome"><strong>Bienvenue</strong><span>Connectez-vous ou créez votre compte gratuitement.</span></div><a className="header-account-login" href="/connexion">Se connecter</a><a className="header-account-signup" href="/inscription">Créer un compte</a></div>}
-    </div>
-    <a className="header-post" href="/deposer-une-annonce"><AppIcon name="plus"/><span>Déposer une annonce</span></a>
-   </div>
-  </div>
-  <div className="category-nav-shell" onMouseLeave={delayedClose}>
-   <nav className="category-nav" aria-label="Catégories principales">
-    {visibleCategories.map(category=><button
-      type="button"
-      key={category.id}
-      className={activeCategoryId===category.id?"is-active":""}
-      onMouseEnter={()=>scheduleCategoryOpen(category.id)}
-      onClick={()=>{if(openTimer.current)clearTimeout(openTimer.current);if(category.slug==="vacances"){setActiveCategoryId(null);navigateApp(router,"/vacances");return}setActiveCategoryId(current=>current===category.id?null:category.id)}}
-      aria-expanded={activeCategoryId===category.id}
-    ><AppIcon name={categoryIcon(category)}/><span>{category.name}</span><AppIcon name="chevron-down"/></button>)}
-    {moreCategories.length>0&&<button
-      type="button"
-      className={`category-more-trigger ${moreOpen?"is-active":""}`}
-      onMouseEnter={()=>scheduleCategoryOpen("__more__")}
-      onClick={()=>{if(openTimer.current)clearTimeout(openTimer.current);setActiveCategoryId(current=>current==="__more__"?null:"__more__")}}
-      aria-expanded={moreOpen}
-    ><AppIcon name="list"/><span>Autres</span><AppIcon name="chevron-down"/></button>}
-   </nav>
-   {moreOpen&&<div className="category-mega category-mega-more" onMouseEnter={()=>openCategory("__more__")} onMouseLeave={delayedClose}>
-    <div className="category-mega-main">
-     <div className="category-mega-head"><div className="category-mega-title"><i className="category-mega-title-icon" aria-hidden="true"><AppIcon name="list"/></i><div className="category-mega-title-copy"><span>Explorer</span><h2>Autres catégories</h2></div></div><a href="/recherche">Toutes les annonces <AppIcon name="arrow-right"/></a></div>
-     <div className="category-more-grid">{moreCategories.map(category=><a href={`/categorie/${category.slug}`} key={category.id}><span><AppIcon name={categoryIcon(category)}/></span><div><strong>{category.name}</strong><small>{(category.children??[]).slice(0,3).map(child=>child.name).join(" · ")||"Voir les annonces"}</small></div><AppIcon name="chevron-right"/></a>)}</div>
-    </div>
-    <aside className="category-advice">
-     <div className="category-advice-title"><span><AppIcon name="shield"/></span><div><small>Petit Annonces vous conseille</small><strong>Quelques réflexes utiles dans toutes les catégories</strong></div></div>
-     <div className="category-advice-item"><AppIcon name="user-shield"/><div><b>Sécurité</b><p>Gardez vos échanges sur Petit Annonces et méfiez-vous des demandes de paiement inhabituelles ou trop urgentes.</p></div></div>
-     <div className="category-advice-item"><AppIcon name="sparkles"/><div><b>Bon réflexe</b><p>Comparez plusieurs annonces, demandez des détails et vérifiez l’état réel avant de vous engager.</p></div></div>
-     <a href="/conformite">Nos conseils de sécurité <AppIcon name="arrow-right"/></a>
-    </aside>
-   </div>}
-   {activeCategory&&advice&&<div className="category-mega" onMouseEnter={()=>openCategory(activeCategory.id)} onMouseLeave={delayedClose}>
-    <div className="category-mega-main">
-     <div className="category-mega-head"><div className="category-mega-title"><i className="category-mega-title-icon" aria-hidden="true"><AppIcon name={categoryIcon(activeCategory)}/></i><div className="category-mega-title-copy"><span>Explorer</span><h2>{activeCategory.name}</h2></div></div><a href={activeCategory.slug==="vacances"?"/vacances":`/categorie/${activeCategory.slug}`}>Toutes les annonces <AppIcon name="arrow-right"/></a></div>
-     <div className="category-mega-links">
-      {(activeCategory.children??[]).length?(activeCategory.children??[]).map(child=><section key={child.id}>
-       <a className="category-mega-root" href={activeCategory.slug==="vacances"?`/vacances?type=${encodeURIComponent(child.slug)}`:`/categorie/${child.slug}`}><span className="category-mega-section-icon"><AppIcon name={categoryIcon(child)}/></span><span className="category-mega-section-title">{child.name}</span><AppIcon name="chevron-right"/></a>
-       {(child.children??[]).length>0&&<div>{(child.children??[]).map(leaf=><a key={leaf.id} href={`/categorie/${leaf.slug}`}>{leaf.name}</a>)}</div>}
-      </section>):<a className="category-mega-empty" href={`/categorie/${activeCategory.slug}`}>Voir les annonces {activeCategory.name.toLowerCase()} <AppIcon name="arrow-right"/></a>}
-     </div>
-    </div>
-    <aside className="category-advice">
-     <div className="category-advice-title"><span><AppIcon name="shield"/></span><div><small>Petit Annonces vous conseille</small><strong>Achetez et vendez plus sereinement</strong></div></div>
-     <div className="category-advice-item"><AppIcon name="user-shield"/><div><b>Sécurité</b><p>{advice.safety}</p></div></div>
-     <div className="category-advice-item"><AppIcon name="sparkles"/><div><b>Bon réflexe</b><p>{advice.tip}</p></div></div>
-     <a href="/conformite">Nos conseils de sécurité <AppIcon name="arrow-right"/></a>
-    </aside>
-   </div>}
-  </div>
-  </>}
-  </header>{headerPinned&&pathname!=="/"&&<div aria-hidden="true" style={{height:headerPinnedHeight}}/>}
+ </aside>}<span ref={stickyAnchorRef} className={noticeStyles.anchor} aria-hidden="true"/><header ref={stickyHeaderRef} className="site-header pa-common-header" data-pinned={headerPinned?"true":"false"}>
+<div className="fullheader"><div className="header-strip"><span>La marketplace près de chez vous</span><div><a href="https://petitannonces.be/">Belgique ↗</a><a href="/assistance">Centre d’aide</a></div></div><div className="top"><a className="brand" href="/" aria-label={brand.siteName+", accueil"}>{brand.logoUrl?<picture><source media="(max-width: 720px)" srcSet={paletteLogo(brand.mobileLogoUrl??brand.logoUrl)}/><img className="original-header-logo" src={paletteLogo(brand.logoUrl)} alt={brand.siteName}/></picture>:<strong>{brand.siteName}</strong>}</a><HomeV2Search/><nav className="nav" aria-label="Navigation principale"><HomeThemeButton/><a className="nav-icon" title="Favoris" aria-label="Favoris" href={authenticated?"/mon-compte/favoris":"/connexion?next=%2Fmon-compte%2Ffavoris"}><AppIcon name="heart"/></a><a className="nav-icon" title="Messages" aria-label="Messages" href={authenticated?"/messages":"/connexion?next=%2Fmessages"}><AppIcon name="comments"/> {authenticated&&summary.unreadConversations>0&&<b>{summary.unreadConversations}</b>}</a><a className="nav-icon nav-notification" title="Notifications" href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications"><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<b>{summary.unreadNotifications}</b>}</a><a className="nav-icon" title="Mon compte" aria-label="Mon compte" href={authenticated?(accountKind==="PROFESSIONNEL"?"/espace-pro":"/mon-compte"):"/connexion"}><AppIcon name="user"/></a><a className="header-post" href="/deposer-une-annonce" aria-label="Déposer une annonce"><AppIcon name="plus"/> <span className="nav-post-label">Déposer une annonce</span></a></nav></div></div>
+  </header>{headerPinned&&<div className="pa-common-header-spacer" aria-hidden="true" style={{height:headerPinnedHeight}}/>}
   {authenticated&&<><button type="button" className={`mobile-account-backdrop ${mobileAccountOpen?"is-open":""}`} aria-label="Fermer le menu du compte" onClick={()=>setMobileAccountOpen(false)}/><aside className={`mobile-account-drawer ${mobileAccountOpen?"is-open":""}`} aria-hidden={!mobileAccountOpen} data-no-pull-refresh>
    <div className="mobile-account-drawer-head"><div className="mobile-account-identity"><span className={`mobile-account-avatar${accountAvatarUrl?" has-avatar":""}`}>{accountAvatarUrl?<img src={accountAvatarUrl} alt={`Photo de ${accountName}`}/>:<AppIcon name="user"/>}</span><div><small>{accountKind==="PROFESSIONNEL"?"Compte professionnel":"Mon espace"}</small><strong>{accountName}</strong></div></div><button type="button" aria-label="Fermer" onClick={()=>setMobileAccountOpen(false)}>×</button></div>
    <nav aria-label="Navigation du compte">
