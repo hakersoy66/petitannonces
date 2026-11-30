@@ -25,11 +25,11 @@ export function PayPalReturnClient(){
   return()=>{cancelled=true};
  },[orderId,paypalOrderId]);
  return <main style={{minHeight:"60vh",display:"grid",placeItems:"center",padding:"32px 18px"}}>
-  <section style={{width:"min(560px,100%)",background:"#fff",border:"1px solid #ececf3",borderRadius:22,padding:28,boxShadow:"0 14px 40px rgba(40,35,70,.08)",textAlign:"center"}}>
+  <section style={{width:"min(560px,100%)",background:"#fff",border:"1px solid #ebeef4",borderRadius:22,padding:28,boxShadow:"0 14px 40px rgba(35,49,70,.08)",textAlign:"center"}}>
    <div style={{fontSize:18,fontWeight:900,color:"#003087",marginBottom:10}}>PayPal</div>
    <h1 style={{margin:"0 0 10px",fontSize:26}}>{error?"Confirmation nécessaire":"Confirmation du paiement…"}</h1>
-   <p style={{margin:"0 0 18px",color:"#68667a",lineHeight:1.6}}>{error||"Nous vérifions le paiement auprès de PayPal. Ne fermez pas cette page."}</p>
-   {error&&orderId&&<Link href={`/commandes/${encodeURIComponent(orderId)}`} style={{display:"inline-block",background:"#5b4cf0",color:"#fff",textDecoration:"none",fontWeight:800,borderRadius:12,padding:"12px 16px"}}>Voir ma commande</Link>}
+   <p style={{margin:"0 0 18px",color:"#5c6c84",lineHeight:1.6}}>{error||"Nous vérifions le paiement auprès de PayPal. Ne fermez pas cette page."}</p>
+   {error&&orderId&&<Link href={`/commandes/${encodeURIComponent(orderId)}`} style={{display:"inline-block",background:"#2563eb",color:"#fff",textDecoration:"none",fontWeight:800,borderRadius:12,padding:"12px 16px"}}>Voir ma commande</Link>}
   </section>
  </main>;
 }

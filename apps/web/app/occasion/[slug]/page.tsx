@@ -25,10 +25,10 @@ export default async function ProductLongtailPage({params}:Props){
   const config=PRODUCT_LONGTAILS[slug];
   if(!config)notFound();
   const data=await fetchProductLongtail(config);
-  const extra=<section style={{margin:"0 0 18px",padding:18,border:"1px solid #e7e7ef",borderRadius:18,background:"white"}}>
-    <small style={{fontWeight:850,color:"#777887"}}>RECHERCHES ASSOCIÉES</small>
+  const extra=<section style={{margin:"0 0 18px",padding:18,border:"1px solid #e5e9f1",borderRadius:18,background:"white"}}>
+    <small style={{fontWeight:850,color:"#64748b"}}>RECHERCHES ASSOCIÉES</small>
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
-      {config.related.map(item=><a key={item.href} href={item.href} style={{padding:"9px 12px",border:"1px solid #e4e4ec",borderRadius:999,background:"#fafafe",textDecoration:"none",color:"#5143d7",fontWeight:800,fontSize:12}}>{item.label}</a>)}
+      {config.related.map(item=><a key={item.href} href={item.href} style={{padding:"9px 12px",border:"1px solid #e2e6ee",borderRadius:999,background:"#fafbfe",textDecoration:"none",color:"#174bb4",fontWeight:800,fontSize:12}}>{item.label}</a>)}
     </div>
   </section>;
   return <LongtailListingPage title={config.title} eyebrow={config.eyebrow} description={config.description} data={data} backHref={config.backHref} backLabel={config.backLabel} canonicalPath={`/occasion/${config.slug}`} extra={extra}/>;

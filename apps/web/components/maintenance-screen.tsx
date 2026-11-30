@@ -32,7 +32,7 @@ function MaintenanceMap(){
 }
 
 export function MaintenanceScreen({site,preview=false}:{site:MaintenanceSite;preview?:boolean}){
- const accent=site.accentColor||"#5b4cf0";
+ const accent=site.accentColor?.toLowerCase()==="#5b4cf0"?"#2563eb":(site.accentColor||"#2563eb");
  return <main className={`pa-maintenance${preview?" pa-maintenance-preview":""}`} style={{"--pa-maintenance-accent":accent} as React.CSSProperties}>
   <div className="pa-maintenance-orb pa-maintenance-orb-a" aria-hidden="true"/><div className="pa-maintenance-orb pa-maintenance-orb-b" aria-hidden="true"/>
   <div className="pa-maintenance-shell">

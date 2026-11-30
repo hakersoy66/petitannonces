@@ -258,7 +258,7 @@ export default function Abonnement(){
         {plans.map(p=><article className={styles.plan} key={"bf-"+p.id} style={{border:"1px solid #e6d4af",background:"#fff"}}>
           <span className={styles.kicker}>BLACK FRIDAY · 1 + {bfOffer.bonusMultiplier}</span>
           <h3 style={{margin:"8px 0 12px",fontSize:20}}>{p.name}</h3>
-          <strong style={{display:"block",fontSize:28,color:"#28212a"}}>{money(p.monthlyPriceMinor*bfMonths,p.currency)}</strong>
+          <strong style={{display:"block",fontSize:28,color:"#1e242d"}}>{money(p.monthlyPriceMinor*bfMonths,p.currency)}</strong>
           <small style={{display:"block",margin:"7px 0 12px",color:"#785a30",fontWeight:750}}>{bfMonths} mois payés + {bfMonths*bfOffer.bonusMultiplier} mois offerts · {bfMonths*(1+bfOffer.bonusMultiplier)} mois d’accès</small>
           <button type="button" className={styles.button}
             disabled={!bfOffer?.active||!bfCurrentAllowed||(bfPrepaid&&current?.plan.code!==p.code)||bfBusy!==""}

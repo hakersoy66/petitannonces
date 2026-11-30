@@ -1,14 +1,14 @@
-.page{min-height:100vh;background:#f8f8fc;color:#1a1a29}.main{padding:34px 0 90px}.shell{width:min(1380px,calc(100% - 38px));margin:0 auto}@media(max-width:720px){.main{padding-top:22px}.shell{width:calc(100% - 22px)}.heading{display:none}}
+.page{min-height:100vh;background:#f8f9fc;color:#171f2c}.main{padding:34px 0 90px}.shell{width:min(1380px,calc(100% - 38px));margin:0 auto}@media(max-width:720px){.main{padding-top:22px}.shell{width:calc(100% - 22px)}.heading{display:none}}
 
 /* Create listing viewport guard */
 .page,.main,.shell{max-width:100%;box-sizing:border-box}.page{overflow-x:hidden}@media(max-width:720px){.shell{width:calc(100% - 20px);min-width:0}.main{padding-left:0;padding-right:0;overflow:hidden}}
 
 
 /* 2026-09-07 iOS vertical white-gap / keyboard viewport hardening */
-.page{min-height:100dvh;overflow-x:clip;overflow-y:visible;background:#f8f8fc}
+.page{min-height:100dvh;overflow-x:clip;overflow-y:visible;background:#f8f9fc}
 .main{min-height:0;padding-bottom:calc(42px + env(safe-area-inset-bottom));overflow:visible}
 .shell{min-height:0}
-:global(html:has(.page)),:global(body:has(.page)){background:#f8f8fc;overscroll-behavior-y:none}
+:global(html:has(.page)),:global(body:has(.page)){background:#f8f9fc;overscroll-behavior-y:none}
 @media(max-width:720px){
  .page{min-height:100dvh;overflow-x:clip}
  .main{padding-top:18px;padding-bottom:calc(28px + env(safe-area-inset-bottom));overflow:visible}

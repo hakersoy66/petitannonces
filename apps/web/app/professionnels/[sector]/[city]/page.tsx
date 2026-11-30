@@ -124,19 +124,19 @@ export default async function ProfessionalSectorCityPage({ params }: Props) {
     <main>
       <section className={styles.directory} style={{ paddingTop: 42 }}>
         <div className={styles.shell}>
-          <nav aria-label="Fil d’Ariane" style={{ fontSize: 12, color: "#747584", marginBottom: 18 }}>
-            <a href="/" style={{ color: "#5b4cf0" }}>Accueil</a> › <a href="/professionnels" style={{ color: "#5b4cf0" }}>Professionnels</a> › <a href={`/professionnels/secteur/${sector}`} style={{ color: "#5b4cf0" }}>{sectorName}</a> › {cityName}
+          <nav aria-label="Fil d’Ariane" style={{ fontSize: 12, color: "#69778f", marginBottom: 18 }}>
+            <a href="/" style={{ color: "#2563eb" }}>Accueil</a> › <a href="/professionnels" style={{ color: "#2563eb" }}>Professionnels</a> › <a href={`/professionnels/secteur/${sector}`} style={{ color: "#2563eb" }}>{sectorName}</a> › {cityName}
           </nav>
 
-          <header style={{ padding: "31px 32px", borderRadius: 28, background: "linear-gradient(135deg,#4f43d4,#7569f6)", color: "white", boxShadow: "0 22px 58px rgba(67,55,160,.18)" }}>
+          <header style={{ padding: "31px 32px", borderRadius: 28, background: "linear-gradient(135deg,#4379d4,#398cf1)", color: "white", boxShadow: "0 22px 58px rgba(55,97,160,.18)" }}>
             <span style={{ display: "inline-flex", gap: 7, alignItems: "center", fontSize: 11, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase", opacity: .86 }}><AppIcon name="store" /> Annuaire professionnel local</span>
             <h1 style={{ margin: "8px 0 9px", fontSize: "clamp(30px,5vw,52px)", lineHeight: 1.02, letterSpacing: "-.05em" }}>{sectorName} à {cityName}</h1>
             <p style={{ margin: 0, maxWidth: 850, lineHeight: 1.65, opacity: .92 }}>Retrouvez les boutiques et vendeurs professionnels actifs dans le secteur {sectorName.toLowerCase()} à {cityName}. Consultez leurs annonces, leur localisation et leurs informations de vérification avant de les contacter.</p>
           </header>
 
           <section style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", margin: "24px 0 5px" }}>
-            <div><strong>{matched.length} professionnel{matched.length > 1 ? "s" : ""}</strong><div style={{ marginTop: 3, color: "#858692", fontSize: 12 }}>Boutiques avec au moins une annonce actuellement publiée.</div></div>
-            <a href={`/professionnels?city=${encodeURIComponent(cityName)}&sector=${encodeURIComponent(sector)}#annuaire`} style={{ display: "inline-flex", minHeight: 42, alignItems: "center", gap: 7, padding: "0 14px", borderRadius: 12, background: "#5b4cf0", color: "white", textDecoration: "none", fontSize: 12, fontWeight: 900 }}><AppIcon name="search" /> Ouvrir les filtres</a>
+            <div><strong>{matched.length} professionnel{matched.length > 1 ? "s" : ""}</strong><div style={{ marginTop: 3, color: "#64748b", fontSize: 12 }}>Boutiques avec au moins une annonce actuellement publiée.</div></div>
+            <a href={`/professionnels?city=${encodeURIComponent(cityName)}&sector=${encodeURIComponent(sector)}#annuaire`} style={{ display: "inline-flex", minHeight: 42, alignItems: "center", gap: 7, padding: "0 14px", borderRadius: 12, background: "#2563eb", color: "white", textDecoration: "none", fontSize: 12, fontWeight: 900 }}><AppIcon name="search" /> Ouvrir les filtres</a>
           </section>
 
           <div className={styles.storeGrid}>
@@ -152,15 +152,15 @@ export default async function ProfessionalSectorCityPage({ params }: Props) {
             </article>)}
           </div>
 
-          <section style={{ marginTop: 30, padding: 24, border: "1px solid #e6e5ed", borderRadius: 22, background: "#fff" }}>
-            <small style={{ color: "#5b4cf0", fontWeight: 900, letterSpacing: .7 }}>PROFESSIONNELS À {cityName.toUpperCase()}</small>
+          <section style={{ marginTop: 30, padding: 24, border: "1px solid #e3e7ef", borderRadius: 22, background: "#fff" }}>
+            <small style={{ color: "#2563eb", fontWeight: 900, letterSpacing: .7 }}>PROFESSIONNELS À {cityName.toUpperCase()}</small>
             <h2 style={{ margin: "6px 0 9px", fontSize: 24, letterSpacing: "-.03em" }}>Comment choisir un professionnel {sectorName.toLowerCase()} à {cityName} ?</h2>
-            <p style={{ margin: 0, color: "#696b78", lineHeight: 1.7, fontSize: 14 }}>Comparez les annonces actuellement publiées, les informations de la boutique et la localisation indiquée. Lorsqu’un badge SIRET vérifié est affiché, cela signifie que les informations professionnelles enregistrées sur Petit Annonces ont été vérifiées. Utilisez ensuite la messagerie ou les coordonnées disponibles sur la boutique pour préparer votre échange.</p>
+            <p style={{ margin: 0, color: "#5f6d82", lineHeight: 1.7, fontSize: 14 }}>Comparez les annonces actuellement publiées, les informations de la boutique et la localisation indiquée. Lorsqu’un badge SIRET vérifié est affiché, cela signifie que les informations professionnelles enregistrées sur Petit Annonces ont été vérifiées. Utilisez ensuite la messagerie ou les coordonnées disponibles sur la boutique pour préparer votre échange.</p>
           </section>
 
           {(relatedCities.length > 0 || relatedSectors.length > 0) && <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16, marginTop: 22 }}>
-            {relatedCities.length > 0 && <article style={{ padding: 21, border: "1px solid #e6e5ed", borderRadius: 20, background: "#fff" }}><small style={{ color: "#858692", fontWeight: 850 }}>AUTRES VILLES</small><h2 style={{ margin: "5px 0 13px", fontSize: 19 }}>{sectorName} ailleurs en France</h2><div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{relatedCities.map(([slug, name]) => <a key={slug} href={`/professionnels/${sector}/${slug}`} style={{ padding: "8px 10px", border: "1px solid #e4e3eb", borderRadius: 999, color: "#5145cc", textDecoration: "none", fontSize: 11, fontWeight: 850 }}>{name}</a>)}</div></article>}
-            {relatedSectors.length > 0 && <article style={{ padding: 21, border: "1px solid #e6e5ed", borderRadius: 20, background: "#fff" }}><small style={{ color: "#858692", fontWeight: 850 }}>AUTRES SECTEURS</small><h2 style={{ margin: "5px 0 13px", fontSize: 19 }}>Autres professionnels à {cityName}</h2><div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{relatedSectors.map(([slug, name]) => <a key={slug} href={`/professionnels/${slug}/${city}`} style={{ padding: "8px 10px", border: "1px solid #e4e3eb", borderRadius: 999, color: "#5145cc", textDecoration: "none", fontSize: 11, fontWeight: 850 }}>{name}</a>)}</div></article>}
+            {relatedCities.length > 0 && <article style={{ padding: 21, border: "1px solid #e3e7ef", borderRadius: 20, background: "#fff" }}><small style={{ color: "#64748b", fontWeight: 850 }}>AUTRES VILLES</small><h2 style={{ margin: "5px 0 13px", fontSize: 19 }}>{sectorName} ailleurs en France</h2><div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{relatedCities.map(([slug, name]) => <a key={slug} href={`/professionnels/${sector}/${slug}`} style={{ padding: "8px 10px", border: "1px solid #e1e5ed", borderRadius: 999, color: "#174bb4", textDecoration: "none", fontSize: 11, fontWeight: 850 }}>{name}</a>)}</div></article>}
+            {relatedSectors.length > 0 && <article style={{ padding: 21, border: "1px solid #e3e7ef", borderRadius: 20, background: "#fff" }}><small style={{ color: "#64748b", fontWeight: 850 }}>AUTRES SECTEURS</small><h2 style={{ margin: "5px 0 13px", fontSize: 19 }}>Autres professionnels à {cityName}</h2><div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{relatedSectors.map(([slug, name]) => <a key={slug} href={`/professionnels/${slug}/${city}`} style={{ padding: "8px 10px", border: "1px solid #e1e5ed", borderRadius: 999, color: "#174bb4", textDecoration: "none", fontSize: 11, fontWeight: 850 }}>{name}</a>)}</div></article>}
           </section>}
 
           <div className={styles.directoryCta}><div><span>Vous êtes professionnel ?</span><h3>Présentez aussi votre entreprise sur Petit Annonces.</h3><p>Créez votre boutique Pro, publiez vos annonces et apparaissez automatiquement dans l’annuaire lorsque votre boutique est active.</p></div><a href="/inscription/pro">Créer ma boutique Pro <AppIcon name="arrow-right" /></a></div>

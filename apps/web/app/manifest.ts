@@ -7,7 +7,7 @@ type SiteConfig={siteName:string;tagline:string;seoDescription:string;accentColo
 function imageType(url:string){const clean=url.split("?")[0]?.toLowerCase()??"";if(clean.endsWith(".svg"))return"image/svg+xml";if(clean.endsWith(".webp"))return"image/webp";if(clean.endsWith(".avif"))return"image/avif";if(clean.endsWith(".ico"))return"image/x-icon";if(clean.endsWith(".jpg")||clean.endsWith(".jpeg"))return"image/jpeg";return"image/png"}
 
 async function siteConfig():Promise<SiteConfig>{
-  const fallback={siteName:"Petit Annonces",tagline:"Achetez et vendez partout en France",seoDescription:"Achetez et vendez partout en France avec paiement protégé, livraison suivie et boutiques professionnelles.",accentColor:"#5b4cf0",mobileLogoUrl:null as string|null,pwaIconUrl:null as string|null,pwaIcon180Url:null as string|null,pwaIcon192Url:null as string|null,pwaIcon512Url:null as string|null,faviconUrl:null as string|null};
+  const fallback={siteName:"Petit Annonces",tagline:"Achetez et vendez partout en France",seoDescription:"Achetez et vendez partout en France avec paiement protégé, livraison suivie et boutiques professionnelles.",accentColor:"#2563eb",mobileLogoUrl:null as string|null,pwaIconUrl:null as string|null,pwaIcon180Url:null as string|null,pwaIcon192Url:null as string|null,pwaIcon512Url:null as string|null,faviconUrl:null as string|null};
   try{
     const base=process.env.API_INTERNAL_URL??"http://127.0.0.1:4000";
     const r=await fetch(`${base.replace(/\/$/,"")}/public/site-config`,{next:{revalidate:300}});
@@ -50,7 +50,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     related_applications:[{platform:"play",id:"fr.petitannonces.petitannoncesapp",url:"https://play.google.com/store/apps/details?id=fr.petitannonces.petitannoncesapp"},{platform:"webapp",url:"/manifest.webmanifest",id:"https://petitannonces.fr/"}],
     prefer_related_applications:false,
     share_target:{action:"/importer-une-annonce?source=pwa-share",method:"GET",enctype:"application/x-www-form-urlencoded",params:{title:"share_title",text:"share_text",url:"share_url"}},
-    background_color:"#ffffff",theme_color:site.accentColor||"#5b4cf0",lang:"fr-FR",categories:["shopping","business","lifestyle"],
+    background_color:"#ffffff",theme_color:site.accentColor?.toLowerCase()==="#5b4cf0"?"#2563eb":(site.accentColor||"#2563eb"),lang:"fr-FR",categories:["shopping","business","lifestyle"],
     icons,
     shortcuts:[
       {name:"Rechercher",short_name:"Rechercher",description:"Rechercher une annonce",url:"/recherche?source=pwa",icons:[{src:shortcutIcon,sizes:shortcutSizes,type:imageType(shortcutIcon)}]},

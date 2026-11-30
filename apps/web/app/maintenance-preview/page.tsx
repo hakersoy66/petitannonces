@@ -4,7 +4,7 @@ import { MaintenanceScreen } from "../../components/maintenance-screen";
 export const metadata:Metadata={title:"Aperçu maintenance",robots:{index:false,follow:false}};
 
 async function previewSite(){
- const fallback={siteName:"Petit Annonces",logoUrl:null as string|null,accentColor:"#5b4cf0"};
+ const fallback={siteName:"Petit Annonces",logoUrl:null as string|null,accentColor:"#2563eb"};
  const internal=process.env.API_INTERNAL_URL?.replace(/\/$/,"");
  const urls=[internal?`${internal}/public/site-config`:null,"https://petitannonces.fr/api/public/site-config"].filter((value):value is string=>Boolean(value));
  for(const url of urls){

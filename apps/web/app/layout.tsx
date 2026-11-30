@@ -28,7 +28,7 @@ type SiteConfig={
 };
 type HeaderCategory={id:string;name:string;slug:string;domain:string;children?:HeaderCategory[]};
 
-const fallbackSite:SiteConfig={siteName:"Petit Annonces",tagline:"Achetez et vendez partout en France",logoUrl:null,footerLogoUrl:null,appLogoUrl:null,mobileLogoUrl:null,pwaIconUrl:null,pwaIcon180Url:null,pwaIcon192Url:null,pwaIcon512Url:null,faviconUrl:null,ogImageUrl:null,accentColor:"#5b4cf0",watermarkEnabled:true,watermarkReinforced:true,watermarkOpacity:.88,seoTitle:"Petit Annonces FR – Petites annonces gratuites en France",seoDescription:"Achetez et vendez partout en France sur Petit Annonces. Publiez gratuitement vos annonces de véhicules, immobilier, high-tech, maison, emploi et services."};
+const fallbackSite:SiteConfig={siteName:"Petit Annonces",tagline:"Achetez et vendez partout en France",logoUrl:null,footerLogoUrl:null,appLogoUrl:null,mobileLogoUrl:null,pwaIconUrl:null,pwaIcon180Url:null,pwaIcon192Url:null,pwaIcon512Url:null,faviconUrl:null,ogImageUrl:null,accentColor:"#2563eb",watermarkEnabled:true,watermarkReinforced:true,watermarkOpacity:.88,seoTitle:"Petit Annonces FR – Petites annonces gratuites en France",seoDescription:"Achetez et vendez partout en France sur Petit Annonces. Publiez gratuitement vos annonces de véhicules, immobilier, high-tech, maison, emploi et services."};
 
 function apiUrls(path:string){
  const internal=process.env.API_INTERNAL_URL?.replace(/\/$/,"");

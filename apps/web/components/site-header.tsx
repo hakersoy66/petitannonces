@@ -96,7 +96,7 @@ function categoryAdvice(category:Category){
 }
 
 const CATEGORY_PRIORITY=["vehicules","immobilier","vacances","high-tech","mode","emploi","maison-jardin","services","enfants-bebe","animaux"] as const;
-const DEFAULT_BRAND:PublicSiteConfig={siteName:"Petit Annonces",tagline:"",logoUrl:null,mobileLogoUrl:null,accentColor:"#5b4cf0",navigationCategorySlugs:[...CATEGORY_PRIORITY]};
+const DEFAULT_BRAND:PublicSiteConfig={siteName:"Petit Annonces",tagline:"",logoUrl:null,mobileLogoUrl:null,accentColor:"#2563eb",navigationCategorySlugs:[...CATEGORY_PRIORITY]};
 type HeaderAccountCache={authenticated:boolean;kind:"PARTICULIER"|"PROFESSIONNEL"|null;avatarUrl:string|null;name:string};
 let headerBrandCache:PublicSiteConfig|null=null;
 let headerAccountCache:HeaderAccountCache|null=null;
@@ -179,9 +179,9 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
   };
  },[pathname,recelNoticeVisible]);
  useEffect(()=>{
-  if(initialBrand){headerBrandCache=initialBrand;setBrandResolved(true);if(initialBrand.accentColor)document.documentElement.style.setProperty("--primary",initialBrand.accentColor);return;}
+  if(initialBrand){headerBrandCache=initialBrand;setBrandResolved(true);if(initialBrand.accentColor)document.documentElement.style.setProperty("--primary",initialBrand.accentColor.toLowerCase()==="#5b4cf0"?"#2563eb":initialBrand.accentColor);return;}
   let mounted=true;
-  fetch(`${apiBase()}/public/site-config`).then(async r=>{if(r.ok&&mounted){const p=await r.json() as {site:PublicSiteConfig};headerBrandCache=p.site;setBrand(p.site);setBrandResolved(true);if(p.site.accentColor)document.documentElement.style.setProperty("--primary",p.site.accentColor)}else if(mounted)setBrandResolved(true)}).catch(()=>{if(mounted)setBrandResolved(true)});
+  fetch(`${apiBase()}/public/site-config`).then(async r=>{if(r.ok&&mounted){const p=await r.json() as {site:PublicSiteConfig};headerBrandCache=p.site;setBrand(p.site);setBrandResolved(true);if(p.site.accentColor)document.documentElement.style.setProperty("--primary",p.site.accentColor.toLowerCase()==="#5b4cf0"?"#2563eb":p.site.accentColor)}else if(mounted)setBrandResolved(true)}).catch(()=>{if(mounted)setBrandResolved(true)});
   return()=>{mounted=false};
  },[initialBrand]);
  useEffect(()=>{
@@ -266,7 +266,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  </aside>}<span ref={stickyAnchorRef} className={noticeStyles.anchor} aria-hidden="true"/><header ref={stickyHeaderRef} className={`site-header${headerPinned?` ${noticeStyles.pinned}`:""}`}>
   <div className="header-wide">
    <div className="header-brand-cluster">
-    <a className="brand brand-modern" href="/" aria-label={`${brand.siteName}, accueil`}>{brand.logoUrl?<picture className="brand-logo-picture"><source media="(max-width: 720px)" srcSet={brand.mobileLogoUrl??brand.logoUrl}/><img className="brand-logo-img" src={brand.logoUrl} alt={brand.siteName}/></picture>:!brandResolved?<span className="brand-logo-placeholder" aria-hidden="true"/>:brand.siteName==="Petit Annonces"?<span className="brand-name"><b>Petit</b> <strong>Annonces</strong></span>:<span className="brand-name"><b>{brand.siteName}</b></span>}{headerCategory&&<span className="header-category-brand"><span className="header-category-divider" aria-hidden="true"/><span>{headerCategory}</span></span>}</a>
+    <a className="brand brand-modern" href="/" aria-label={`${brand.siteName}, accueil`}>{brand.logoUrl?<picture className="brand-logo-picture"><source media="(max-width: 720px)" srcSet={brand.mobileLogoUrl==="https://media.petitannonces.fr/site/branding/mobileLogo/a9ac39cc-0391-437a-ab1c-cd619c38fd69.svg"?"/preview-palette-mobileLogo.svg":brand.mobileLogoUrl??(brand.logoUrl==="https://media.petitannonces.fr/site/branding/logo/b60ecd01-8295-4e6b-acfc-7015099bda8b.svg"?"/preview-palette-logo.svg":brand.logoUrl)}/><img className="brand-logo-img" src={brand.logoUrl==="https://media.petitannonces.fr/site/branding/logo/b60ecd01-8295-4e6b-acfc-7015099bda8b.svg"?"/preview-palette-logo.svg":brand.logoUrl} alt={brand.siteName}/></picture>:!brandResolved?<span className="brand-logo-placeholder" aria-hidden="true"/>:brand.siteName==="Petit Annonces"?<span className="brand-name"><b>Petit</b> <strong>Annonces</strong></span>:<span className="brand-name"><b>{brand.siteName}</b></span>}{headerCategory&&<span className="header-category-brand"><span className="header-category-divider" aria-hidden="true"/><span>{headerCategory}</span></span>}</a>
     <a className="mobile-account-trigger mobile-notification-trigger" href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications"><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<i className="mobile-notification-count">{summary.unreadNotifications>99?"99+":summary.unreadNotifications}</i>}</a>
    </div>
    <form ref={searchFormRef} className={`header-search header-ai-search ${pathname==="/"?"header-search-home":"header-search-inner"}`} role="search" onSubmit={submitAiSearch}>

@@ -3,4 +3,4 @@
 /* Android/PWA touch scrolling: keep the page vertically scrollable while the calendar can still pan horizontally. */
 .calendarWrap{touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;overscroll-behavior-y:auto}.grid,.day{touch-action:pan-x pan-y}.manager{touch-action:pan-y}
 
-.externalDot{background:#8f6bc1}.external{background:#f5efff}.external small{color:#7653a4}.externalDetail{background:#f8f3ff;border-color:#e1d5f4}.externalDetail small{color:#74529f}.externalDetail p{color:#6b6178}
+.externalDot{background:#6b8bc1}.external{background:#f0f5fe}.external small{color:#5371a4}.externalDetail{background:#f4f8fe;border-color:#d5e0f4}.externalDetail small{color:#526e9f}.externalDetail p{color:#576882}

@@ -9,7 +9,7 @@ type Props={searchParams:Promise<{next?:string;oauth?:string;oauth_error?:string
 type HeaderCategory={id:string;name:string;slug:string;domain:string;children?:HeaderCategory[]};
 type HeaderBrand={siteName:string;tagline:string;logoUrl:string|null;mobileLogoUrl:string|null;accentColor:string;navigationCategorySlugs?:string[]};
 type OauthProviders={google:boolean;apple:boolean};
-const FALLBACK_BRAND:HeaderBrand={siteName:"Petit Annonces",tagline:"",logoUrl:null,mobileLogoUrl:null,accentColor:"#5b4cf0"};
+const FALLBACK_BRAND:HeaderBrand={siteName:"Petit Annonces",tagline:"",logoUrl:null,mobileLogoUrl:null,accentColor:"#2563eb"};
 const benefits:[[AppIconName,string,string],[AppIconName,string,string],[AppIconName,string,string],[AppIconName,string,string]]=[
  ["list","Gérez vos annonces","Modifiez, mettez en pause, republiez ou marquez vos articles comme vendus."],
  ["comments","Centralisez vos échanges","Retrouvez vos messages, vos offres et vos conversations en un seul endroit."],
