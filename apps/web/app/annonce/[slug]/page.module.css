@@ -947,3 +947,26 @@
 @media (max-width:760px), (display-mode:standalone){.page .desktopPaymentOptions{display:none!important}}
 
 .googleMapFrame{display:block;width:100%;height:100%;border:0}.page .locationActions .googleMapLink{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;background:var(--detail-soft);color:var(--detail-blue);border:1px solid var(--detail-line);border-radius:12px;font-weight:750;text-decoration:none}
+
+/* Compact, privacy-first location card. Keep provider attribution unmodified. */
+.page .locationCard{padding:14px!important;border-radius:17px!important;background:var(--detail-card,#fff)!important;border-color:var(--detail-line)!important;box-shadow:none!important;display:grid;gap:12px;min-width:0}
+.page .locationCard .locationHead{display:flex!important;align-items:center!important;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.page .locationHead .locationIdentity{display:flex;align-items:center;gap:10px;width:auto!important;flex:1;min-width:0}
+.page .locationIdentity>div{min-width:0;flex:1}
+.page .locationPin{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;background:var(--detail-soft);color:var(--detail-blue);border-radius:11px;font-style:normal}
+.page .locationPin svg{width:20px;height:20px}
+.page .locationHead h2{font-size:16px!important;margin:0!important;line-height:1.25!important}
+.page .locationHead p{font-size:12px!important;font-weight:650;line-height:1.4!important;margin:3px 0 0!important;color:var(--detail-muted)!important}
+.page .locationHead>span{font-size:9px!important;white-space:nowrap;line-height:1.3;padding:5px 7px!important;background:var(--detail-soft)!important;border:1px solid var(--detail-line);color:var(--detail-blue)!important;border-radius:7px;align-self:center}
+.page .locationCard .realMap{margin:0!important;height:215px!important;border:1px solid var(--detail-line)!important;border-radius:12px!important;box-shadow:none!important}
+.page .locationCard .googleMapFrame{filter:none!important;transform:none!important;display:block;width:100%!important;height:100%!important;border:0}
+.page .locationCard .mapAttribution{margin-top:-8px}
+.page .locationCard .locationActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin:0!important;width:100%!important}
+.page .locationCard .locationActions a{height:auto!important;min-height:42px;padding:8px!important;line-height:1.35!important;font-size:12px!important;border-radius:10px!important;box-sizing:border-box;min-width:0;white-space:normal;text-align:center}
+.page .locationCard .locationActions svg{width:14px;height:14px;flex-shrink:0}
+.page .locationCard .locationActions .googleMapLink{background:var(--detail-soft)!important;color:var(--detail-blue)!important;border:1px solid var(--detail-line)!important;gap:5px}
+.page .locationCard .locationActions .routeButton{background:#1949b8!important;color:white!important;border:1px solid #1949b8!important;gap:6px}
+.page .locationCard .locationActions .nearbyButton{grid-column:1/-1;background:transparent!important;color:var(--detail-blue)!important;border:0!important;min-height:36px;font-size:11.5px!important;padding:5px!important;text-decoration:none}
+.page .locationCard .locationPrivacy{display:flex;gap:7px;align-items:flex-start;margin:0!important;padding:9px 10px;border-radius:9px;background:var(--detail-soft);color:var(--detail-muted)!important;font-size:10px!important;line-height:1.5!important}
+.page .locationPrivacy svg{width:13px;height:13px;flex-shrink:0;margin-top:1px;color:var(--detail-blue)}
+@media(max-width:760px){.page .locationCard{gap:10px;padding:13px!important}.page .locationCard .realMap{height:200px!important}.page .locationCard .locationActions a{font-size:11.5px!important;min-height:44px}.page .locationCard .locationActions .nearbyButton{min-height:36px}.page .locationHead .locationIdentity{flex-basis:160px}.page .locationHead>span{flex:0 0 auto}}
