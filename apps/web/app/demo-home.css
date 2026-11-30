@@ -103,3 +103,8 @@ body:has(.pa-demo-home) .pa-demo-home .tiles .mobile-category-extra{display:none
  body:has(.pa-demo-home) .pa-demo-home .tiles .tile{min-width:0;min-height:84px;overflow-wrap:anywhere}
 }
 @media(max-width:360px){body:has(.pa-demo-home) .pa-demo-home .tiles{gap:5px}body:has(.pa-demo-home) .pa-demo-home .tiles .tile{padding:9px 2px;font-size:10px}body:has(.pa-demo-home) .pa-demo-home .tiles .tile svg{width:36px;height:36px;padding:8px}}
+
+/* Home: keep desktop action cards, omit them on mobile and installed PWA. */
+@media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen) {
+  body:has(.pa-demo-home) .pa-demo-home .home-actions {display:none!important;}
+}
