@@ -19,3 +19,5 @@ html[data-pa-home-theme=dark] .pa-account-area{--pa-account-bg:#111d31;--pa-acco
 .pa-account-area :is(a,button,input,textarea,select):focus-visible{outline:2px solid var(--pa-account-blue);outline-offset:2px}
 @media(max-width:820px){.pa-account-area .pa-account-hero.pa-account-hero{padding:18px!important;border-radius:16px!important;gap:12px;flex-wrap:wrap}.pa-account-area .pa-account-hero.pa-account-hero h1{font-size:26px!important}.pa-account-area .pa-account-hero.pa-account-hero p{font-size:13px!important}}
 @media(max-width:480px){.pa-account-area .pa-account-hero.pa-account-hero{padding:16px!important}.pa-account-area .pa-account-hero.pa-account-hero h1{font-size:24px!important}}
+/* Retire the legacy decorative circles outside the new shared hero bounds. */
+.pa-account-area .pa-account-hero.pa-account-hero::before,.pa-account-area .pa-account-hero.pa-account-hero::after{content:none!important}
