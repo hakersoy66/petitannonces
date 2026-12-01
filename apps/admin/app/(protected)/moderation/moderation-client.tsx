@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ModerationOverview from "./moderation-overview";
 import styles from "./moderation.module.css";
 import { AdminIcon } from "../../../components/admin-icon";
@@ -65,7 +65,7 @@ export default function ModerationClient(){
  const[loading,setLoading]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState(""),[sourceFilter,setSourceFilter]=useState("ALL");
  const[selected,setSelected]=useState<QueueItem|null>(null),[detail,setDetail]=useState<Detail|null>(null),[detailLoading,setDetailLoading]=useState(false);
  const[actionBusy,setActionBusy]=useState(false),[rejecting,setRejecting]=useState(false),[reason,setReason]=useState("INCOMPLETE_INFORMATION"),[statement,setStatement]=useState("");
- const[notice,setNotice]=useState("");
+ const[notice,setNotice]=useState("");const[riskFilter,setRiskFilter]=useState("ALL");const detailVersion=useRef(0),decisionLock=useRef(false),deepLink=useRef(false);
 
  async function loadQueue(){
   setLoading(true);setError("");
@@ -73,37 +73,38 @@ export default function ModerationClient(){
    const r=await fetch("/api/admin/moderation/listings",{credentials:"include",cache:"no-store"});
    if(r.status===401||r.status===403){window.location.replace("/connexion");return}
    if(!r.ok)throw new Error("queue");
-   const p=await r.json() as QueueReply;setItems(p.listings??[]);setSummary(p.summary??{pending:0,highRisk:0});
+   const p=await r.json() as QueueReply;setItems(p.listings??[]);setSummary(p.summary??{pending:0,highRisk:0});if(!deepLink.current){deepLink.current=true;const id=new URLSearchParams(location.search).get("listing");const match=p.listings?.find(x=>x.listing.id===id);if(match)void examine(match);else if(id)setNotice("Annonce absente de la file affichée ou déjà traitée.")}
   }catch{setError("La file de modération n’a pas pu être chargée.")}finally{setLoading(false)}
  }
  useEffect(()=>{void loadQueue()},[]);
 
  const filtered=useMemo(()=>{
-  const q=query.trim().toLocaleLowerCase("fr-FR");return items.filter(i=>{const sourceOk=sourceFilter==="ALL"?true:sourceFilter==="NATIVE"?!i.listing.importSource:i.listing.importSource?.sourceType===sourceFilter;if(!sourceOk)return false;if(!q)return true;return [i.listing.title,i.listing.category.name,i.listing.city,i.listing.postalCode,i.listing.seller.name,i.listing.seller.email,i.listing.importSource?.sourceType].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR").includes(q)});
- },[items,query,sourceFilter]);
+  const q=query.trim().toLocaleLowerCase("fr-FR");return items.filter(i=>{const sourceOk=sourceFilter==="ALL"?true:sourceFilter==="NATIVE"?!i.listing.importSource:i.listing.importSource?.sourceType===sourceFilter;if(!sourceOk)return false;if(riskFilter==="HIGH"&&i.riskScore<55&&i.listing.activeReports===0)return false;if(riskFilter==="REPORTS"&&i.listing.activeReports===0)return false;if(!q)return true;return [i.listing.title,i.listing.category.name,i.listing.city,i.listing.postalCode,i.listing.seller.name,i.listing.seller.email,i.listing.importSource?.sourceType].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR").includes(q)});
+ },[items,query,sourceFilter,riskFilter]);
 
  async function examine(item:QueueItem){
-  setSelected(item);setDetail(null);setRejecting(false);setStatement("");setDetailLoading(true);
-  try{const r=await fetch(`/api/admin/moderation/listings/${encodeURIComponent(item.listing.id)}`,{credentials:"include",cache:"no-store"});if(!r.ok)throw 0;const p=await r.json();setDetail(p.listing as Detail)}catch{setNotice("Impossible de charger le détail de cette annonce.")}finally{setDetailLoading(false)}
+  const version=++detailVersion.current;setSelected(item);setDetail(null);setRejecting(false);setStatement("");setDetailLoading(true);
+  try{const r=await fetch(`/api/admin/moderation/listings/${encodeURIComponent(item.listing.id)}`,{credentials:"include",cache:"no-store"});if(!r.ok)throw 0;const p=await r.json();if(version===detailVersion.current)setDetail(p.listing as Detail)}catch{if(version===detailVersion.current)setNotice("Impossible de charger le détail de cette annonce.")}finally{if(version===detailVersion.current)setDetailLoading(false)}
  }
- function closeReview(){if(actionBusy)return;setSelected(null);setDetail(null);setRejecting(false);setStatement("")}
+ function closeReview(){if(actionBusy)return;detailVersion.current++;setSelected(null);setDetail(null);setRejecting(false);setStatement("")}
 
  async function approve(item:QueueItem){
-  if(actionBusy)return;setActionBusy(true);setNotice("");
+  if(decisionLock.current||actionBusy)return;if(!window.confirm("Confirmer la publication de cette annonce après vérification ?"))return;decisionLock.current=true;setActionBusy(true);setNotice("");
   try{
    const r=await fetch(`/api/admin/moderation/cases/${encodeURIComponent(item.caseId)}/decision`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({action:"NONE",reasonCode:"MANUAL_APPROVAL",statement:"Annonce vérifiée manuellement et approuvée pour publication."})});
    if(!r.ok)throw 0;
    setNotice(`« ${item.listing.title??"Annonce"} » a été publiée.`);setSelected(null);setDetail(null);await loadQueue();
-  }catch{setNotice("L’annonce n’a pas pu être approuvée.")}finally{setActionBusy(false)}
+  }catch{setNotice("L’annonce n’a pas pu être approuvée.")}finally{decisionLock.current=false;setActionBusy(false)}
  }
  async function reject(item:QueueItem){
+  if(decisionLock.current||actionBusy)return;
   if(statement.trim().length<10){setNotice("Ajoutez une explication d’au moins 10 caractères pour le vendeur.");return}
-  setActionBusy(true);setNotice("");
+  decisionLock.current=true;setActionBusy(true);setNotice("");
   try{
    const r=await fetch(`/api/admin/moderation/cases/${encodeURIComponent(item.caseId)}/decision`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({action:"HIDE_LISTING",reasonCode:reason,statement:statement.trim()})});
    if(!r.ok)throw 0;
    setNotice(`« ${item.listing.title??"Annonce"} » a été refusée.`);setSelected(null);setDetail(null);setRejecting(false);setStatement("");await loadQueue();
-  }catch{setNotice("La décision de refus n’a pas pu être enregistrée.")}finally{setActionBusy(false)}
+  }catch{setNotice("La décision de refus n’a pas pu être enregistrée.")}finally{decisionLock.current=false;setActionBusy(false)}
  }
  async function assess(item:QueueItem){
   setActionBusy(true);setNotice("");
@@ -116,11 +117,11 @@ export default function ModerationClient(){
    {notice&&<div className={styles.notice}><span><AdminIcon name="check"/></span>{notice}<button type="button" onClick={()=>setNotice("")}>×</button></div>}
 
    <section className={styles.queueCard}>
-    <div className={styles.queueHead}><div><h2>Annonces en attente de validation</h2><p>Les plus prioritaires apparaissent en premier.</p></div><select value={sourceFilter} onChange={e=>setSourceFilter(e.target.value)} aria-label="Filtrer par source"><option value="ALL">Toutes les sources</option><option value="NATIVE">Créées sur Petit Annonces</option><option value="FACEBOOK_MARKETPLACE">Facebook Marketplace</option><option value="LEBONCOIN">Leboncoin</option><option value="CSV">CSV</option><option value="JSON_FEED">API JSON</option><option value="XML_FEED">API XML</option><option value="LINK">Lien externe</option></select><label className={styles.search}><span><AdminIcon name="search"/></span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Titre, vendeur, ville, catégorie…"/></label></div>
+    <div className={styles.queueHead}><div><h2>Annonces en attente de validation</h2><p>Les plus prioritaires apparaissent en premier.</p></div><select aria-label="Priorité de contrôle" value={riskFilter} onChange={e=>setRiskFilter(e.target.value)}><option value="ALL">Toutes les priorités</option><option value="HIGH">Risque élevé ou signalé</option><option value="REPORTS">Signalements actifs</option></select><select value={sourceFilter} onChange={e=>setSourceFilter(e.target.value)} aria-label="Filtrer par source"><option value="ALL">Toutes les sources</option><option value="NATIVE">Créées sur Petit Annonces</option><option value="FACEBOOK_MARKETPLACE">Facebook Marketplace</option><option value="LEBONCOIN">Leboncoin</option><option value="CSV">CSV</option><option value="JSON_FEED">API JSON</option><option value="XML_FEED">API XML</option><option value="LINK">Lien externe</option></select><label className={styles.search}><span><AdminIcon name="search"/></span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Titre, vendeur, ville, catégorie…"/></label></div>
     {loading?<div className={styles.state}>Chargement des annonces…</div>:error?<div className={styles.errorState}>{error}<button type="button" onClick={()=>void loadQueue()}>Réessayer</button></div>:filtered.length===0?<div className={styles.empty}><span><AdminIcon name="check"/></span><h3>Aucune annonce en attente</h3><p>La file de validation est à jour.</p></div>:<div className={styles.list}>{filtered.map(item=><article className={styles.row} key={item.caseId}>
       <div className={styles.cover}>{item.listing.coverUrl?<img src={item.listing.coverUrl} alt=""/>:<span>PA</span>}</div>
       <div className={styles.info}><div className={styles.titleLine}><h3>{item.listing.title??"Annonce sans titre"}</h3><span className={`${styles.risk} ${item.riskScore>=55?styles.riskHigh:item.riskScore>=25?styles.riskMid:styles.riskLow}`}>{riskLabel(item.riskScore)} · {item.riskScore}/100</span></div><strong className={styles.price}>{money(item.listing.priceMinor,item.listing.currency)}</strong>{Boolean(item.listing.promotions?.length)&&<div className={styles.promotionBadges}>{item.listing.promotions!.map(p=><span key={p.code}><AdminIcon name="growth"/>{p.name}</span>)}</div>}<div className={styles.meta}><span>{item.listing.category.name}</span>{cdaRequired(item.listing.category)&&<span className={item.listing.cda?.verified?styles.good:styles.warn}>{cdaLabel(item.listing.category,item.listing.cda)}</span>}<span>{[item.listing.postalCode,item.listing.city].filter(Boolean).join(" ")||"Localisation non renseignée"}</span>{item.listing.importSource&&<span title={item.listing.importSource.sourceUrl??undefined}>Import · {({FACEBOOK_MARKETPLACE:"Facebook Marketplace",LEBONCOIN:"Leboncoin",CSV:"CSV",JSON_FEED:"API JSON",XML_FEED:"API XML",LINK:"Lien externe"} as Record<string,string>)[item.listing.importSource.sourceType]??item.listing.importSource.sourceType}</span>}<span>{item.listing.activeReports} signalement{item.listing.activeReports===1?"":"s"}</span></div><div className={styles.seller}><span className={styles.avatar}>{item.listing.seller.name.slice(0,2).toUpperCase()}</span><div><b>{item.listing.seller.name}</b><small>{item.listing.seller.email}</small></div></div></div>
-      <div className={styles.side}><small>Soumise le {dateTime(item.submittedAt)}</small><div className={styles.actions}><button type="button" className={styles.secondary} onClick={()=>void assess(item)} disabled={actionBusy}>Analyser</button><button type="button" className={styles.secondary} onClick={()=>void examine(item)}>Examiner</button><button type="button" className={styles.approve} onClick={()=>void approve(item)} disabled={actionBusy||!cdaCanPublish(item.listing)}><AdminIcon name="check"/>Publier</button></div></div>
+      <div className={styles.side}><small>Soumise le {dateTime(item.submittedAt)}</small><div className={styles.actions}><button type="button" className={styles.secondary} onClick={()=>void assess(item)} disabled={actionBusy}>Analyser</button><button type="button" className={styles.secondary} onClick={()=>void examine(item)}>Examiner</button></div></div>
     </article>)}</div>}
    </section>
    <section className={styles.stats}>
@@ -141,7 +142,7 @@ export default function ModerationClient(){
       {detail.reports.length>0&&<section className={styles.block}><h3>Signalements actifs</h3><div className={styles.reports}>{detail.reports.map((r,i)=><div key={String(r.id??i)}><b>{String(r.reason??"Signalement")}</b><span>{String(r.details??"Aucun détail")}</span></div>)}</div></section>}
       {rejecting&&<section className={styles.rejectBox}><h3>Refuser l’annonce</h3><label>Motif<select value={reason} onChange={e=>{const next=e.target.value;setReason(next);setStatement(rejectTemplates[next]??"")}}>{rejectReasons.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label>Explication communiquée au vendeur<textarea rows={4} value={statement} onChange={e=>setStatement(e.target.value)} placeholder="Expliquez clairement ce qui doit être corrigé…"/></label><div><button type="button" className={styles.cancelReject} onClick={()=>setRejecting(false)}>Annuler</button><button type="button" className={styles.confirmReject} disabled={actionBusy||statement.trim().length<10} onClick={()=>void reject(selected)}>Confirmer le refus</button></div></section>}
     </div>:<div className={styles.drawerLoading}>Détail indisponible.</div>}
-    <footer className={styles.drawerFoot}>{!rejecting&&<><button type="button" className={styles.reject} onClick={()=>{setRejecting(true);setStatement(rejectTemplates[reason]??"")}}>Refuser</button><button type="button" className={styles.approveLarge} disabled={actionBusy||!cdaCanPublish(detail??selected.listing)} onClick={()=>void approve(selected)}>{actionBusy?"Traitement…":<><AdminIcon name="check"/>Publier l’annonce</>}</button></>}</footer>
+    <footer className={styles.drawerFoot}>{!rejecting&&<><button type="button" className={styles.reject} disabled={detailLoading||!detail||actionBusy} onClick={()=>{setRejecting(true);setStatement(rejectTemplates[reason]??"")}}>Refuser</button><button type="button" className={styles.approveLarge} disabled={actionBusy||detailLoading||!detail||!cdaCanPublish(detail??selected.listing)} onClick={()=>void approve(selected)}>{actionBusy?"Traitement…":<><AdminIcon name="check"/>Publier l’annonce</>}</button></>}</footer>
   </section></div>}
  </main>
 }

@@ -426,23 +426,26 @@ export async function registerOperationsRoutes(app: FastifyInstance) {
     const query = z.object({
       q: z.string().trim().max(120).optional(),
       status: z.enum(["DRAFT","PENDING","PUBLISHED","SUSPENDED","SOLD","EXPIRED"]).optional(),
+      categoryId:z.string().min(1).max(120).optional(), page:z.coerce.number().int().min(1).max(10000).optional(), limit:z.coerce.number().int().min(10).max(100).default(30),
     }).safeParse(request.query);
     if (!query.success) return reply.code(400).send({ error: "invalid_request" });
     const q = query.data.q;
     const archived=await prisma.$queryRaw<Array<{listingId:string}>>`SELECT "listingId" FROM "AdminListingArchive"`;
-    const rows = await prisma.listing.findMany({
-      where: {
+    const where = {
         id:{notIn:archived.map(a=>a.listingId)},
-        OR: [{ status: { not: "DRAFT" } }, { draftSavedAt: { not: null } }],
+        OR: [{ status: { not: "DRAFT" as const } }, { draftSavedAt: { not: null } }],
+        ...(query.data.categoryId?{categoryId:query.data.categoryId}:{}),
         ...(query.data.status ? { status: query.data.status } : {}),
         ...(q ? { AND: [{ OR: [
-          { title: { contains: q, mode: "insensitive" } },
-          { city: { contains: q, mode: "insensitive" } },
-          { seller: { email: { contains: q, mode: "insensitive" } } },
+          { title: { contains: q, mode: "insensitive" as const } },
+          { city: { contains: q, mode: "insensitive" as const } },
+          { seller: { email: { contains: q, mode: "insensitive" as const } } },
         ] }] } : {}),
-      },
+      };
+    const total=await prisma.listing.count({where});const limit=query.data.page===undefined?150:query.data.limit;const page=Math.min(query.data.page??1,Math.max(1,Math.ceil(total/limit)));
+    const rows=await prisma.listing.findMany({where,
       include: { seller: { select: { email: true, profile: { select: { displayName: true, firstName: true, lastName: true } }, stores:{select:{id:true,name:true,status:true}} } }, category: { select: { id:true,name: true, domain: true,slug:true } } },
-      orderBy: { createdAt: "desc" }, take: 150,
+      orderBy:[{createdAt:"desc"},{id:"asc"}],skip:(page-1)*limit,take:limit,
     });
     const ids = rows.map(row => row.id);
     const cdaById=await adminCdaStatuses(rows.filter(l=>l.category.domain==="ANIMAL").map(l=>l.id));
@@ -450,8 +453,10 @@ export async function registerOperationsRoutes(app: FastifyInstance) {
       `SELECT DISTINCT ON ("listingId") "listingId","publicUrl" FROM "ListingMedia" WHERE "listingId" = ANY($1::text[]) AND "status"='READY' AND "publicUrl" IS NOT NULL ORDER BY "listingId","isCover" DESC,"sortOrder" ASC,"createdAt" ASC`, ids,
     ) : [];
     const mediaMap = new Map(media.map(item => [item.listingId, item.publicUrl] as const));
-    return reply.send({ listings: rows.map((l) => ({
-      id: l.id, slug: l.slug, title: l.title, description:l.description, status: l.status, priceMinor: l.priceMinor, currency: l.currency,
+    const signals=ids.length?await prisma.$queryRawUnsafe<Array<{id:string;photos:number;reports:number;risk:number|null}>>(`SELECT l.id,(SELECT count(*)::int FROM "ListingMedia" m WHERE m."listingId"=l.id AND m.status='READY') AS photos,(SELECT count(*)::int FROM "TrustReport" r WHERE r."targetType"='LISTING' AND r."targetId"=l.id AND r.status NOT IN ('DISMISSED','CLOSED')) AS reports,(SELECT max(c."riskScore")::int FROM "ModerationCase" c WHERE c."targetType"='LISTING' AND c."targetId"=l.id AND c.status NOT IN ('RESOLVED','CLOSED')) AS risk FROM "Listing" l WHERE l.id=ANY($1::text[])`,ids):[];const signalMap=new Map(signals.map(x=>[x.id,x]));
+    const canManage=admin.roles.some(r=>["SUPER_ADMIN","ADMIN","MODERATOR"].includes(r.role));
+    return reply.header("Cache-Control","private, no-store").send({total,page,limit,canManage,listings: rows.map((l) => ({
+      id: l.id, review:signalMap.get(l.id)??{photos:0,reports:0,risk:null},slug: l.slug, title: l.title, description:l.description, status: l.status, priceMinor: l.priceMinor, currency: l.currency,
       sellerEmail: l.seller.email, sellerName: l.seller.profile?.displayName ?? ([l.seller.profile?.firstName,l.seller.profile?.lastName].filter(Boolean).join(" ") || l.seller.email),
       categoryId:l.category.id, category: l.category.name, categorySlug:l.category.slug, domain: l.category.domain, cda:cdaById.get(l.id)??null, city: l.city, postalCode: l.postalCode, region:l.region, storeId:l.storeId, sellerStores:l.seller.stores, coverUrl: mediaMap.get(l.id) ?? null, createdAt: l.createdAt, publishedAt: l.publishedAt,
     })) });
