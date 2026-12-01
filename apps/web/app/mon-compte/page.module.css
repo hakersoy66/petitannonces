@@ -187,3 +187,21 @@
 .page{background:var(--ui-bg)!important;min-height:0}.page .hero h1{color:var(--ui-ink);font-size:clamp(26px,3vw,38px)}.page .hero p{color:var(--ui-muted)}.page .eyebrow{color:var(--ui-blue)}.page .panel,.page .card,.page .recentCard{border-radius:16px!important}.page .primary{background:#2563eb!important;color:#fff!important}.page .recentHeading h3,.page .panelHeader h2{color:var(--ui-ink)!important}.page .recentPrice{color:var(--ui-blue)!important}
 @media(max-width:760px){.page .shell{width:calc(100% - 20px)!important;margin:12px auto 20px!important}.page .hero{padding-bottom:14px!important}.page .hero h1{font-size:27px!important}.page .panel{padding:14px!important}}
 .page :is(.sidebar,.panel,.card,.recentCard,.recentActionSheet,.activationPanel,.accountHealth,.actionMenuPanel){background:var(--ui-card)!important;border-color:var(--ui-line)!important;color:var(--ui-ink);box-shadow:none!important}.page :is(.statIcon,.secondary,.recentMore,.quickLinks a,.nav .active,.activationIcon){background:var(--ui-soft)!important;border-color:var(--ui-line)!important;color:var(--ui-blue)!important}.page :is(.profileMini span,.listingMeta,.recentMeta,.recentHeading small,.activationHead p,.activationHint,.quickLinks small){color:var(--ui-muted)!important}:global(html[data-pa-home-theme=dark]) .page :is(.activationHead h2,.quickLinks strong,.nav a,.recentActionHead h2,.recentActionItems a){color:var(--ui-ink)!important}
+
+/* Account shortcuts: consistent sizing, accessible targets and responsive columns. */
+.rightColumn,.quickPanel,.accountHealth{min-width:0}
+.page .quickLinks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+.page .quickLinks>a{box-sizing:border-box;min-width:0;min-height:64px;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--ui-line)!important;border-radius:12px;background:var(--ui-card)!important;color:var(--ui-ink)!important;text-decoration:none;transition:background .15s,border-color .15s}
+.page .quickLinks>a:hover{background:var(--ui-soft)!important;border-color:var(--ui-blue)!important}
+.page .quickLinks>a:focus-visible{outline:2px solid var(--ui-blue);outline-offset:2px}
+.page .quickLinks .quickIcon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:10px;background:var(--ui-soft);color:var(--ui-blue)}
+.page .quickIcon svg{width:18px;height:18px}
+.page .quickCopy{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.page .quickCopy strong{font-size:13px;font-weight:750;line-height:1.35;color:var(--ui-ink)!important}
+.page .quickCopy small{margin:0;font-size:12px;line-height:1.45;color:var(--ui-muted)!important}
+.page .quickLinks .quickEnd{width:auto;height:auto;display:flex;align-items:center;gap:6px;border-radius:0;background:transparent;color:var(--ui-muted)}
+.page .quickEnd svg{width:12px;height:12px;flex:none}
+.page .quickEnd b{display:grid;place-items:center;min-width:22px;min-height:22px;padding:2px 5px;border-radius:8px;background:var(--ui-soft);color:var(--ui-blue);font-size:11px;line-height:1;white-space:nowrap;box-sizing:border-box}
+@media(max-width:820px){.page .rightColumn{grid-template-columns:minmax(0,1fr)!important;gap:12px}.page .quickLinks>a{min-height:66px}}
+@media(max-width:360px){.page .quickLinks>a{grid-template-columns:32px minmax(0,1fr) auto;gap:7px;padding:8px}.page .quickLinks .quickIcon{width:32px;height:32px}.page .quickEnd{gap:4px!important}.page .quickCopy small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.page .quickLinks>a{transition:none}}

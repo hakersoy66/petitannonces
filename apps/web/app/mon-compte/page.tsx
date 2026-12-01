@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { CampaignLink } from "../../components/campaign-link";
 import { AccountSidebar } from "../../components/account-sidebar";
-import { AppIcon } from "../../components/app-icon";
+import { AppIcon, type AppIconName } from "../../components/app-icon";
 import styles from "./page.module.css";
 import { formatListingPrice } from "../../lib/listing-price";
 
@@ -72,6 +72,14 @@ export default function AccountDashboardPage() {
   const recentDraft=data.recentListings.find(x=>x.status==="DRAFT");
   const listings = useMemo(() => (filter === "ALL" ? data.recentListings : data.recentListings.filter((listing) => listing.status === filter)).slice(0,6), [data.recentListings, filter]);
   const initials = data.user.displayName.slice(0, 2).toUpperCase();
+  const shortcuts:Array<{href:string;icon:AppIconName;title:string;description:string;count?:number}>=[
+    {href:"/deposer-une-annonce",icon:"plus",title:"Créer une annonce",description:"Déposer une nouvelle annonce"},
+    {href:"/mon-compte/annonces",icon:"list",title:"Gérer mes annonces",description:"Modifier ou gérer leur statut"},
+    {href:"/messages",icon:"comments",title:"Mes messages",description:data.stats.unreadConversations===0?"Aucune conversation non lue":data.stats.unreadConversations===1?"1 conversation non lue":data.stats.unreadConversations+" conversations non lues",count:data.stats.unreadConversations},
+    {href:"/mon-compte/notifications",icon:"bell",title:"Mes notifications",description:data.stats.unreadNotifications===0?"Aucune notification non lue":data.stats.unreadNotifications===1?"1 notification non lue":data.stats.unreadNotifications+" notifications non lues",count:data.stats.unreadNotifications},
+    {href:"/mon-compte/reputation",icon:"star",title:"Réputation & badges",description:"Consulter mes évaluations et badges"},
+    {href:"/assistance",icon:"user-shield",title:"Besoin d’aide ?",description:"Consulter l’aide ou contacter le support"}
+  ];
   return <div className={styles.page}><main className={styles.shell}>
     <AccountSidebar/>
     <section className={styles.content}>{loading?<div className={styles.accountLoading}><div/><div/><div/></div>:loadError?<div className={styles.dashboardError}><span><AppIcon name="info"/></span><strong>Votre espace n’a pas pu être chargé.</strong><p>{loadError} Vérifiez votre connexion puis réessayez.</p><button type="button" onClick={()=>{setLoading(true);void refreshDashboard()}}>Réessayer</button></div>:<><div className={styles.hero}><div><span className={styles.eyebrow}>Mon compte</span><h1>Bonjour {data.user.displayName}</h1><p>Retrouvez vos annonces, messages, offres et activités au même endroit.</p></div><div className={styles.heroActions}><a className={styles.secondary} href="/recherche">Voir le site</a><a className={styles.primary} href="/deposer-une-annonce">+ Déposer une annonce</a></div></div>
@@ -112,7 +120,7 @@ export default function AccountDashboardPage() {
     </article>
   ))}
 </div></section>
-        <aside className={styles.rightColumn}><section className={`${styles.panel} ${styles.quickPanel}`}><div className={styles.panelHeader}><div><span className={styles.eyebrow}>Raccourcis</span><h2>Actions rapides</h2></div></div><div className={styles.quickLinks}><a href="/deposer-une-annonce"><span><AppIcon name="plus"/></span><div><strong>Créer une annonce</strong><small>Publier en quelques minutes</small></div><i>›</i></a><a href="/mon-compte/annonces"><span><AppIcon name="list"/></span><div><strong>Gérer mes annonces</strong><small>Modifier, mettre en pause ou marquer vendue</small></div><i>›</i></a><a href="/messages"><span><AppIcon name="comments"/></span><div><strong>Répondre aux messages</strong><small>{data.stats.unreadConversations} conversation(s) à lire</small></div><i>›</i></a><a href="/mon-compte/notifications"><span><AppIcon name="bell"/></span><div><strong>Voir mes notifications</strong><small>{data.stats.unreadNotifications} notification(s) non lue(s)</small></div><i>›</i></a><a href="/mon-compte/reputation"><span><AppIcon name="star"/></span><div><strong>Réputation & badges</strong><small>Suivre mes badges et ma progression</small></div><i>›</i></a><a href="/assistance"><span><AppIcon name="user-shield"/></span><div><strong>Besoin d’aide ?</strong><small>Contacter le support Petit Annonces</small></div><i>›</i></a></div></section>
+        <aside className={styles.rightColumn}><section className={`${styles.panel} ${styles.quickPanel}`} aria-labelledby="account-quick-heading"><div className={styles.panelHeader}><div><span className={styles.eyebrow}>Raccourcis</span><h2 id="account-quick-heading">Actions rapides</h2></div></div><nav className={styles.quickLinks} aria-label="Raccourcis de mon compte">{shortcuts.map(x=><a href={x.href} key={x.href}><span className={styles.quickIcon}><AppIcon name={x.icon}/></span><div className={styles.quickCopy}><strong>{x.title}</strong><small>{x.description}</small></div><span className={styles.quickEnd}>{!!x.count&&x.count>0&&<b aria-hidden="true">{x.count>99?"99+":x.count}</b>}<AppIcon name="chevron-right"/></span></a>)}</nav></section>
           <section className={`${styles.panel} ${styles.accountHealth}`}><div className={styles.healthTop}><div><span className={styles.eyebrow}>Confiance</span><h2>Votre profil</h2></div><b>{data.profileHealth.completion}%</b></div><div className={styles.progress}><span style={{width:`${data.profileHealth.completion}%`}}/></div><ul><li className={data.profileHealth.emailVerified?styles.done:undefined}>{data.profileHealth.emailVerified?"✓":"○"} E-mail vérifié</li><li className={data.profileHealth.profileComplete?styles.done:undefined}>{data.profileHealth.profileComplete?"✓":"○"} Profil complet</li><li className={data.profileHealth.phoneVerified?styles.done:undefined}>{data.profileHealth.phoneVerified?"✓":"○"} Téléphone vérifié</li><li className={data.profileHealth.defaultAddress?styles.done:undefined}>{data.profileHealth.defaultAddress?"✓":"○"} Adresse principale</li><li className={data.profileHealth.twoFactorEnabled?styles.done:undefined}>{data.profileHealth.twoFactorEnabled?"✓":"○"} Double authentification</li></ul><div className={styles.healthLinks}><a href="/mon-compte/profil">Compléter mon profil</a><a href="/mon-compte/securite">Sécuriser mon compte</a></div></section></aside>
       </div></>}
     </section>
