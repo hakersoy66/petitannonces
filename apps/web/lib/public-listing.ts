@@ -85,6 +85,7 @@ export function attributeToText(value: unknown, unit?: string | null) {
 
 
 export type SimilarListing = {
+  recommendationReason?: "visual"|"category";
   id: string;
   slug: string | null;
   title: string | null;
@@ -104,6 +105,7 @@ export type SimilarListing = {
 
 export async function fetchSimilarListings(categorySlug: string, excludeId: string): Promise<SimilarListing[]> {
   const baseUrl = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:4000";
+  try {const response=await fetch(`${baseUrl.replace(/\/$/, "")}/public/recommendations/${encodeURIComponent(excludeId)}`,{next:{revalidate:120},signal:AbortSignal.timeout(2500)});if(response.ok){const payload=await response.json() as {items?:SimilarListing[]};if(payload.items?.length)return payload.items.filter(item=>item.id!==excludeId&&item.slug&&item.status==="PUBLISHED").slice(0,4)}}catch{}
   try {
     const response = await fetch(`${baseUrl.replace(/\/$/, "")}/search?category=${encodeURIComponent(categorySlug)}&limit=8`, { next: { revalidate: 120 } });
     if (!response.ok) return [];

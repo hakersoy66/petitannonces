@@ -3,7 +3,7 @@ import {useEffect} from "react";
 
 export function ListingViewTracker({listingId,categorySlug}:{listingId:string;categorySlug?:string}){
  useEffect(()=>{
-  try{if(categorySlug&&localStorage.getItem("pa.home.v2.recommend-optout")!=="true")localStorage.setItem("pa.home.v2.interest",JSON.stringify({slug:categorySlug,id:listingId,at:Date.now()}))}catch{}
+  try{if(categorySlug&&localStorage.getItem("pa.home.v2.recommend-optout")!=="true"){const entry={slug:categorySlug,id:listingId,at:Date.now()};const raw=JSON.parse(localStorage.getItem("pa.home.v2.interests")??"[]");const recent=Array.isArray(raw)?raw.filter(x=>x&&typeof x.id==="string"&&typeof x.slug==="string"&&Number.isFinite(x.at)&&x.at>Date.now()-30*86400000&&x.id!==listingId):[];localStorage.setItem("pa.home.v2.interests",JSON.stringify([entry,...recent].slice(0,12)));localStorage.setItem("pa.home.v2.interest",JSON.stringify(entry));}}catch{}
   let cancelled=false;
   let timeoutId:number|undefined;
   let idleId:number|undefined;

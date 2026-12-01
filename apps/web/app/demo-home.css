@@ -258,3 +258,5 @@ body:has(.pa-demo-home) .pa-demo-surface .nearby-auto .nearby-refresh :is(svg,sp
 body:has(.pa-demo-home) .pa-demo-surface .nearby-auto .nearby-refresh svg{width:18px!important;height:18px!important;flex:0 0 18px}
 body:has(.pa-demo-home) .pa-demo-surface .nearby-auto .nearby-refresh-compact{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px;padding:0!important;border-radius:11px}
 body:has(.pa-demo-home) .pa-demo-surface .nearby-auto .nearby-location-bar:has(.nearby-refresh-compact){flex-wrap:nowrap;gap:8px}
+
+.recommend-controls{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px}.recommend-controls .recommend-setting{margin:0;min-height:44px}.recommend-reason,.recommend-privacy{display:block;color:var(--ui-muted,#62718b);font-size:11px;line-height:1.5;margin-top:4px}.recommend-reason{font-weight:650;overflow-wrap:anywhere}html[data-pa-home-theme=dark] .recommend-privacy,html[data-pa-home-theme=dark] .recommend-reason{color:#b4c5dc}

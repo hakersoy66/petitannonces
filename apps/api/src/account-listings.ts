@@ -48,13 +48,24 @@ function performanceScore(input:{views30:number;favorites:number;messages:number
   const level=score>=70?"FORTE":score>=40?"CORRECTE":"FAIBLE";
   return {score,level};
 }
-function performanceActions(id:string,m:{views30:number;favorites:number;messages:number;offers:number}){
+function performanceActions(id:string,m:{views30:number;favorites:number;messages:number;offers:number},quality?:ReturnType<typeof listingQuality>,slug?:string|null){
   const out:Array<{code:string;label:string;href:string}> = [];
-  if(m.views30<10)out.push({code:"VISIBILITY",label:"Améliorer la visibilité",href:`/espace-pro/visibilite?listingId=${encodeURIComponent(id)}`});
-  if(m.views30>=20&&m.messages===0)out.push({code:"CONTENT",label:"Améliorer le titre et la description",href:`/deposer-une-annonce?listingId=${encodeURIComponent(id)}&resumeStep=2`});
-  if(m.favorites>=3&&m.offers===0)out.push({code:"PRICE",label:"Revoir le prix",href:`/deposer-une-annonce?listingId=${encodeURIComponent(id)}&resumeStep=3`});
-  if(!out.length)out.push({code:"DETAIL",label:"Voir la performance",href:`/annonce/${encodeURIComponent(id)}`});
+  const edit=(step:number)=>`/deposer-une-annonce?listingId=${encodeURIComponent(id)}&resumeStep=${step}&mode=edit`;
+  if(quality?.issues.some(x=>x.code==="PHOTOS"))out.push({code:"PHOTOS",label:"Améliorer les photos",href:edit(1)});
+  if(m.views30>=20&&m.messages===0||quality?.issues.some(x=>x.code==="DESCRIPTION"||x.code==="TITLE"))out.push({code:"CONTENT",label:"Améliorer le titre et la description",href:edit(2)});
+  if(m.favorites>=3&&m.offers===0)out.push({code:"PRICE",label:"Comparer les prix",href:edit(3)});
+  if(!out.length&&slug)out.push({code:"DETAIL",label:"Voir mon annonce",href:`/annonce/${encodeURIComponent(slug)}`});
   return out.slice(0,2);
+}
+function sellerAdvice(m:{views7:number;previousViews7:number;views30:number;favorites:number;conversations:number},q:ReturnType<typeof listingQuality>){
+ const delta=m.views7-m.previousViews7;const trend=delta>0?"UP":delta<0?"DOWN":"STABLE";
+ const tips:Array<{code:string;text:string}>=[];
+ if(q.issues.some(x=>x.code==="PHOTOS"))tips.push({code:"PHOTOS",text:"Ajoutez plusieurs photos nettes montrant le produit sous différents angles."});
+ if(q.issues.some(x=>x.code==="TITLE"||x.code==="DESCRIPTION"))tips.push({code:"CONTENT",text:"Précisez le produit, ses caractéristiques et son état réel dans le titre et la description."});
+ if(m.views30>=20&&m.conversations===0)tips.push({code:"CONTACT",text:"Des vues, mais aucun échange enregistré : comparez les prix et vérifiez que les informations répondent aux questions des acheteurs."});
+ if(m.views7===0&&m.previousViews7===0)tips.push({code:"VISIBILITY",text:"Aucune vue enregistrée sur les deux périodes : vérifiez la catégorie et la précision du titre. Le manque de vues peut aussi refléter une publication récente."});
+ if(!tips.length)tips.push({code:"MONITOR",text:"Surveillez les vues et répondez aux demandes. Aucun ajustement automatique du prix n’est effectué."});
+ return {previousViews7:m.previousViews7,delta,trend,tips:tips.slice(0,2)};
 }
 function listingQuality(input:{title:string|null;description:string|null;priceMinor:number|null;city:string|null;postalCode:string|null;photoCount:number}){
   let score=0;
@@ -241,16 +252,17 @@ export async function registerAccountListingRoutes(app: FastifyInstance) {
     const listingIdsForViews=listings.map(x=>x.id);
     const viewRows=listingIdsForViews.length?await prisma.$queryRawUnsafe<Array<{listingId:string;count:bigint}>>(`SELECT "listingId",COUNT(*)::bigint AS "count" FROM "ListingView" WHERE "listingId" = ANY($1::text[]) GROUP BY "listingId"`,listingIdsForViews):[];
     const viewCountsByListing=new Map(viewRows.map(x=>[x.listingId,Number(x.count)] as const));
-    const metricRows=listingIdsForViews.length?await prisma.$queryRawUnsafe<Array<{listingId:string;favorites:bigint;conversations:bigint;messages:bigint;offers:bigint;views7:bigint;views30:bigint}>>(`
+    const metricRows=listingIdsForViews.length?await prisma.$queryRawUnsafe<Array<{listingId:string;favorites:bigint;conversations:bigint;messages:bigint;offers:bigint;views7:bigint;views30:bigint;previousViews7:bigint}>>(`
       SELECT l."id" AS "listingId",
         (SELECT COUNT(*)::bigint FROM "FavoriteListing" f WHERE f."listingId"=l."id") AS favorites,
         (SELECT COUNT(*)::bigint FROM "Conversation" c WHERE c."listingId"=l."id") AS conversations,
         (SELECT COUNT(*)::bigint FROM "Message" m JOIN "Conversation" c2 ON c2."id"=m."conversationId" WHERE c2."listingId"=l."id") AS messages,
         (SELECT COUNT(*)::bigint FROM "Offer" o WHERE o."listingId"=l."id") AS offers,
         (SELECT COUNT(*)::bigint FROM "ListingView" v WHERE v."listingId"=l."id" AND v."createdAt">=NOW()-INTERVAL '7 days') AS "views7",
+        (SELECT COUNT(*)::bigint FROM "ListingView" v WHERE v."listingId"=l."id" AND v."createdAt">=NOW()-INTERVAL '14 days' AND v."createdAt"<NOW()-INTERVAL '7 days') AS "previousViews7",
         (SELECT COUNT(*)::bigint FROM "ListingView" v WHERE v."listingId"=l."id" AND v."createdAt">=NOW()-INTERVAL '30 days') AS "views30"
       FROM "Listing" l WHERE l."id" = ANY($1::text[])`,listingIdsForViews):[];
-    const metricsByListing=new Map(metricRows.map(x=>[x.listingId,{favorites:Number(x.favorites),conversations:Number(x.conversations),messages:Number(x.messages),offers:Number(x.offers),views7:Number(x.views7),views30:Number(x.views30)}] as const));
+    const metricsByListing=new Map(metricRows.map(x=>[x.listingId,{favorites:Number(x.favorites),conversations:Number(x.conversations),messages:Number(x.messages),offers:Number(x.offers),views7:Number(x.views7),previousViews7:Number(x.previousViews7),views30:Number(x.views30)}] as const));
     const mediaByListing = new Map(mediaRows.map((row) => [row.listingId, row.publicUrl] as const));
     const mediaCountByListing = new Map(mediaCountRows.map((row)=>[row.listingId,Number(row.count)] as const));
     const moderationByListing = new Map(moderationRows.map((row) => [row.listingId, {caseId:row.caseId,status:row.status,decisionAction:row.decisionAction,reasonCode:row.reasonCode,statement:row.statement,decidedAt:row.decidedAt}] as const));
@@ -268,7 +280,7 @@ export async function registerAccountListingRoutes(app: FastifyInstance) {
             blackFridayEligibleCategories.has(listing.category.id),
           quality: listingQuality({title:listing.title,description:listing.description,priceMinor:listing.priceMinor,city:listing.city,postalCode:listing.postalCode,photoCount:mediaCountByListing.get(listing.id)??0}),
           viewCount: viewCountsByListing.get(listing.id) ?? 0,
-          performance: (()=>{const m=metricsByListing.get(listing.id) ?? {favorites:0,conversations:0,messages:0,offers:0,views7:0,views30:0};return {...m,...performanceScore(m),actions:performanceActions(listing.id,m)}})(),
+          performance: (()=>{const m=metricsByListing.get(listing.id) ?? {favorites:0,conversations:0,messages:0,offers:0,views7:0,previousViews7:0,views30:0};const q=listingQuality({title:listing.title,description:listing.description,priceMinor:listing.priceMinor,city:listing.city,postalCode:listing.postalCode,photoCount:mediaCountByListing.get(listing.id)??0});return {...m,...performanceScore(m),actions:performanceActions(listing.id,m,q,listing.slug),advice:sellerAdvice(m,q)}})(),
           moderation: moderationByListing.get(listing.id) ?? null,
           promotions:(promotionsByListing.get(listing.id)??[]).map(p=>({id:p.id,code:p.code,type:p.type,name:p.name,startsAt:p.startsAt,endsAt:p.endsAt,status:p.status})),
           lifecycle: lifecycle ? {

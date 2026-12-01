@@ -77,17 +77,23 @@ export function RotatingDiscovery({pool}:{pool:DemoListing[]}){
  return <div className="cards" data-discovery-rotating="true">{items.map(item=><DemoCard key={item.id} item={item}/>)}{!items.length&&<p className="empty">Aucune annonce disponible pour le moment.</p>}</div>
 }
 
-/** Recommendations are based on the last category viewed on this device only. */
+/** Local-only interest history; request at most three public category feeds, no account profile. */
 export function PersonalizedDemoFeed({initial}:{initial:DemoListing[]}){
- const [items,setItems]=useState(initial),[personal,setPersonal]=useState(false),[optout,setOptout]=useState(false);
+ const [items,setItems]=useState(initial),[personal,setPersonal]=useState(false),[optout,setOptout]=useState(false),[ready,setReady]=useState(false),[revision,setRevision]=useState(0),[reason,setReason]=useState("");
+ useEffect(()=>{setOptout(load<boolean>("recommend-optout",false));setReady(true)},[]);
  useEffect(()=>{
-  const disabled=load<boolean>("recommend-optout",false);setOptout(disabled);if(disabled)return;
-  const interest=load<{slug:string;id:string;at:number}|null>("interest",null);
-  if(!interest?.slug||Date.now()-interest.at>30*86400000)return;
-  const a=new AbortController();fetch(api+"/search?"+new URLSearchParams({category:interest.slug,limit:"12",sort:"recent"}),{signal:a.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(p=>{if(a.signal.aborted)return;const rows=(p.items??[]).filter((x:DemoListing)=>x.slug&&x.id!==interest.id).slice(0,6);if(rows.length){setItems(rows);setPersonal(true)}}).catch(()=>{});return()=>a.abort();
- },[initial]);
- function toggle(){const next=!optout;save("recommend-optout",next);try{localStorage.removeItem(storage+"interest")}catch{}setOptout(next);setPersonal(false);setItems(initial)}
- return <section className="feature smart-feed" id="recommended"><div className="sectionhead"><div><h2>{personal?"Pour vous, selon vos visites":"À découvrir pour vous"}</h2><p>{personal?"Des annonces de la dernière catégorie que vous avez consultée.":"Une sélection d’annonces à explorer."}</p></div></div><div className="cards">{items.map(x=><DemoCard item={x} key={x.id}/>)}{!items.length&&<p className="empty">Aucune annonce disponible pour le moment.</p>}</div><button type="button" className="recommend-setting" onClick={toggle}>{optout?"Activer les suggestions personnalisées":"Désactiver les suggestions personnalisées"}</button></section>
+  if(!ready||optout){setItems(initial);setPersonal(false);setReason("");return}
+  type Interest={slug:string;id:string;at:number};const raw=load<Interest[]>("interests",[]),old=load<Interest|null>("interest",null);
+  const history=(Array.isArray(raw)&&raw.length?raw:old?[old]:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.slug==="string"&&/^[a-z0-9-]{1,120}$/.test(x.slug)&&Number.isFinite(x.at)&&x.at>Date.now()-30*86400000).slice(0,12);
+  if(!history.length){setItems(initial);setPersonal(false);setReason("");return}
+  const weights=new Map<string,number>();history.forEach((h,i)=>weights.set(h.slug,(weights.get(h.slug)??0)+1/(1+i*.25)));const cats=[...weights].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([slug])=>slug);
+  const controller=new AbortController();const seen=new Set(history.map(x=>x.id));
+  Promise.all(cats.map(async slug=>{try{const r=await fetch(api+"/search?"+new URLSearchParams({category:slug,limit:"12",sort:"recent"}),{signal:controller.signal,cache:"no-store",credentials:"omit"});if(!r.ok)return [];const p=await r.json();return (p.items??[]).filter((x:DemoListing)=>x.slug&&!seen.has(x.id)) as DemoListing[]}catch{return [] as DemoListing[]}})).then(groups=>{if(controller.signal.aborted)return;const picked:DemoListing[]=[];const ids=new Set<string>();for(let i=0;i<12&&picked.length<6;i++)for(const g of groups){const item=g[i];if(item&&!ids.has(item.id)&&picked.length<6){ids.add(item.id);picked.push(item)}}if(picked.length){setItems(picked);setPersonal(true);setReason([...new Set(picked.map(x=>x.category.name))].slice(0,3).join(" · "))}else{setItems(initial);setPersonal(false);setReason("")}});
+  return()=>controller.abort();
+ },[initial,optout,ready,revision]);
+ function clearHistory(){try{localStorage.removeItem(storage+"interest");localStorage.removeItem(storage+"interests")}catch{}setPersonal(false);setItems(initial);setReason("");setRevision(v=>v+1)}
+ function toggle(){const next=!optout;save("recommend-optout",next);clearHistory();setOptout(next)}
+ return <section className="feature smart-feed" id="recommended"><div className="sectionhead"><div><h2>{personal?"Pour vous, selon vos visites":"À découvrir pour vous"}</h2><p>{personal?"Une sélection basée sur vos catégories consultées sur cet appareil.":"Une sélection d’annonces à explorer."}</p>{personal&&reason&&<small className="recommend-reason">{reason}</small>}</div></div><div className="cards">{items.map(x=><DemoCard item={x} key={x.id}/>)}{!items.length&&<p className="empty">Aucune annonce disponible pour le moment.</p>}</div><div className="recommend-controls"><button type="button" className="recommend-setting" onClick={toggle} disabled={!ready}>{optout?"Activer les suggestions personnalisées":"Désactiver les suggestions personnalisées"}</button>{!optout&&<button type="button" className="recommend-setting" onClick={clearHistory}>Effacer mes préférences</button>}</div><small className="recommend-privacy">Préférences conservées sur cet appareil pendant 30 jours.</small></section>
 }
 export function GuestBenefits(){
  const [guest,setGuest]=useState(false),[dismissed,setDismissed]=useState(true);
