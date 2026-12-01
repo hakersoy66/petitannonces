@@ -6,6 +6,7 @@ import { prisma } from "@pa/database";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import sharp from "sharp";
+import {aiSettingsSchema,loadAiSettings,visionUsage} from "./ai-settings.js";
 import { requireAdminRoles } from "./rbac.js";
 import { createPresignedUpload, makeStoredObjectPublic, publicObjectUrl, readStoredObjectBuffer, readStoredObjectText, storageConfigured, uploadStoredObject, verifyStoredObject } from "./storage.js";
 
@@ -379,6 +380,9 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     return reply.send({saved:true,...await loadNotice()});
   });
 
+  async function aiOverview(){const settings=await loadAiSettings();const integration=await getRuntimeIntegration("openai");const local=await fetch("http://127.0.0.1:8767/health",{signal:AbortSignal.timeout(2000)}).then(r=>r.ok).catch(()=>false);const counts=await prisma.$queryRawUnsafe<Array<{eligible:number;indexed:number}>>(`SELECT count(*)::int AS eligible,count(e.embedding)::int AS indexed FROM "ListingMedia" m JOIN "Listing" l ON l.id=m."listingId" LEFT JOIN "ListingVisualEmbedding" e ON e."mediaId"=m.id AND e."sourceUpdatedAt"=m."updatedAt" AND e.model='clip-vit-b32-int8-v1' WHERE l.status='PUBLISHED' AND m.status='READY' AND m."publicUrl" IS NOT NULL`);return {settings,services:{local,openaiConfigured:Boolean(integration?.enabled?integration.secrets.apiKey:process.env.OPENAI_API_KEY),visionModel:"gpt-4.1-mini"},index:counts[0]??{eligible:0,indexed:0},visionUsedToday:await visionUsage()};}
+  app.get("/admin/settings/ai-assistant",{preHandler:requireAdminRoles([...FULL_ADMIN])},async(_request,reply)=>{reply.header("Cache-Control","no-store");return reply.send(await aiOverview())});
+  app.put("/admin/settings/ai-assistant",{preHandler:requireAdminRoles([...FULL_ADMIN])},async(request,reply)=>{const parsed=aiSettingsSchema.safeParse(request.body);if(!parsed.success)return reply.code(400).send({error:"invalid_ai_settings"});const actor=await currentAdminId(request);if(!actor)return reply.code(401).send({error:"unauthorized"});await prisma.$executeRawUnsafe(`INSERT INTO "AdminSetting" ("key","value","updatedByUserId","updatedAt") VALUES ('site.ai-assistant',$1::jsonb,$2,CURRENT_TIMESTAMP) ON CONFLICT ("key") DO UPDATE SET "value"=EXCLUDED."value","updatedByUserId"=EXCLUDED."updatedByUserId","updatedAt"=CURRENT_TIMESTAMP`,JSON.stringify(parsed.data),actor);await audit(actor,"AI_SETTINGS_UPDATED","SITE_SETTINGS","site.ai-assistant",parsed.data);return reply.send(await aiOverview())});
   app.get("/public/site-config", async (_request, reply) => {
     reply.header("Cache-Control", "public, max-age=30, s-maxage=300, stale-while-revalidate=600");
     const site = await loadSiteSetting().catch(() => siteSchema.parse(DEFAULT_SITE));

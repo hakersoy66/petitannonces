@@ -1,6 +1,8 @@
 import type {FastifyInstance} from "fastify";
 import {prisma} from "@pa/database";
 import {requireListingUser} from "./listing-auth.js";
+import {loadAiSettings,reserveVision} from "./ai-settings.js";
+import {productVision} from "./product-vision.js";
 import {describeVisual} from "./visual-descriptor.js";
 import {embedVisual,visualCosine,VISUAL_MODEL} from "./visual-ai.js";
 
@@ -20,10 +22,20 @@ export async function smartListingSuggestions(photo:Buffer){
  });
  return {mode:"clip" as const,candidates};
 }
+const visionLimits=new Map<string,number>();let visionActive=0;
 const limits=new Map<string,{count:number;until:number}>();let active=0;
 export async function registerSmartListing(app:FastifyInstance){
+ app.get("/public/ai-assistant",async(_req,reply)=>{reply.header("Cache-Control","no-store");const s=await loadAiSettings();return reply.send({smartListing:s.smartListing,vision:s.vision,description:s.description})});
+ app.post("/listings/ai-product-vision",{bodyLimit:5*1024*1024},async(req,reply)=>{
+  reply.header("Cache-Control","no-store");const user=await requireListingUser(req,reply);if(!user)return;const s=await loadAiSettings();if(!s.smartListing||!s.vision)return reply.code(403).send({error:"vision_disabled"});
+  if(req.headers["x-photo-analysis-consent"]!=="openai-v1"||!Buffer.isBuffer(req.body)||!/^image\/(jpeg|png|webp)$/.test(String(req.headers["content-type"]??"")))return reply.code(400).send({error:"invalid_photo_or_consent"});
+  const now=Date.now();for(const [k,v] of visionLimits)if(v<=now)visionLimits.delete(k);if(visionActive>=2||visionLimits.has(user.id)||visionLimits.size>=10000)return reply.code(429).send({error:"vision_rate_limited"});
+  if(!await describeVisual(req.body).catch(()=>null))return reply.code(400).send({error:"invalid_photo"});
+  if(!await reserveVision(s.visionDailyLimit))return reply.code(429).send({error:"vision_daily_limit"});visionLimits.set(user.id,now+30000);visionActive++;try{return reply.send({suggestion:await productVision(req.body)})}catch{return reply.code(503).send({error:"vision_unavailable"})}finally{visionActive--}
+ });
  app.post("/listings/ai-photo-suggestions",{bodyLimit:5*1024*1024},async(req,reply)=>{
   reply.header("Cache-Control","no-store");const user=await requireListingUser(req,reply);if(!user)return;
+  if(!(await loadAiSettings()).smartListing)return reply.code(403).send({error:"smart_listing_disabled"});
   if(!Buffer.isBuffer(req.body)||!/^image\/(jpeg|png|webp|avif|heic|heif)$/.test(String(req.headers["content-type"]??"").split(";")[0]??""))return reply.code(400).send({error:"invalid_photo"});
   const now=Date.now();for(const [k,v] of limits)if(v.until<=now)limits.delete(k);const entry=limits.get(user.id)??{count:0,until:now+60_000};if(active>=2||entry.count>=5||limits.size>=10000&&!limits.has(user.id))return reply.code(429).send({error:"photo_rate_limited"});entry.count++;limits.set(user.id,entry);active++;
   try{return reply.send(await smartListingSuggestions(req.body))}catch(e){if(e instanceof Error&&e.message==="invalid_photo")return reply.code(400).send({error:"invalid_photo"});return reply.code(503).send({error:"photo_unavailable"})}finally{active--}

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireListingUser } from "./listing-auth.js";
 import { geocodeFrenchLocation } from "./geocoding.js";
 import { lookupVehicleByPlate, normalizeFrenchPlate, plateHash } from "./vehicle-data.js";
+import {loadAiSettings} from "./ai-settings.js";
 import { getRuntimeIntegration } from "./admin-control.js";
 import { deleteStoredObject } from "./storage.js";
 import { categoryAttributeDefinitions } from "./category-attributes.js";
@@ -174,6 +175,7 @@ export async function registerListingRoutes(app: FastifyInstance) {
       const intro = lead + " : " + body.data.title + ". Retrouvez ci-dessous les informations communiquées pour cette annonce.";
       return [intro, detailBlock, "Pour obtenir des précisions ou échanger au sujet de cette annonce, utilisez la messagerie Petit Annonces."].filter(Boolean).join("\n\n").slice(0,11500);
     };
+    if(!(await loadAiSettings()).description)return reply.send({mode:"assistant",description:fallback()});
     const openai = await getRuntimeIntegration("openai");
     const apiKey = (openai?.enabled ? openai.secrets.apiKey : process.env.OPENAI_API_KEY)?.trim();
     const model = String(openai?.enabled ? (openai.config.descriptionModel || openai.config.model || "gpt-4.1-mini") : (process.env.AI_DESCRIPTION_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini")).trim();

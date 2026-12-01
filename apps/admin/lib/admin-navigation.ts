@@ -60,6 +60,7 @@ export const adminNavGroups:AdminNavGroup[]=[
   {icon:"bell",label:"E-mails & notifications",href:"/notifications",roles:notifications},
   {icon:"settings",label:"Site & Apparence",href:"/settings",roles:marketing},
   {icon:"plug",label:"Intégrations & API",href:"/integrations",roles:top},
+  {icon:"settings",label:"Intelligence artificielle",href:"/intelligence-artificielle",roles:top},
   {icon:"server",label:"Interface application",href:"/mobile-ui",roles:["SUPER_ADMIN"]},
   {icon:"server",label:"Publication Android",href:"/mobile-release",roles:["SUPER_ADMIN"]},
   {icon:"server",label:"État du système",href:"/system",roles:top},
