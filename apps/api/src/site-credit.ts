@@ -19,9 +19,7 @@ async function walletForUser(tx:any,userId:string,lock=false){
   return rows[0]!;
 }
 
-export async function grantWelcomeSiteCredit(userId:string){
-  await ensureSiteCreditSchema();
-  return prisma.$transaction(async(tx:any)=>{
+export async function grantWelcomeSiteCreditInTransaction(tx:any,userId:string){
     const wallet=await walletForUser(tx,userId,true);
     const ref=`welcome:${userId}`;
     const existing=await tx.$queryRawUnsafe(`SELECT "id" FROM "SiteCreditTransaction" WHERE "walletId"=$1 AND "referenceType"='WELCOME' AND "referenceId"=$2 LIMIT 1`,wallet.id,ref) as Array<{id:string}>;
@@ -29,7 +27,10 @@ export async function grantWelcomeSiteCredit(userId:string){
     await tx.$executeRawUnsafe(`UPDATE "SiteCreditWallet" SET "balanceMinor"="balanceMinor"+$1,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=$2`,WELCOME_SITE_CREDIT_MINOR,wallet.id);
     await tx.$executeRawUnsafe(`INSERT INTO "SiteCreditTransaction" ("id","walletId","type","amountMinor","referenceType","referenceId","metadata") VALUES ($1,$2,'GRANT',$3,'WELCOME',$4,$5::jsonb)`,randomUUID(),wallet.id,WELCOME_SITE_CREDIT_MINOR,ref,JSON.stringify({nonWithdrawable:true,platformServicesOnly:true}));
     return {balanceMinor:Number(wallet.balanceMinor)+WELCOME_SITE_CREDIT_MINOR,grantedMinor:WELCOME_SITE_CREDIT_MINOR,currency:SITE_CREDIT_CURRENCY};
-  });
+}
+
+export async function grantWelcomeSiteCredit(userId:string){
+ await ensureSiteCreditSchema();return prisma.$transaction(tx=>grantWelcomeSiteCreditInTransaction(tx,userId));
 }
 
 export type SiteCreditPackage={id:string;name:string;description:string|null;badge:string|null;creditMinor:number;priceMinor:number;currency:string;sortOrder:number;isActive:boolean};

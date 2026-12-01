@@ -22,7 +22,7 @@ export function NavigationRecovery(){
    if(Number.isFinite(last)&&now-last<20_000)return;
    recovering=true;
    try{sessionStorage.setItem(key,String(now))}catch{}
-   try{navigator.serviceWorker?.getRegistration?.().then(reg=>reg?.update().catch(()=>undefined)).catch(()=>undefined)}catch{}
+   try{navigator.serviceWorker?.getRegistration?.().then(reg=>reg?.update?.()?.catch(()=>undefined)).catch(()=>undefined)}catch{}
    window.setTimeout(()=>location.reload(),180);
   };
   const onError=(event:Event)=>{

@@ -26,9 +26,15 @@ const INSTALLED_COOKIE="pa_pwa_installed";
 const DAY_MS=24*60*60*1000;
 const IOS_INSTALL_INTENT_MS=180*DAY_MS;
 
+function optionalStorage(kind:"localStorage"|"sessionStorage"){
+ const fallback=new Map<string,string>();
+ return {getItem(key:string){try{return window[kind].getItem(key)}catch{return fallback.get(key)??null}},setItem(key:string,value:string){try{window[kind].setItem(key,value)}catch{fallback.set(key,value)}},removeItem(key:string){fallback.delete(key);try{window[kind].removeItem(key)}catch{}}};
+}
+const safeLocal=optionalStorage("localStorage"),safeSession=optionalStorage("sessionStorage");
+
 function hasInstalledCookie(){return document.cookie.split(";").some(part=>part.trim()===`${INSTALLED_COOKIE}=1`)}
 function rememberPwaInstalled(){
-  try{localStorage.setItem(INSTALLED_KEY,"1")}catch{}
+  try{safeLocal.setItem(INSTALLED_KEY,"1")}catch{}
   try{document.cookie=`${INSTALLED_COOKIE}=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure`}catch{}
 }
 async function detectInstalledPwa(){
@@ -37,7 +43,7 @@ async function detectInstalledPwa(){
   if(typeof nav.getInstalledRelatedApps==="function"){
     try{const apps=await nav.getInstalledRelatedApps();if(apps.some(app=>app.platform==="webapp"||(app.platform==="play"&&app.id==="fr.petitannonces.petitannoncesapp")))return true}catch{}
   }
-  try{if(localStorage.getItem(INSTALLED_KEY)==="1")return true}catch{}
+  try{if(safeLocal.getItem(INSTALLED_KEY)==="1")return true}catch{}
   return hasInstalledCookie();
 }
 
@@ -49,7 +55,7 @@ function devicePlatform():Platform{
   return null;
 }
 function standaloneMode(){return nativeShellMode()||window.matchMedia("(display-mode: standalone)").matches||Boolean((navigator as Navigator&{standalone?:boolean}).standalone)}
-function criticalExperiencePath(pathname:string){return pathname.startsWith("/deposer-une-annonce")||pathname.startsWith("/importer-une-annonce")||pathname.startsWith("/checkout")||pathname.startsWith("/app/checkout")||pathname.startsWith("/commandes")||pathname.startsWith("/paiement")||pathname.startsWith("/payment")}
+function criticalExperiencePath(pathname:string){return pathname.startsWith("/deposer-une-annonce")||pathname.startsWith("/importer-une-annonce")||pathname.startsWith("/checkout")||pathname.startsWith("/app/checkout")||pathname.startsWith("/commandes")||pathname.startsWith("/paiement")||pathname.startsWith("/payment")||/^\/(?:connexion|inscription|verifier-email|verifiez-votre-email|mot-de-passe-oublie|reinitialiser-mot-de-passe|invitation-pro|app\/(?:verify-email|reset-password))(?:\/|$)/.test(pathname)}
 type MessageSummary={unreadConversations?:number;pendingOffers?:number;unreadNotifications?:number};
 async function syncAppBadge():Promise<MessageSummary|null>{
   const nav=navigator as Navigator&{setAppBadge?:(count:number)=>Promise<void>;clearAppBadge?:()=>Promise<void>};
@@ -101,7 +107,7 @@ async function syncGrantedDevicePush(){
   if(!json.keys?.p256dh||!json.keys?.auth)return false;
   const response=await fetch(`${base}/notifications/push/subscribe`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({platform:"WEB",endpoint:subscription.endpoint,keys:json.keys,deviceLabel:navigator.platform||"Web"})});
   if(!response.ok)return false;
-  localStorage.setItem(PUSH_LAST_SYNC_KEY,String(Date.now()));
+  safeLocal.setItem(PUSH_LAST_SYNC_KEY,String(Date.now()));
   return true;
 }
 
@@ -125,7 +131,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
 
   useEffect(()=>{
     const root=document.documentElement;
-    if(!standaloneMode()||localStorage.getItem(ONBOARDING_COMPLETE_KEY)!=="1"){root.classList.remove("pa-pwa-launch-splash-active");return;}
+    if(!standaloneMode()||safeLocal.getItem(ONBOARDING_COMPLETE_KEY)!=="1"){root.classList.remove("pa-pwa-launch-splash-active");return;}
     root.classList.add("pa-pwa-launch-splash-active");
     const timer=window.setTimeout(()=>{
       root.classList.remove("pa-pwa-launch-splash-active");
@@ -155,8 +161,9 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
     if("serviceWorker" in navigator){
       // Never reload Android while its service worker changes mid-navigation.
       // Stale Next.js chunks are recovered separately by NavigationRecovery.
-      navigator.serviceWorker.register("/sw.js?v=54",{scope:"/",updateViaCache:"none"}).then(reg=>{
-        const update=()=>void reg.update().catch(()=>undefined);
+      navigator.serviceWorker.register("/sw.js?v=55",{scope:"/",updateViaCache:"none"}).then(reg=>{
+        if(!reg||typeof reg.update!=="function")return;
+        const update=()=>{try{void reg.update().catch(()=>undefined)}catch{}};
         if(document.visibilityState==="hidden")update();
         else if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(update,{timeout:8000});
         else window.setTimeout(update,4500);
@@ -170,7 +177,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
       const isInstalled=await detectInstalledPwa();if(disposed)return;
       if(isInstalled){rememberPwaInstalled();setInstalled(true);setShowInstall(false);return true;}
       setInstalled(false);
-      const hiddenUntil=Number(localStorage.getItem(HIDDEN_UNTIL_KEY)??0);
+      const hiddenUntil=Number(safeLocal.getItem(HIDDEN_UNTIL_KEY)??0);
       if(currentPlatform&&!criticalExperiencePath(window.location.pathname)&&(!Number.isFinite(hiddenUntil)||Date.now()>=hiddenUntil))setShowInstall(true);
       return false;
     };
@@ -182,16 +189,16 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
       void detectInstalledPwa().then(isInstalled=>{
         if(disposed)return;
         if(isInstalled){rememberPwaInstalled();setInstalled(true);setShowInstall(false);return;}
-        const hiddenUntil=Number(localStorage.getItem(HIDDEN_UNTIL_KEY)??0);
+        const hiddenUntil=Number(safeLocal.getItem(HIDDEN_UNTIL_KEY)??0);
         if(!criticalExperiencePath(window.location.pathname)&&Date.now()>=hiddenUntil)setShowInstall(true);
       });
     };
     const done=()=>{
       rememberPwaInstalled();
-      localStorage.removeItem(HIDDEN_UNTIL_KEY);
-      localStorage.removeItem(ONBOARDING_COMPLETE_KEY);
-      localStorage.removeItem(PUSH_PROMPT_SEEN_KEY);
-      sessionStorage.removeItem(PUSH_PROMPT_SESSION_KEY);
+      safeLocal.removeItem(HIDDEN_UNTIL_KEY);
+      safeLocal.removeItem(ONBOARDING_COMPLETE_KEY);
+      safeLocal.removeItem(PUSH_PROMPT_SEEN_KEY);
+      safeSession.removeItem(PUSH_PROMPT_SESSION_KEY);
       setInstalled(true);
       setShowInstall(false);
       setInstallPrompt(null);
@@ -235,7 +242,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
     let disposed=false;
     const syncIfNeeded=()=>{
       if(disposed||!("Notification" in window)||Notification.permission!=="granted")return;
-      const last=Number(localStorage.getItem(PUSH_LAST_SYNC_KEY)??0);
+      const last=Number(safeLocal.getItem(PUSH_LAST_SYNC_KEY)??0);
       if(Number.isFinite(last)&&Date.now()-last<PUSH_SYNC_INTERVAL_MS)return;
       void syncGrantedDevicePush().catch(()=>undefined);
     };
@@ -264,16 +271,16 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
     let timer:ReturnType<typeof setTimeout>|null=null;
     const maybeShow=()=>{
       if(criticalExperiencePath(window.location.pathname))return;
-      if(localStorage.getItem(ONBOARDING_COMPLETE_KEY)!=="1")return;
-      if(localStorage.getItem(PUSH_PROMPT_SEEN_KEY)==="1")return;
-      if(sessionStorage.getItem(PUSH_PROMPT_SESSION_KEY)==="1")return;
+      if(safeLocal.getItem(ONBOARDING_COMPLETE_KEY)!=="1")return;
+      if(safeLocal.getItem(PUSH_PROMPT_SEEN_KEY)==="1")return;
+      if(safeSession.getItem(PUSH_PROMPT_SESSION_KEY)==="1")return;
       if(document.body.classList.contains("pa-pwa-onboarding-open"))return;
       if(!nativeShellMode()){
         if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return;
-        if(Notification.permission==="granted"){localStorage.setItem(PUSH_PROMPT_SEEN_KEY,"1");void syncGrantedDevicePush().catch(()=>undefined);return;}
-        if(Notification.permission==="denied"){localStorage.setItem(PUSH_PROMPT_SEEN_KEY,"1");return;}
+        if(Notification.permission==="granted"){safeLocal.setItem(PUSH_PROMPT_SEEN_KEY,"1");void syncGrantedDevicePush().catch(()=>undefined);return;}
+        if(Notification.permission==="denied"){safeLocal.setItem(PUSH_PROMPT_SEEN_KEY,"1");return;}
       }
-      sessionStorage.setItem(PUSH_PROMPT_SESSION_KEY,"1");
+      safeSession.setItem(PUSH_PROMPT_SESSION_KEY,"1");
       setShowPushPrompt(true);
       void sendSiteAnalyticsEvent("PWA_PUSH_PROMPTED");
     };
@@ -309,7 +316,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
   },[pathname]);
 
   function hideForDay(){
-    localStorage.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+DAY_MS));
+    safeLocal.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+DAY_MS));
     setShowInstall(false);
     setIosHelp(false);
   }
@@ -318,12 +325,12 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
     setIosGuideStep(0);
   }
   function hideIosInstallHelp(){
-    localStorage.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+DAY_MS));
+    safeLocal.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+DAY_MS));
     setShowInstall(false);
     closeIosGuide();
   }
   function confirmIosInstalled(){
-    localStorage.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+IOS_INSTALL_INTENT_MS));
+    safeLocal.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+IOS_INSTALL_INTENT_MS));
     setShowInstall(false);
     closeIosGuide();
   }
@@ -344,17 +351,17 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
     const choice=await installPrompt.userChoice;
     if(choice.outcome==="accepted"){
       rememberPwaInstalled();
-      localStorage.removeItem(HIDDEN_UNTIL_KEY);
-      localStorage.removeItem(ONBOARDING_COMPLETE_KEY);
-      localStorage.removeItem(PUSH_PROMPT_SEEN_KEY);
-      sessionStorage.removeItem(PUSH_PROMPT_SESSION_KEY);
+      safeLocal.removeItem(HIDDEN_UNTIL_KEY);
+      safeLocal.removeItem(ONBOARDING_COMPLETE_KEY);
+      safeLocal.removeItem(PUSH_PROMPT_SEEN_KEY);
+      safeSession.removeItem(PUSH_PROMPT_SESSION_KEY);
       setInstalled(true);
       setShowInstall(false);
       setInstallPrompt(null);
     }else hideForDay();
   }
 
-  function dismissPushPrompt(){localStorage.setItem(PUSH_PROMPT_SEEN_KEY,"1");void sendSiteAnalyticsEvent("PWA_PUSH_DECLINED");setShowPushPrompt(false);setPushPromptMessage("")}
+  function dismissPushPrompt(){safeLocal.setItem(PUSH_PROMPT_SEEN_KEY,"1");void sendSiteAnalyticsEvent("PWA_PUSH_DECLINED");setShowPushPrompt(false);setPushPromptMessage("")}
   async function activatePushFromPrompt(){
     setPushBusy(true);setPushPromptMessage("");
     try{
@@ -362,9 +369,9 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
         const result=await requestNativePush();
         if(!result.ok)throw new Error(result.permission==="denied"?"permission_denied":result.authenticated===false?"unauthorized":"push_failed");
       }else await enableDevicePush();
-      localStorage.setItem(PUSH_PROMPT_SEEN_KEY,"1");void sendSiteAnalyticsEvent("PWA_PUSH_ACCEPTED");setShowPushPrompt(false)
+      safeLocal.setItem(PUSH_PROMPT_SEEN_KEY,"1");void sendSiteAnalyticsEvent("PWA_PUSH_ACCEPTED");setShowPushPrompt(false)
     }
-    catch(error){const code=error instanceof Error?error.message:"push_failed";if(code==="permission_denied"||code==="permission_not_granted"){localStorage.setItem(PUSH_PROMPT_SEEN_KEY,"1");void sendSiteAnalyticsEvent("PWA_PUSH_DECLINED");setPushPromptMessage("Les notifications sont bloquées ou n’ont pas été autorisées. Vous pourrez les réactiver dans les réglages de votre appareil.");}else if(code==="unauthorized")setPushPromptMessage("Reconnectez-vous pour activer les notifications.");else setPushPromptMessage("Impossible d’activer les notifications pour le moment.");}
+    catch(error){const code=error instanceof Error?error.message:"push_failed";if(code==="permission_denied"||code==="permission_not_granted"){safeLocal.setItem(PUSH_PROMPT_SEEN_KEY,"1");void sendSiteAnalyticsEvent("PWA_PUSH_DECLINED");setPushPromptMessage("Les notifications sont bloquées ou n’ont pas été autorisées. Vous pourrez les réactiver dans les réglages de votre appareil.");}else if(code==="unauthorized")setPushPromptMessage("Reconnectez-vous pour activer les notifications.");else setPushPromptMessage("Impossible d’activer les notifications pour le moment.");}
     finally{setPushBusy(false)}
   }
 
