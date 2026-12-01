@@ -32,7 +32,7 @@ export type ReputationMetrics = {
 };
 
 const BADGES: Record<ReputationBadgeCode, ReputationBadge> = {
-  PROFILE_VERIFIE: { code:"PROFILE_VERIFIE", label:"Profil vérifié", shortLabel:"Vérifié", description:"Identité de contact ou activité professionnelle vérifiée par Petit Annonces.", icon:"shield", priority:90 },
+  PROFILE_VERIFIE: { code:"PROFILE_VERIFIE", label:"Profil vérifié", shortLabel:"Vérifié", description:"Coordonnées de contact ou activité professionnelle vérifiées. Ce badge ne constitue pas une garantie d’identité ou de transaction.", icon:"shield", priority:90 },
   REPOND_RAPIDEMENT: { code:"REPOND_RAPIDEMENT", label:"Répond rapidement", shortLabel:"Réponse rapide", description:"Répond rapidement et régulièrement aux premiers messages des acheteurs.", icon:"bolt", priority:70 },
   VENDEUR_FIABLE: { code:"VENDEUR_FIABLE", label:"Vendeur fiable", shortLabel:"Vendeur fiable", description:"Historique de transactions réussies, bonnes évaluations et faible taux d’incidents.", icon:"circle-check", priority:100 },
   EXPEDITION_RAPIDE: { code:"EXPEDITION_RAPIDE", label:"Expédition rapide", shortLabel:"Expédition rapide", description:"Expédie habituellement les commandes dans les 48 heures après confirmation du paiement.", icon:"truck", priority:60 },
@@ -69,7 +69,7 @@ export function buildReputation(metrics: ReputationMetrics) {
   return {
     badges: earned,
     cardBadges: earned.slice(0,2),
-    trust: { ...trust, reliableSeller },
+    trust: { ...trust, reliableSeller,level:reliableSeller?"TRUSTED" as const:trust.score>=50?"ESTABLISHED" as const:"NEW" as const },
     metrics: {
       emailVerified: metrics.emailVerified,
       phoneVerified: metrics.phoneVerified,
@@ -114,11 +114,11 @@ export async function getUserReputation(userId:string){
       WITH response_samples AS (
         SELECT EXTRACT(EPOCH FROM (s.first_seller-b.first_buyer))/60.0 AS minutes
         FROM "Conversation" c
-        JOIN LATERAL (SELECT MIN(m."createdAt") AS first_buyer FROM "Message" m WHERE m."conversationId"=c."id" AND m."senderId"=c."buyerId" AND m."createdAt">=CURRENT_TIMESTAMP-INTERVAL '90 days') b ON b.first_buyer IS NOT NULL
-        JOIN LATERAL (SELECT MIN(m."createdAt") AS first_seller FROM "Message" m WHERE m."conversationId"=c."id" AND m."senderId"=c."sellerId" AND m."createdAt">b.first_buyer) s ON s.first_seller IS NOT NULL
-        WHERE c."sellerId"=$1 AND s.first_seller>=b.first_buyer
+        JOIN LATERAL (SELECT MIN(m."createdAt") AS first_buyer FROM "Message" m WHERE m."conversationId"=c."id" AND m."senderId"=c."buyerId" AND m.kind IN ('TEXT','IMAGE','FILE') AND m."createdAt">=CURRENT_TIMESTAMP-INTERVAL '90 days') b ON b.first_buyer IS NOT NULL
+        LEFT JOIN LATERAL (SELECT MIN(m."createdAt") AS first_seller FROM "Message" m WHERE m."conversationId"=c."id" AND m."senderId"=c."sellerId" AND m.kind IN ('TEXT','IMAGE','FILE') AND m."createdAt">b.first_buyer) s ON TRUE
+        WHERE c."sellerId"=$1 AND (s.first_seller IS NOT NULL OR b.first_buyer<=CURRENT_TIMESTAMP-INTERVAL '2 hours')
       ) SELECT COUNT(*)::bigint AS samples,COUNT(*) FILTER(WHERE minutes<=120)::bigint AS within2h,AVG(minutes)::float AS "averageMinutes" FROM response_samples`,userId),
-    prisma.$queryRawUnsafe<Array<{samples:bigint;within48h:bigint}>>(`SELECT COUNT(*)::bigint AS samples,COUNT(*) FILTER(WHERE s."shippedAt"<=o."paidAt"+INTERVAL '48 hours')::bigint AS within48h FROM "MarketplaceShipment" s JOIN "MarketplaceOrder" o ON o."id"=s."orderId" WHERE o."sellerId"=$1 AND o."paidAt" IS NOT NULL AND s."shippedAt" IS NOT NULL`,userId),
+    prisma.$queryRawUnsafe<Array<{samples:bigint;within48h:bigint}>>(`SELECT COUNT(*)::bigint AS samples,COUNT(*) FILTER(WHERE s."shippedAt"<=o."paidAt"+INTERVAL '48 hours')::bigint AS within48h FROM "MarketplaceShipment" s JOIN "MarketplaceOrder" o ON o."id"=s."orderId" WHERE o."sellerId"=$1 AND o."paidAt" IS NOT NULL AND s."shippedAt" IS NOT NULL AND s."shippedAt">=o."paidAt"`,userId),
   ]);
   const identity=identityRows[0];
   if(!identity)return null;
@@ -284,11 +284,11 @@ export async function getUserReputationDashboard(userId:string){
   catalog.push({badge:BADGES.PROFILE_VERIFIE,earned:earnedCodes.has("PROFILE_VERIFIE"),progress:clampProgress(profileProgress),conditions:profileConditions,nextStep:identity.businessVerified||identity.emailVerified&&identity.phoneVerified?null:!identity.emailVerified?"Vérifiez votre adresse e-mail.":!identity.phoneVerified?"Vérifiez votre numéro de téléphone.":"Finalisez la vérification de votre profil."});
 
   const responseConditions=[
-    condition("samples","Au moins 3 premières réponses analysées",`${m.responseSamples}/3`,m.responseSamples>=3,(m.responseSamples/3)*100),
-    condition("under_2h","Au moins 80 % des premières réponses sous 2 h",m.responseSamples?`${Math.round(m.responseWithinTwoHoursRate*100)} % / 80 %`:"0 % / 80 %",m.responseSamples>=3&&m.responseWithinTwoHoursRate>=.8,(m.responseWithinTwoHoursRate/.8)*100),
-    condition("average","Temps de réponse moyen ≤ 2 h",m.averageResponseMinutes==null?"Pas assez de données":`${Math.round(m.averageResponseMinutes)} min / 120 min`,m.responseSamples>=3&&(m.averageResponseMinutes??Infinity)<=120,m.responseSamples<3?clampProgress((m.responseSamples/3)*100):(m.averageResponseMinutes??Infinity)<=120?100:clampProgress(120/(m.averageResponseMinutes??Infinity)*100)),
+    condition("samples","Au moins 3 conversations analysées",`${m.responseSamples}/3`,m.responseSamples>=3,(m.responseSamples/3)*100),
+    condition("under_2h","Au moins 80 % des conversations avec réponse sous 2 h",m.responseSamples?`${Math.round(m.responseWithinTwoHoursRate*100)} % / 80 %`:"0 % / 80 %",m.responseSamples>=3&&m.responseWithinTwoHoursRate>=.8,(m.responseWithinTwoHoursRate/.8)*100),
+    condition("average","Moyenne des réponses reçues ≤ 2 h",m.averageResponseMinutes==null?"Pas assez de données":`${Math.round(m.averageResponseMinutes)} min / 120 min`,m.responseSamples>=3&&(m.averageResponseMinutes??Infinity)<=120,m.responseSamples<3?clampProgress((m.responseSamples/3)*100):(m.averageResponseMinutes??Infinity)<=120?100:clampProgress(120/(m.averageResponseMinutes??Infinity)*100)),
   ];
-  catalog.push({badge:BADGES.REPOND_RAPIDEMENT,earned:earnedCodes.has("REPOND_RAPIDEMENT"),progress:minProgress(responseConditions),conditions:responseConditions,nextStep:m.responseSamples<3?`Encore ${Math.max(0,3-m.responseSamples)} conversation${3-m.responseSamples>1?"s":""} avec réponse à analyser.`:m.responseWithinTwoHoursRate<.8?"Répondez plus souvent en moins de 2 heures.":(m.averageResponseMinutes??Infinity)>120?"Réduisez votre temps de réponse moyen.":null});
+  catalog.push({badge:BADGES.REPOND_RAPIDEMENT,earned:earnedCodes.has("REPOND_RAPIDEMENT"),progress:minProgress(responseConditions),conditions:responseConditions,nextStep:m.responseSamples<3?`Encore ${Math.max(0,3-m.responseSamples)} conversation${3-m.responseSamples>1?"s":""} à analyser.`:m.responseWithinTwoHoursRate<.8?"Répondez plus souvent en moins de 2 heures.":(m.averageResponseMinutes??Infinity)>120?"Réduisez votre temps de réponse moyen.":null});
 
   const reliableConditions=[
     condition("trust","Indice de confiance ≥ 75/100",`${t.score}/100`,t.score>=75,(t.score/75)*100),
