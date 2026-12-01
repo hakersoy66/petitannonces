@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AccountSidebar } from "../../components/account-sidebar";
 import { AppIcon } from "../../components/app-icon";
 import { trackSiteConversion } from "../../components/site-telemetry";
+import {offerWindow} from "../../lib/order-guidance";
 import styles from "./page.module.css";
 import { formatListingPrice } from "../../lib/listing-price";
 import { fetchWithRetry } from "../../lib/fetch-resilient";
@@ -42,6 +43,7 @@ function MessagesPageInner() {
   const [offerComposerOpen,setOfferComposerOpen]=useState(false);
   const [actionMenuOpen,setActionMenuOpen]=useState(false);
   const [busy, setBusy] = useState(false);
+  const [offerNow,setOfferNow]=useState(()=>Date.now());useEffect(()=>{const timer=setInterval(()=>setOfferNow(Date.now()),15000);return()=>clearInterval(timer)},[]);
   const [offerBusy, setOfferBusy] = useState(false);const offerLock=useRef(false);
   const [error, setError] = useState("");
   const [noticeText,setNoticeText]=useState("");
@@ -242,11 +244,13 @@ function MessagesPageInner() {
                 const mine = message.senderId === me.id;
                 if (message.kind === "OFFER" && message.offer) {
                   const offer = message.offer;
-                  const canRespond = !active.blockedByMe&&!active.blockedMe&&offer.recipientId === me.id && offer.status === "PENDING";
-                  const canWithdraw = offer.makerId === me.id && offer.status === "PENDING";
-                  const canCheckout = active.buyerId === me.id && offer.status === "ACCEPTED";
+                  const windowState=offerWindow(offer.status,offer.expiresAt,offerNow);
+                  const canRespond = !windowState.expired&&!active.blockedByMe&&!active.blockedMe&&offer.recipientId === me.id && offer.status === "PENDING";
+                  const canWithdraw = !windowState.expired&&offer.makerId === me.id && offer.status === "PENDING";
+                  const canCheckout = !windowState.expired&&!active.blockedByMe&&!active.blockedMe&&active.buyerId === me.id && offer.status === "ACCEPTED" && !active.orderContext;
                   return <div id={`message-${message.id}`} key={message.id} className={`${styles.offerCard} ${mine ? styles.mineOffer : ""}`}>
-                    <div><span>Offre</span><strong>{money(offer.amountMinor, offer.currency)}</strong></div><p>{mine ? "Vous avez envoyé cette offre." : `${otherName} vous a envoyé une offre.`}</p><small>{dateLabel(message.createdAt)} · {offerStatusLabel[offer.status]??offer.status}</small>{offer.status==="ACCEPTED"&&offer.expiresAt&&<small>Paiement avant le {new Intl.DateTimeFormat("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(offer.expiresAt))}</small>}{canRespond && <div className={styles.offerActions}><button disabled={offerBusy} onClick={()=>respondOffer(offer.id,"ACCEPT")}>Accepter</button><button disabled={offerBusy} onClick={()=>respondOffer(offer.id,"DECLINE")}>Refuser</button><button disabled={offerBusy} onClick={()=>{setCounterOfferId(offer.id);setOfferAmount("");setOfferComposerOpen(true);}}>Contre-offre</button></div>}{canWithdraw&&<div className={styles.offerActions}><button disabled={offerBusy} onClick={()=>withdrawOffer(offer.id)}>Retirer mon offre</button></div>}{canCheckout&&<a className={styles.buyOffer} href={`/checkout?listingId=${encodeURIComponent(active.listing.id)}&offerId=${encodeURIComponent(offer.id)}`}>Acheter à ce prix</a>}{offer.status==="ACCEPTED"&&active.sellerId===me.id&&<div className={styles.offerAcceptedSeller}><AppIcon name="circle-check"/><span>Offre acceptée. Le paiement de l’acheteur est maintenant attendu.</span></div>}
+                    <div><span>Offre</span><strong>{money(offer.amountMinor, offer.currency)}</strong></div><p>{mine ? "Vous avez envoyé cette offre." : `${otherName} vous a envoyé une offre.`}</p><small>{dateLabel(message.createdAt)} · {windowState.expired?"Délai dépassé · actualisez":offerStatusLabel[offer.status]??offer.status}</small>
+                    {offer.status==="PENDING"&&offer.expiresAt&&!windowState.expired&&<small>Réponse avant le {dateLabel(offer.expiresAt)}</small>}{offer.status==="ACCEPTED"&&offer.expiresAt&&!windowState.expired&&<small>Paiement avant le {new Intl.DateTimeFormat("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(offer.expiresAt))}</small>}{canRespond && <div className={styles.offerActions}><button disabled={offerBusy} onClick={()=>respondOffer(offer.id,"ACCEPT")}>Accepter</button><button disabled={offerBusy} onClick={()=>respondOffer(offer.id,"DECLINE")}>Refuser</button><button disabled={offerBusy} onClick={()=>{setCounterOfferId(offer.id);setOfferAmount("");setOfferComposerOpen(true);}}>Contre-offre</button></div>}{canWithdraw&&<div className={styles.offerActions}><button disabled={offerBusy} onClick={()=>withdrawOffer(offer.id)}>Retirer mon offre</button></div>}{canCheckout&&<a className={styles.buyOffer} href={`/checkout?listingId=${encodeURIComponent(active.listing.id)}&offerId=${encodeURIComponent(offer.id)}`}>Acheter à ce prix</a>}{offer.status==="ACCEPTED"&&<div className={styles.offerAcceptedSeller}><AppIcon name="info"/><span>{windowState.expired?"Le délai affiché est dépassé. Vérifiez le statut actuel de la transaction.":"Une offre acceptée ne confirme pas le paiement."}{active.orderContext&&<a href={`/commandes/${encodeURIComponent(active.orderContext.id)}`}> Voir la commande liée à cette conversation.</a>}</span></div>}
                   </div>;
                 }
                 return <div id={`message-${message.id}`} key={message.id} className={`${styles.messageRow} ${mine ? styles.mine : ""}`}><div className={styles.bubble}>{message.attachmentUrl&&message.attachmentMime?.startsWith("image/")&&<a href={message.attachmentUrl} target="_blank" rel="noreferrer"><img className={styles.messageImage} src={message.attachmentUrl} alt={message.attachmentName??"Photo"}/></a>}{message.attachmentUrl&&!message.attachmentMime?.startsWith("image/")&&<a className={styles.fileCard} href={message.attachmentUrl} target="_blank" rel="noreferrer">📎 {message.attachmentName??"Pièce jointe"}</a>}{message.body&&<p>{message.body}</p>}<small>{dateLabel(message.createdAt)}</small></div></div>;
