@@ -12,6 +12,7 @@ import { scheduleTrustedListingAutoApproval } from "./auto-approval.js";
 import { categoryAttributeDefinitions, categoryBelongsToRootSlug } from "./category-attributes.js";
 import { rejectListingAttemptForPolicy, descriptionContactIssues } from "./listing-content-policy.js";
 import { applyWorkingCopyToOriginal, editSessionByWorkingId, finalizeEditSessionCleanup } from "./listing-edit-session.js";
+import {notifyFollowersForListing} from "./following.js";
 import { rewardReferralAfterFirstPublishedListing } from "./referrals.js";
 
 const idParams = z.object({ id: z.string().min(1) });
@@ -362,6 +363,7 @@ export async function registerPublicationRoutes(app: FastifyInstance) {
     }
     if (listing.status === "PUBLISHED") {
       await activateListingLifetime(listing.id, listing.publishedAt ?? new Date());
+      if(!editSession)await notifyFollowersForListing(listing.id).catch(error=>request.log.warn({error,listingId:listing.id},"follower notification failed"));
       if(!editSession)await rewardReferralAfterFirstPublishedListing(user.id).catch(error=>request.log.warn({error,userId:user.id},"referral reward failed after listing publication"));
     } else if (listing.status === "PENDING" && !autoApproval?.scheduled) {
       let moderators = await prisma.user.findMany({

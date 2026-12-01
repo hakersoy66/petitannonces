@@ -76,11 +76,13 @@ export async function registerFollowingRoutes(app:FastifyInstance){
     return reply.send({following:false,followerCount:await followerCount(body.data.targetType,body.data.targetId)});
   });
 
+  app.put("/account/follows/:id/alerts",async(request,reply)=>{const user=await requireListingUser(request,reply);if(!user)return;const p=z.object({id:z.string().min(1).max(120)}).safeParse(request.params),b=z.object({enabled:z.boolean()}).strict().safeParse(request.body);if(!p.success||!b.success)return reply.code(400).send({error:"invalid_request"});const n=await prisma.$executeRawUnsafe(`UPDATE "FollowSubscription" SET "alertEnabled"=$1 WHERE id=$2 AND "followerUserId"=$3`,b.data.enabled,p.data.id,user.id);if(!n)return reply.code(404).send({error:"follow_not_found"});return reply.send({enabled:b.data.enabled})});
+
   app.get("/account/follows",async(request,reply)=>{
     const user=await requireListingUser(request,reply);if(!user)return;
     await ensureFollowingSchema();
-    const rows=await prisma.$queryRawUnsafe<Array<{id:string;targetType:FollowTarget;targetId:string;createdAt:Date;name:string|null;slug:string|null;avatarUrl:string|null}>>(`
-      SELECT f."id",f."targetType",f."targetId",f."createdAt",
+    const rows=await prisma.$queryRawUnsafe<Array<{id:string;targetType:FollowTarget;targetId:string;createdAt:Date;name:string|null;slug:string|null;avatarUrl:string|null;alertEnabled:boolean}>>(`
+      SELECT f."id",f."targetType",f."targetId",f."createdAt",f."alertEnabled",
         CASE WHEN f."targetType"='STORE' THEN s."name" ELSE COALESCE(us."name",b."tradeName",p."displayName",p."firstName",'Membre Petit Annonces') END AS "name",
         CASE WHEN f."targetType"='STORE' THEN s."slug" ELSE NULL END AS "slug",
         CASE WHEN f."targetType"='STORE' THEN s."logoUrl" ELSE COALESCE(p."avatarUrl",us."logoUrl") END AS "avatarUrl"
@@ -92,7 +94,7 @@ export async function registerFollowingRoutes(app:FastifyInstance){
       LEFT JOIN LATERAL (SELECT "name","logoUrl" FROM "Store" WHERE "ownerId"=u."id" AND "status"='ACTIVE' ORDER BY "createdAt" ASC LIMIT 1) us ON TRUE
       WHERE f."followerUserId"=$1 AND ((f."targetType"='STORE' AND s."id" IS NOT NULL) OR (f."targetType"='USER' AND u."id" IS NOT NULL))
       ORDER BY f."createdAt" DESC LIMIT 200`,user.id);
-    return reply.send({follows:rows});
+    return reply.header("Cache-Control","private, no-store").send({follows:rows});
   });
 }
 
@@ -105,8 +107,8 @@ export async function notifyFollowersForListing(listingId:string){
     SELECT f."followerUserId" AS "userId",
       BOOL_OR(f."targetType"='STORE') AS "storeFollow",
       BOOL_OR(f."targetType"='USER') AS "userFollow"
-    FROM "FollowSubscription" f
-    WHERE f."followerUserId"<>$1
+    FROM "FollowSubscription" f JOIN "User" u ON u.id=f."followerUserId" AND u.status='ACTIVE'
+    WHERE f."followerUserId"<>$1 AND f."alertEnabled"=TRUE
       AND ((f."targetType"='USER' AND f."targetId"=$1) OR ($2::text IS NOT NULL AND f."targetType"='STORE' AND f."targetId"=$2))
       AND f."createdAt"<=COALESCE($3,CURRENT_TIMESTAMP)
     GROUP BY f."followerUserId"`,listing.sellerId,listing.storeId,listing.publishedAt);
@@ -122,6 +124,7 @@ export async function notifyFollowersForListing(listingId:string){
         title:`Nouvelle annonce de ${sourceName}`,
         body:`${sourceName} vient de publier « ${listing.title??"une nouvelle annonce"} ». Découvrez-la dès maintenant sur Petit Annonces.`,
         actionUrl:listing.slug?`/annonce/${encodeURIComponent(listing.slug)}`:"/recherche",
+        suppressEmail:true,
         dedupeKey:`followed-listing:${listing.id}:${follower.userId}`,
         metadata:{purpose:"FOLLOWED_SELLER_NEW_LISTING",listingId:listing.id,sellerId:listing.sellerId,storeId:listing.storeId,sellerName:sourceName,followSource:follower.storeFollow?"STORE":"USER"},
       });
