@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Read-only allowlisted timer observation; publish bounded, non-secret health metadata."""
-import json, os, subprocess, tempfile
+import json, os, subprocess, tempfile, time
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from grp import getgrnam
 OUT=Path('/var/www/petitannonces/recovery-health/operations-summary.json')
@@ -19,6 +19,17 @@ def timestamp(v):
         # timer properties keep human-readable local time on this systemd version.
         return datetime.strptime(' '.join(v.split()[1:3]),'%Y-%m-%d %H:%M:%S').replace(tzinfo=ZoneInfo('Europe/Paris')).astimezone(timezone.utc)
     except (ValueError,TypeError,AttributeError,OverflowError):return None
+def monotonic_next(unit):
+    # systemd exposes the monotonic deadline as integer microseconds over D-Bus.
+    path='/org/freedesktop/systemd1/unit/'+''.join(c if c.isascii() and c.isalnum() else '_%02x'%ord(c) for c in unit)
+    try:
+        p=subprocess.run(['busctl','get-property','org.freedesktop.systemd1',path,'org.freedesktop.systemd1.Timer','NextElapseUSecMonotonic'],capture_output=True,text=True,timeout=4)
+        kind,value=p.stdout.strip().split()
+        micros=int(value)
+        if p.returncode!=0 or kind!='t' or micros<=0 or micros>=2**63:return None
+        delta=micros/1000000-time.clock_gettime(time.CLOCK_MONOTONIC)
+        return datetime.now(timezone.utc)+timedelta(seconds=delta)
+    except (OSError,ValueError,OverflowError,subprocess.TimeoutExpired):return None
 def iso(v):return v.isoformat() if v else None
 def read_json(path):
     try:return json.loads(path.read_text())
@@ -30,6 +41,7 @@ def collect(now):
         t=props(prefix+'.timer',['LoadState','ActiveState','UnitFileState','LastTriggerUSec','NextElapseUSecRealtime'])
         s=props(prefix+'.service',['LoadState','ActiveState','Result','ExecMainExitTimestamp','ExecMainStartTimestamp','ExecMainStatus'])
         last=timestamp(t.get('LastTriggerUSec',''));nxt=timestamp(t.get('NextElapseUSecRealtime',''));finished=timestamp(s.get('ExecMainExitTimestamp',''))
+        if not nxt and t.get('ActiveState')=='active':nxt=monotonic_next(prefix+'.timer')
         expected=name in EXPECTED
         state='UNKNOWN'
         if t.get('LoadState')=='loaded' and s.get('LoadState')=='loaded':
@@ -55,12 +67,12 @@ def main():
     remote_fresh=bool(offsite.get('ok') is True and offdate and -60<=(now-offdate).total_seconds()<=108000)
     issues=sum(x['expected'] and x['state'] not in ('OK','RUNNING') for x in rows)
     day=now.astimezone(ZoneInfo('Europe/Paris')).date().isoformat()
-    old=read_json(OUT);history=old.get('daily',[])
+    old=read_json(OUT);history=old.get('daily',[]) if old.get('collectorVersion')==2 else []
     if not isinstance(history,list):history=[]
     previous=next((x for x in history if isinstance(x,dict) and x.get('day')==day),{})
     sample=dict(day=day,observedAt=now.isoformat(),samples=int(previous.get('samples',0))+1,issues=issues,maxIssues=max(issues,int(previous.get('maxIssues',0))),diskAvailableBytes=available,memoryAvailableBytes=mem.get('MemAvailable'),remoteFresh=remote_fresh)
     history=[x for x in history if isinstance(x,dict) and isinstance(x.get('day'),str) and x['day']<day]+[sample]
-    payload=dict(generatedAt=now.isoformat(),timers=rows,host=dict(memoryTotalBytes=mem.get('MemTotal'),memoryAvailableBytes=mem.get('MemAvailable'),diskTotalBytes=total,diskAvailableBytes=available,load1=os.getloadavg()[0]),daily=sorted(history,key=lambda x:x['day'])[-30:])
+    payload=dict(collectorVersion=2,generatedAt=now.isoformat(),timers=rows,host=dict(memoryTotalBytes=mem.get('MemTotal'),memoryAvailableBytes=mem.get('MemAvailable'),diskTotalBytes=total,diskAvailableBytes=available,load1=os.getloadavg()[0]),daily=sorted(history,key=lambda x:x['day'])[-30:])
     fd,tmp=tempfile.mkstemp(prefix='.operations-',dir=OUT.parent)
     try:
         with os.fdopen(fd,'w') as f:json.dump(payload,f,allow_nan=False)
