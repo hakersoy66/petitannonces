@@ -87,7 +87,7 @@ export default async function AdminHome(){
    <DashboardShortcuts items={visibleQuick}/>
   </div>
   {viewer?.user?.roles?.some(role=>["SUPER_ADMIN","ADMIN"].includes(role))&&<DashboardDailyReport/>}
-  <div className="admin-workspace-columns">
+  <div className="admin-workspace-columns admin-workspace-activity">
    <section className="admin-card admin-workspace-panel">
     <div className="admin-workspace-heading"><div><h2>Activité récente</h2><span>Comparaison des périodes</span></div></div>
     <div className="admin-workspace-period"><div className="admin-workspace-period-head"><span>Indicateur</span><span>7 jours</span><span>30 jours</span></div>

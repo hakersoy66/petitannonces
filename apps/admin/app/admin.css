@@ -967,3 +967,5 @@ html,body{font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text
 
 /* Dashboard: overview and live indicators immediately below the hero. */
 .admin-workspace-now .admin-workspace-mini{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-workspace-now .admin-workspace-mini>div{min-width:0;overflow-wrap:anywhere}@media(max-width:760px){.admin-workspace-now .admin-workspace-mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.admin-workspace-columns.admin-workspace-activity{grid-template-columns:minmax(0,1fr)}
