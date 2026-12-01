@@ -1,3 +1,4 @@
+import {safeReturnPath} from "../../lib/safe-return-path";
 import type { Metadata } from "next";
 import { LoginForm } from "../../components/login-form";
 import { AppIcon, type AppIconName } from "../../components/app-icon";
@@ -16,7 +17,7 @@ const benefits:[[AppIconName,string,string],[AppIconName,string,string],[AppIcon
  ["credit-card","Suivez vos achats et ventes","Gardez un œil sur vos commandes, paiements, livraisons et litiges."],
  ["shield","Profitez d’un espace plus sûr","Historique, profil et outils de confiance vous accompagnent à chaque transaction."],
 ];
-function safeNext(value?:string){return value&&value.startsWith("/")&&!value.startsWith("//")?value:"/mon-compte"}
+function safeNext(value?:string){return safeReturnPath(value)??"/mon-compte"}
 async function pageData(){
  const base=(process.env.API_INTERNAL_URL??"http://127.0.0.1:4000").replace(/\/$/,"");
  const [brandResult,categoryResult,oauthResult]=await Promise.allSettled([

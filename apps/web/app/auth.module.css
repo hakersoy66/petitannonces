@@ -208,3 +208,5 @@
  .modern .wizardProgress span{font-size:9px!important}
 }
 @media(max-width:360px){.modern .main,.modern .wizardMain{padding-inline:8px!important}.modern .formCard,.modern .wizardShell{padding-inline:12px!important}.modern .wizardProgress span{font-size:8.5px!important}}
+
+.verificationResend{display:grid;gap:8px;width:100%;text-align:left;margin:12px 0;padding:12px;border:1px solid var(--auth-line,#dce5f2);border-radius:12px;min-width:0}.verificationResend p{font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin:0}.verificationResend button{min-height:44px;width:100%;white-space:normal}.verificationResend input{min-width:0;width:100%}.verificationResend button:disabled{opacity:.55;cursor:not-allowed}

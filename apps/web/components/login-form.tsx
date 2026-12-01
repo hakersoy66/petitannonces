@@ -1,4 +1,5 @@
 "use client";
+import {safeReturnPath} from "../lib/safe-return-path";
 
 import { FormEvent, useState } from "react";
 import { AppIcon } from "./app-icon";
@@ -6,7 +7,7 @@ import styles from "../app/auth.module.css";
 
 function apiBase(){return (process.env.NEXT_PUBLIC_API_URL??"/api").replace(/\/$/,"")}
 const CANONICAL_ORIGIN="https://petitannonces.fr";
-function safeDestination(path:string){return new URL(path.startsWith("/")?path:"/mon-compte",CANONICAL_ORIGIN).href}
+function safeDestination(path:string){return new URL(safeReturnPath(path)??"/mon-compte",CANONICAL_ORIGIN).href}
 function nextPaint(){return new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))}
 async function fetchWithTimeout(input:RequestInfo|URL,init:RequestInit={},timeoutMs=12000){
   const controller=new AbortController();
@@ -75,7 +76,7 @@ export function LoginForm({oauthProviders,nextPath,initialOauth2fa=false,initial
 
   async function resendVerification(){
     setResendMessage("");
-    const r=await fetchWithTimeout(`${apiBase()}/auth/resend-verification`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email})},10000).catch(()=>null);
+    const r=await fetchWithTimeout(`${apiBase()}/auth/resend-verification`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,returnPath:safeReturnPath(nextPath)??"/mon-compte"})},10000).catch(()=>null);
     setResendMessage(r?.ok?"Si ce compte attend une vérification, un nouveau lien vient d’être envoyé.":"Impossible d’envoyer un nouveau lien pour le moment.");
   }
 

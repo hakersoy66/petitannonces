@@ -17,15 +17,15 @@ export default function WelcomePage(){
       <section className={styles.hero}>
         <div>
           <span className={styles.eyebrow}>Bienvenue chez Petit Annonces</span>
-          <h1 className={styles.title}>Vous avez fait un bon choix.</h1>
-          <p className={styles.lead}>Votre inscription vous ouvre un espace plus simple pour publier, acheter, vendre, négocier et suivre toute votre activité. Plus votre profil est complet, plus vous gagnez en confiance et en efficacité sur la plateforme.</p>
+          <h1 className={styles.title}>Que souhaitez-vous faire maintenant ?</h1>
+          <p className={styles.lead}>Créez votre première annonce ou découvrez les offres près de chez vous. Vous pouvez aussi retrouver votre espace personnel à tout moment.</p>
           <div className={styles.actions}>
-            <a className={styles.primary} href="/connexion">Se connecter à mon compte</a>
-            <a className={styles.secondary} href="/mon-compte/portefeuille">Voir mon crédit de 5 €</a>
+            <a className={styles.primary} href="/deposer-une-annonce?mode=manual">Publier ma première annonce</a><a className={styles.secondary} href="/recherche">Explorer les annonces</a>
+            <a className={styles.secondary} href="/mon-compte">Accéder à mon compte</a>
           </div>
         </div>
         <aside className={styles.gift}>
-          <small>Crédit de bienvenue</small>
+          <small>Crédit de bienvenue · selon éligibilité</small>
           <strong>5,00 €</strong>
           <p>Ce crédit Petit Annonces est utilisable pour les mises en avant et les prolongations d’annonces éligibles.</p>
           <div className={styles.giftNote}>Non retirable, non transférable et inutilisable pour acheter les biens d’un autre membre.</div>

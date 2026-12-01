@@ -1,3 +1,4 @@
+import {safeReturnPath} from "./safe-return-path.js";
 import {getSiteSettings} from "./admin-control.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
@@ -17,7 +18,7 @@ const EMAIL_VERIFICATION_REQUIRED=process.env.AUTH_EMAIL_VERIFICATION_REQUIRED!=
 const PRO_GROWTH_TRIAL_ENABLED=process.env.PRO_GROWTH_TRIAL_ENABLED!=="false";
 const PRO_GROWTH_TRIAL_DAYS=Math.max(1,Math.min(365,Number(process.env.PRO_GROWTH_TRIAL_DAYS??90)||90));
 function isoDate(value:Date|null){return value?value.toISOString():null}
-function safeReturnPath(value:unknown){const v=typeof value==="string"?value.trim():"";return v.startsWith("/")&&!v.startsWith("//")?v:null}
+
 function sha256(v:string){return createHash("sha256").update(v).digest("hex")}function newOpaqueToken(bytes=32){return randomBytes(bytes).toString("base64url")}function onlyDigits(v:string){return v.replace(/\D/g,"")}
 function luhnValid(value:string){const digits=onlyDigits(value);let sum=0,double=false;for(let i=digits.length-1;i>=0;i--){let n=Number(digits[i]);if(double){n*=2;if(n>9)n-=9}sum+=n;double=!double}return sum%10===0}
 
