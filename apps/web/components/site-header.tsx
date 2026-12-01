@@ -10,6 +10,7 @@ import { navigateApp } from "../lib/app-navigation";
 import noticeStyles from "./recel-notice.module.css";
 
 type Category={id:string;name:string;slug:string;domain:string;children?:Category[]};
+type HomeNotice={enabled:boolean;revision:string;content:{title:string;message:string;links:{label:string;href:string}[]}};
 type HeaderSummary={unreadConversations:number;pendingOffers:number;unreadNotifications:number};
 type SearchSuggestion={type:"listing";label:string;value:string;id?:string;imageUrl?:string|null;priceMinor?:number|null;currency?:string|null;city?:string|null};
 type PublicSiteConfig={siteName:string;tagline:string;logoUrl:string|null;mobileLogoUrl:string|null;accentColor:string;navigationCategorySlugs?:string[]};
@@ -132,18 +133,16 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  const [searchSuggestionsLoading,setSearchSuggestionsLoading]=useState(false);
  const [mobileAccountOpen,setMobileAccountOpen]=useState(false);
  const [recelNoticeVisible,setRecelNoticeVisible]=useState(true);
- const [recelNoticeEnabled,setRecelNoticeEnabled]=useState<boolean|null>(null);
+ const [homeNotice,setHomeNotice]=useState<HomeNotice|null>(null);
+ const hiddenRevision=useRef<string|null>(null);
  const [headerPinned,setHeaderPinned]=useState(false);
  const [headerPinnedHeight,setHeaderPinnedHeight]=useState(0);
  const stickyAnchorRef=useRef<HTMLSpanElement|null>(null);
  const stickyHeaderRef=useRef<HTMLElement|null>(null);
  useEffect(()=>{
-  try{if(Number(window.localStorage.getItem("pa_recel_notice_hidden_until_v1")??0)>Date.now())setRecelNoticeVisible(false)}catch{}
- },[]);
- useEffect(()=>{
-  if(pathname!=="/"){setRecelNoticeEnabled(null);return}
+  if(pathname!=="/"){setHomeNotice(null);return}
   let alive=true;let controller:AbortController|undefined;
-  async function refresh(){controller?.abort();const next=new AbortController();controller=next;try{const r=await fetch(`${apiBase()}/public/recel-notice`,{cache:"no-store",signal:next.signal});if(!r.ok)throw Error();const d=await r.json();if(alive&&!next.signal.aborted)setRecelNoticeEnabled(d.enabled===true)}catch{if(alive&&!next.signal.aborted)setRecelNoticeEnabled(null)}}
+  async function refresh(){controller?.abort();const next=new AbortController();controller=next;try{const r=await fetch(`${apiBase()}/public/recel-notice`,{cache:"no-store",signal:next.signal});if(!r.ok)throw Error();const d=await r.json() as HomeNotice;if(!d.content||typeof d.revision!=="string")throw Error();if(alive&&!next.signal.aborted){let hidden=hiddenRevision.current===d.revision;try{hidden=hidden||Number(window.localStorage.getItem("pa_recel_notice_hidden_until_"+d.revision)??0)>Date.now()}catch{}setRecelNoticeVisible(!hidden);setHomeNotice(d)}}catch{if(alive&&!next.signal.aborted)setHomeNotice(null)}}
   void refresh();window.addEventListener("focus",refresh);const interval=window.setInterval(refresh,60000);
   return()=>{alive=false;controller?.abort();window.removeEventListener("focus",refresh);window.clearInterval(interval)};
  },[pathname]);
@@ -184,7 +183,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
    window.removeEventListener("resize",schedule);
    if(frame)window.cancelAnimationFrame(frame);
   };
- },[pathname,recelNoticeVisible,recelNoticeEnabled]);
+ },[pathname,recelNoticeVisible,homeNotice?.enabled,homeNotice?.revision]);
  useEffect(()=>{
   if(initialBrand){headerBrandCache=initialBrand;setBrandResolved(true);if(initialBrand.accentColor)document.documentElement.style.setProperty("--primary",initialBrand.accentColor.toLowerCase()==="#5b4cf0"?"#2563eb":initialBrand.accentColor);return;}
   let mounted=true;
@@ -265,10 +264,10 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  const activeCategory=moreOpen?null:(categories.find(category=>category.id===activeCategoryId)??null);
  const advice=activeCategory?categoryAdvice(activeCategory):null;
  const headerCategory=categoryHeaderLabel(pathname,categories);
- return <>{pathname==="/"&&recelNoticeEnabled===true&&recelNoticeVisible&&<aside className={noticeStyles.notice} aria-label="Prévention du recel et signalement">
+ return <>{pathname==="/"&&homeNotice?.enabled&&recelNoticeVisible&&<aside className={noticeStyles.notice} aria-label="Annonce Petit Annonces">
   <div className={noticeStyles.inner}>
-   <p><strong>Le recel est un délit.</strong> <a href="/lutte-contre-le-recel">Découvrez nos actions</a> et <a href="/signaler-contenu-illicite">comment signaler une annonce.</a></p>
-   <button type="button" onClick={()=>{setRecelNoticeVisible(false);try{window.localStorage.setItem("pa_recel_notice_hidden_until_v1",String(Date.now()+7*24*60*60*1000))}catch{}}} aria-label="Fermer cet avertissement"><AppIcon name="xmark"/></button>
+   <p>{homeNotice.content.title&&<strong>{homeNotice.content.title}</strong>}{homeNotice.content.message&&<> {homeNotice.content.message}</>}{homeNotice.content.links.map((link,index)=><span key={index}>{index===0?" ":" et "}<a href={link.href}>{link.label}</a></span>)}</p>
+   <button type="button" onClick={()=>{setRecelNoticeVisible(false);hiddenRevision.current=homeNotice.revision;try{window.localStorage.setItem("pa_recel_notice_hidden_until_"+homeNotice.revision,String(Date.now()+7*24*60*60*1000))}catch{}}} aria-label="Fermer cet avertissement"><AppIcon name="xmark"/></button>
   </div>
  </aside>}<span ref={stickyAnchorRef} className={noticeStyles.anchor} aria-hidden="true"/><header ref={stickyHeaderRef} className="site-header pa-common-header" data-home={pathname==="/"?"true":"false"} data-pinned={headerPinned?"true":"false"}>
 <div className="fullheader"><div className="header-strip"><span>La marketplace près de chez vous</span><div><a href="https://petitannonces.be/">Belgique ↗</a><a href="/assistance">Centre d’aide</a></div></div><div className="top"><a className="brand" href="/" aria-label={brand.siteName+", accueil"}>{brand.logoUrl?<picture><source media="(max-width: 720px)" srcSet={paletteLogo(brand.mobileLogoUrl??brand.logoUrl)}/><img className="original-header-logo" src={paletteLogo(brand.logoUrl)} alt={brand.siteName}/></picture>:<strong>{brand.siteName}</strong>}</a><HomeV2Search/><nav className="nav" aria-label="Navigation principale"><HomeThemeButton/><a className="nav-icon" title="Favoris" aria-label="Favoris" href={authenticated?"/mon-compte/favoris":"/connexion?next=%2Fmon-compte%2Ffavoris"}><AppIcon name="heart"/></a><a className="nav-icon chrome-desktop-only" title="Messages" aria-label="Messages" href={authenticated?"/messages":"/connexion?next=%2Fmessages"}><AppIcon name="comments"/> {authenticated&&summary.unreadConversations>0&&<b>{summary.unreadConversations}</b>}</a><a className="nav-icon nav-notification" title="Notifications" href={authenticated?"/mon-compte/notifications":"/connexion?next=%2Fmon-compte%2Fnotifications"} aria-label="Notifications"><AppIcon name="bell"/>{authenticated&&summary.unreadNotifications>0&&<b>{summary.unreadNotifications}</b>}</a><a className="nav-icon chrome-desktop-only" title="Mon compte" aria-label="Mon compte" href={authenticated?(accountKind==="PROFESSIONNEL"?"/espace-pro":"/mon-compte"):"/connexion"}><AppIcon name="user"/></a><a className="chrome-post chrome-desktop-only" href="/deposer-une-annonce" aria-label="Déposer une annonce"><AppIcon name="plus"/> <span className="nav-post-label">Déposer une annonce</span></a></nav></div></div>

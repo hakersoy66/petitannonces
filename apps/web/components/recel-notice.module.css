@@ -66,3 +66,5 @@
   z-index:100!important;
   background:#fff;
 }
+
+.inner p{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}

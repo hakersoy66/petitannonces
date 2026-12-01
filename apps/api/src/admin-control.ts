@@ -352,23 +352,31 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     if (!app.hasContentTypeParser(mime)) app.addContentTypeParser(mime, { parseAs: "buffer", bodyLimit: 15 * 1024 * 1024 }, (_request, body, done) => done(null, body));
   }
 
-  // Independent setting: no overwrite of other site configuration.
-  async function recelNoticeEnabled(){
-    const rows=await prisma.$queryRawUnsafe<Array<{value:unknown}>>(`SELECT "value" FROM "AdminSetting" WHERE "key"='site.recel-notice' LIMIT 1`);
-    const value=rows[0]?.value;return typeof value==="boolean"?value:true;
+  // Keep visibility and content independent to avoid stale edits overwriting either.
+  const noticeHref=z.string().trim().max(500).refine(v=>/^\/(?![\/\\])[^\\\s]*$/.test(v)||/^https:\/\/[^\s\\]+$/i.test(v)&&URL.canParse(v),{message:"invalid_notice_link"});
+  const noticeContentSchema=z.object({title:z.string().trim().max(160),message:z.string().trim().max(600),links:z.array(z.object({label:z.string().trim().min(1).max(100),href:noticeHref}).strict()).max(2)}).strict().refine(v=>Boolean(v.title||v.message),{message:"notice_text_required"});
+  const defaultNotice={title:"Le recel est un délit.",message:"",links:[{label:"Découvrez nos actions",href:"/lutte-contre-le-recel"},{label:"comment signaler une annonce.",href:"/signaler-contenu-illicite"}]};
+  async function loadNotice(){
+    const rows=await prisma.$queryRawUnsafe<Array<{key:string;value:unknown}>>(`SELECT "key","value" FROM "AdminSetting" WHERE "key" IN ('site.recel-notice','site.recel-notice-content')`);
+    const enabled=rows.find(r=>r.key==="site.recel-notice")?.value;
+    const parsed=noticeContentSchema.safeParse(rows.find(r=>r.key==="site.recel-notice-content")?.value);
+    const content=parsed.success?parsed.data:defaultNotice;
+    const revision=JSON.stringify(content)===JSON.stringify(defaultNotice)?"v1":createHash("sha256").update(JSON.stringify(content)).digest("hex").slice(0,20);
+    return {enabled:typeof enabled==="boolean"?enabled:true,content,revision};
   }
   app.get("/public/recel-notice",async(_request,reply)=>{
-    reply.header("Cache-Control","no-store, max-age=0");return reply.send({enabled:await recelNoticeEnabled()});
+    reply.header("Cache-Control","no-store, max-age=0");return reply.send(await loadNotice());
   });
   app.get("/admin/settings/recel-notice",{preHandler:requireAdminRoles([...SITE_ADMIN])},async(_request,reply)=>{
-    reply.header("Cache-Control","no-store, max-age=0");return reply.send({enabled:await recelNoticeEnabled()});
+    reply.header("Cache-Control","no-store, max-age=0");return reply.send(await loadNotice());
   });
   app.put("/admin/settings/recel-notice",{preHandler:requireAdminRoles([...SITE_ADMIN])},async(request,reply)=>{
-    const parsed=z.object({enabled:z.boolean()}).strict().safeParse(request.body);if(!parsed.success)return reply.code(400).send({error:"invalid_recel_notice_setting"});
+    const parsed=z.union([z.object({enabled:z.boolean()}).strict(),z.object({content:noticeContentSchema}).strict()]).safeParse(request.body);if(!parsed.success)return reply.code(400).send({error:"invalid_recel_notice_setting"});
     const actor=await currentAdminId(request);if(!actor)return reply.code(401).send({error:"unauthorized"});
-    await prisma.$executeRawUnsafe(`INSERT INTO "AdminSetting" ("key","value","updatedByUserId","updatedAt") VALUES ('site.recel-notice',$1::jsonb,$2,CURRENT_TIMESTAMP) ON CONFLICT ("key") DO UPDATE SET "value"=EXCLUDED."value","updatedByUserId"=EXCLUDED."updatedByUserId","updatedAt"=CURRENT_TIMESTAMP`,JSON.stringify(parsed.data.enabled),actor);
-    await audit(actor,"RECEL_NOTICE_UPDATED","SITE_SETTINGS","site.recel-notice",{enabled:parsed.data.enabled});
-    return reply.send({saved:true,enabled:parsed.data.enabled});
+    const visibility="enabled" in parsed.data;const key=visibility?"site.recel-notice":"site.recel-notice-content";const value="enabled" in parsed.data?parsed.data.enabled:parsed.data.content;
+    await prisma.$executeRawUnsafe(`INSERT INTO "AdminSetting" ("key","value","updatedByUserId","updatedAt") VALUES ($1,$2::jsonb,$3,CURRENT_TIMESTAMP) ON CONFLICT ("key") DO UPDATE SET "value"=EXCLUDED."value","updatedByUserId"=EXCLUDED."updatedByUserId","updatedAt"=CURRENT_TIMESTAMP`,key,JSON.stringify(value),actor);
+    await audit(actor,visibility?"RECEL_NOTICE_UPDATED":"HOME_NOTICE_CONTENT_UPDATED","SITE_SETTINGS",key,{value});
+    return reply.send({saved:true,...await loadNotice()});
   });
 
   app.get("/public/site-config", async (_request, reply) => {
