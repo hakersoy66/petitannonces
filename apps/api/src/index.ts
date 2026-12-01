@@ -14,6 +14,7 @@ import { ensureAutoApprovalSchema, registerAutoApprovalAdminRoutes, startAutoApp
 import { registerAdminControlRoutes } from "./admin-control.js";
 import { registerAdminSystemRoutes } from "./admin-system.js";
 import { registerAdminSeoRoutes } from "./admin-seo.js";
+import {registerLifecycleMarketing} from "./lifecycle-marketing.js";
 import { registerAdminNotificationRoutes } from "./admin-notifications.js";
 import { registerAdminCommercialRoutes } from "./admin-commercial.js";
 import {registerAiUsage,registerAdminPerformance} from "./admin-performance.js";
@@ -171,6 +172,7 @@ await registerAutoApprovalAdminRoutes(app);
 await registerAdminSystemRoutes(app);
 await registerAdminSeoRoutes(app);
 await registerAdminNotificationRoutes(app);
+await registerLifecycleMarketing(app);
 await registerAdminCommercialRoutes(app);
 await registerAdminAnalyticsRoutes(app);
 await registerMarketplaceHealthRoutes(app);

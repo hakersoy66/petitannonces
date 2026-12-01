@@ -1,3 +1,4 @@
+import {renderBrandEmail} from "./email-design.js";
 import { randomUUID } from "node:crypto";
 import { connect as tlsConnect, type TLSSocket } from "node:tls";
 import { getRuntimeIntegration } from "./admin-control.js";
@@ -119,17 +120,18 @@ async function smtpSendSecure(config:SmtpConfig,message:ApplicationEmail):Promis
   }finally{socket.end()}
 }
 
+function brandMessage(m:ApplicationEmail):ApplicationEmail{if(m.html.includes('class="pa-email-title"')&&m.html.includes('/email-logo-blue.png'))return m;const security=/code de connexion|code unique|code de vérification|mot de passe/i.test(m.subject+" "+m.text);const matches=m.text.match(/https:\/\/(?:[a-z0-9-]+\.)?petitannonces\.fr(?:\/[^\s<>]*)?/gi)??[];const action=matches[0]?.replace(/[.,;)]$/,'');return {...m,...renderBrandEmail({title:m.subject,body:m.text,label:security?"Sécurité & accès":"Petit Annonces · Information",actionUrl:action,actionLabel:/invitation/i.test(m.subject)?"Accepter l’invitation":/signalement/i.test(m.subject)?"Consulter le signalement":"Ouvrir Petit Annonces",security,footer:"Message automatique relatif à votre demande ou à votre compte."})};}
 export async function sendApplicationEmail(message:ApplicationEmail):Promise<EmailSendResult>{
   const smtp=await smtpRuntime();
   if(!smtp)throw new Error("hostinger_smtp_not_configured");
-  return smtpSendSecure(smtp,message);
+  return smtpSendSecure(smtp,brandMessage(message));
 }
 
 
 export async function sendHostingerSmtpOnly(message:ApplicationEmail):Promise<EmailSendResult>{
   const smtp=await smtpRuntime();
   if(!smtp)throw new Error("hostinger_smtp_not_configured");
-  return smtpSendSecure(smtp,message);
+  return smtpSendSecure(smtp,brandMessage(message));
 }
 
 export async function getEmailProviderStatus(){

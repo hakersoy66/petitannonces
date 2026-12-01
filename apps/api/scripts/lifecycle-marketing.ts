@@ -1,0 +1,1 @@
+import {prisma} from "@pa/database";import {runLifecycleMarketing} from "../src/lifecycle-marketing.js";try{console.log(JSON.stringify(await runLifecycleMarketing()))}finally{await prisma.$disconnect()}
