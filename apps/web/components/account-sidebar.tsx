@@ -24,6 +24,7 @@ const links:Array<{href:string;label:string;icon:AppIconName;count?:keyof NonNul
  {href:"/mon-compte/activite",label:"Mon activité",icon:"gauge"},
  {href:"/mon-compte/reputation",label:"Réputation & badges",icon:"star"},
  {href:"/mon-compte/portefeuille",label:"Crédit Petit Annonces",icon:"wallet"},
+ {href:"/mon-compte/fidelite",label:"Fidélité & avantages",icon:"star"},
  {href:"/parrainage",label:"Parrainage · gagnez 5 €",icon:"handshake"},
  {href:"/mon-compte/paiements",label:"IBAN & versements",icon:"credit-card"},
  {href:"/assistance",label:"Support & assistance",icon:"comments"},

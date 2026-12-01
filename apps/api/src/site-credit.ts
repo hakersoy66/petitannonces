@@ -81,9 +81,7 @@ export async function consumeSiteCredit(userId:string,amountMinor:number,referen
 
 export const REFERRAL_SITE_CREDIT_MINOR = 500;
 
-export async function grantReferralSiteCredit(userId:string,referralId:string,role:"REFERRER"|"REFERRED"){
-  await ensureSiteCreditSchema();
-  return prisma.$transaction(async(tx:any)=>{
+export async function grantReferralSiteCreditInTransaction(tx:any,userId:string,referralId:string,role:"REFERRER"|"REFERRED"){
     const wallet=await walletForUser(tx,userId,true);
     const referenceId=`referral:${referralId}:${role.toLowerCase()}`;
     const existing=await tx.$queryRawUnsafe(`SELECT "id" FROM "SiteCreditTransaction" WHERE "walletId"=$1 AND "referenceType"='REFERRAL' AND "referenceId"=$2 LIMIT 1`,wallet.id,referenceId) as Array<{id:string}>;
@@ -92,5 +90,8 @@ export async function grantReferralSiteCredit(userId:string,referralId:string,ro
     await tx.$executeRawUnsafe(`UPDATE "SiteCreditWallet" SET "balanceMinor"=$2,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=$1`,wallet.id,next);
     await tx.$executeRawUnsafe(`INSERT INTO "SiteCreditTransaction" ("id","walletId","type","amountMinor","referenceType","referenceId","metadata") VALUES ($1,$2,'GRANT',$3,'REFERRAL',$4,$5::jsonb)`,randomUUID(),wallet.id,REFERRAL_SITE_CREDIT_MINOR,referenceId,JSON.stringify({referralId,role,nonWithdrawable:true,platformServicesOnly:true}));
     return {balanceMinor:next,grantedMinor:REFERRAL_SITE_CREDIT_MINOR,currency:wallet.currency,duplicate:false};
-  });
+}
+
+export async function grantReferralSiteCredit(userId:string,referralId:string,role:"REFERRER"|"REFERRED"){
+ await ensureSiteCreditSchema();return prisma.$transaction(tx=>grantReferralSiteCreditInTransaction(tx,userId,referralId,role));
 }

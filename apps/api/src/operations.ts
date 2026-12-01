@@ -306,7 +306,9 @@ export async function registerOperationsRoutes(app: FastifyInstance) {
     const rows=await prisma.$queryRaw<Array<{points:number}>>`SELECT points FROM "AdminLoyaltyAccount" WHERE "userId"=${user.id}`;
     const points=rows[0]?.points??0;
     const history=await prisma.$queryRaw<Array<Record<string,unknown>>>`SELECT id,kind,delta,"balanceAfter","createdAt" FROM "AdminLoyaltyEntry" WHERE "userId"=${user.id} ORDER BY "createdAt" DESC,id LIMIT 20`;
-    return reply.header("Cache-Control","private, no-store").send({points,level:loyaltyLevel(points),history});
+    const eligible=await prisma.$queryRaw<Array<{count:number}>>`SELECT count(*)::int AS count FROM "Listing" l JOIN "Category" c ON c.id=l."categoryId" JOIN "ListingLifecycle" lc ON lc."listingId"=l.id WHERE l."sellerId"=${user.id} AND l.status='PUBLISHED' AND lc."expiresAt">NOW() AND (c.domain<>'ANIMAL' OR c.slug='animaux-perdus') AND NOT EXISTS(SELECT 1 FROM "AdminListingArchive" a WHERE a."listingId"=l.id)`;
+    const referral=await prisma.$queryRaw<Array<{invited:number;rewarded:number;earnedMinor:number}>>`SELECT count(*)::int AS invited,count(*) FILTER(WHERE r.status='REWARDED')::int AS rewarded,COALESCE(sum((SELECT COALESCE(sum(t."amountMinor"),0) FROM "SiteCreditWallet" w JOIN "SiteCreditTransaction" t ON t."walletId"=w.id WHERE w."userId"=${user.id} AND t."referenceType"='REFERRAL' AND t."referenceId"='referral:'||r.id||':referrer' AND t.type='GRANT')),0)::int AS "earnedMinor" FROM "Referral" r JOIN "ReferralCode" rc ON rc.id=r."referralCodeId" WHERE rc."ownerUserId"=${user.id}`;
+    return reply.header("Cache-Control","private, no-store").send({points,level:loyaltyLevel(points),history,eligibleListings:eligible[0]?.count??0,referral:referral[0]??{invited:0,rewarded:0,earnedMinor:0},extension:{costPoints:100,days:7,adminApprovalRequired:true}});
   });
   app.get("/admin/loyalty",async(request,reply)=>{
     const admin=await requireAdmin(request,reply,["SUPER_ADMIN","ADMIN"]);if(!admin)return;
