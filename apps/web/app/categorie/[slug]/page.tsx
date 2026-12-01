@@ -112,13 +112,13 @@ export default async function CategoryLandingPage({params,searchParams}:Props){
  return <div className={premium?[styles.page,styles.premiumPage].join(" "):styles.page}><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(breadcrumbJsonLd)}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(itemListJsonLd)}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(collectionJsonLd)}}/><main className={styles.shell}>
   <nav className={styles.breadcrumb} aria-label="Fil d’Ariane"><a href="/">Accueil</a>{trail.map((item,index)=><span key={item.slug}> › {index===trail.length-1?item.name:<a href={`/categorie/${item.slug}`}>{item.name}</a>}</span>)}</nav>
 
-  {category.slug==="emploi"?<EmploiHub filters={emploiFilters} total={listings.total}/>:premium?<PremiumCategoryIntro name={category.name} slug={category.slug} domain={category.domain} intro={seo.intro} total={listings.total} related={relatedCards}/>:<section className={styles.hero}>
+  {category.slug==="emploi"?<EmploiHub filters={emploiFilters} total={listings.total}/>:premium?<PremiumCategoryIntro name={category.name} slug={category.slug} domain={category.domain} intro={seo.intro} total={listings.total} related={relatedCards}/>:<section className={styles.hero} data-category-hero="standard">
    <div className={styles.heroCopy}><p className={styles.eyebrow}>{root?.icon??"•"} Catégorie</p><h1>{SEO_H1[category.slug]??category.name}</h1><p>{seo.intro}</p></div>
    <form action="/recherche" className={styles.search}>
     <input type="hidden" name="category" value={category.slug}/>
-    <div className={styles.searchField}><AppIcon name="search"/><input name="q" placeholder={`Que recherchez-vous dans ${category.name} ?`}/></div>
-    <div className={styles.searchField}><AppIcon name="location"/><input name="city" placeholder="Ville ou code postal"/></div>
-    <button type="submit"><AppIcon name="search"/>Rechercher</button>
+    <div className={styles.searchField}><AppIcon name="search"/><input name="q" type="search" aria-label="Rechercher dans cette catégorie" placeholder="Que recherchez-vous ?"/></div>
+    <div className={styles.searchField}><AppIcon name="location"/><input name="city" aria-label="Ville ou code postal" placeholder="Ville ou code postal"/></div>
+    <button type="submit" aria-label="Rechercher"><AppIcon name="search"/><span>Rechercher</span></button>
    </form>
   </section>}
 

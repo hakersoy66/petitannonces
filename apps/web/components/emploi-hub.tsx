@@ -20,12 +20,12 @@ export function emploiHref(filters:Partial<EmploiFilters>):string{
 }
 export function EmploiHub({filters,total}:{filters:EmploiFilters;total:number}){
  return <>
-  <section className={styles.hero}>
+  <section className={styles.hero} data-category-hero="employment">
    <div className={styles.ambientA} aria-hidden="true"/><div className={styles.ambientB} aria-hidden="true"/>
    <div className={styles.topline}><span className={styles.live}><span className={styles.dot}/>EMPLOI · PARTOUT EN FRANCE</span><span className={styles.eyebrow}>PETIT ANNONCES / EMPLOI</span></div>
    <div className={styles.headline}>
     <div className={styles.copy}>
-     <h1>Votre prochain <em>chapitre</em><br/>commence ici.</h1>
+     <h1>Votre prochain <em>chapitre</em> commence ici.</h1>
      <p>Des offres d'emploi publiées par nos utilisateurs, des opportunités officielles France Travail et des fiches métiers pour avancer avec confiance.</p>
      <div className={styles.trustline}><span><AppIcon name="circle-check"/> Offres officielles identifiées</span><span><AppIcon name="shield"/> Candidatures sans frais</span></div>
     </div>

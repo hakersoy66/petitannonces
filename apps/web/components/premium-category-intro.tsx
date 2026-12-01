@@ -47,7 +47,7 @@ export function PremiumCategoryIntro({name,slug,domain,intro,total,related}:Prop
     slug==="voitures"?"Voitures d’occasion : trouvez la vôtre":name+" en France";
   const parent=property?"/categorie/immobilier":"/categorie/vehicules";
   return <>
-    <section className={[styles.hero,property?styles.property:styles.vehicle].join(" ")} aria-label={property?"Rechercher un bien immobilier":"Rechercher un véhicule"}>
+    <section className={[styles.hero,property?styles.property:styles.vehicle].join(" ")} data-category-hero="premium" aria-label={property?"Rechercher un bien immobilier":"Rechercher un véhicule"}>
       <div className={styles.inner}>
         <div className={styles.intro}>
           <span>{property?"Vente, location & nouveaux projets":"Occasions, modèles & belles découvertes"}</span>
