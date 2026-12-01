@@ -266,11 +266,12 @@ export async function registerSeoPublicRoutes(app: FastifyInstance) {
     });
   });
 
-  app.get("/seo/cities/popular", async (_request, reply) => {
+  app.get("/seo/cities/popular", async (request, reply) => {
+    const q=z.object({limit:z.coerce.number().int().min(1).max(100).default(12)}).safeParse(request.query??{});if(!q.success)return reply.code(400).send({error:"invalid_limit"});
     const rows=await prisma.$queryRawUnsafe<Array<{city:string;count:bigint;updatedAt:Date}>>(`SELECT "city",COUNT(*)::bigint AS "count",MAX("updatedAt") AS "updatedAt" FROM "Listing" WHERE "status"='PUBLISHED' AND "city" IS NOT NULL AND BTRIM("city")<>'' GROUP BY "city" ORDER BY COUNT(*) DESC,MAX("updatedAt") DESC LIMIT 200`);
     const bySlug=new Map<string,{city:string;slug:string;count:number;updatedAt:Date;largest:number}>();
     for(const row of rows){const slug=slugify(row.city);if(!slug)continue;const count=Number(row.count);const current=bySlug.get(slug);if(!current){bySlug.set(slug,{city:row.city,slug,count,updatedAt:row.updatedAt,largest:count});continue}current.count+=count;if(row.updatedAt>current.updatedAt)current.updatedAt=row.updatedAt;if(count>current.largest){current.city=row.city;current.largest=count}}
-    const cities=[...bySlug.values()].filter(x=>x.count>=3).sort((a,b)=>b.count-a.count||a.city.localeCompare(b.city,"fr")).slice(0,12).map(({largest,...x})=>x);
+    const cities=[...bySlug.values()].filter(x=>x.count>=3).sort((a,b)=>b.count-a.count||a.city.localeCompare(b.city,"fr")).slice(0,q.data.limit).map(({largest,...x})=>x);
     reply.header("Cache-Control","public, max-age=300, s-maxage=900, stale-while-revalidate=3600");
     return reply.send({cities});
   });

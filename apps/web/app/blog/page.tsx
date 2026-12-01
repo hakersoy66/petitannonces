@@ -13,6 +13,7 @@ export const metadata:Metadata={
 };
 
 const guides=[
+  {href:"/blog/fixer-prix-objet-occasion",eyebrow:"Prix & vente",title:"Comment fixer le prix d’un objet d’occasion ?",text:"Comparez les prix et les caractéristiques, puis choisissez un prix cohérent avec l’état de votre objet."},
   {href:"/blog/vendre-objet-occasion",eyebrow:"Vendre d’occasion",title:"Comment vendre un objet d’occasion en ligne ?",text:"Prix, photos, description et remise : la checklist pratique avant de publier."},
   {href:"/blog/vendre-entre-particuliers",eyebrow:"Entre particuliers",title:"Vendre entre particuliers : la checklist",text:"Préparez l’annonce, le prix, l’échange, la remise et les informations à conserver."},
   {href:"/blog/rediger-annonce-efficace",eyebrow:"Rédaction",title:"Rédiger une annonce qui attire les bons acheteurs",text:"Une méthode simple pour structurer titre, description, photos, prix et localisation."},

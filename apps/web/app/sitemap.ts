@@ -1,7 +1,6 @@
 export const dynamic="force-dynamic";
 export const revalidate=900;
 import type { MetadataRoute } from "next";
-import { deepCatalog } from "@pa/types";
 import { PRODUCT_LONGTAILS, fetchProductLongtail } from "../lib/seo-product-longtail";
 import { EMPLOI_LOCAL_LANDINGS, emploiLocalHref } from "../lib/emploi-local";
 
@@ -12,7 +11,7 @@ function citySlug(city:string){return city.normalize("NFD").replace(/[\u0300-\u0
 const slugify=citySlug;
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
   const staticPages=[
-    ["/",1,"daily"],["/categorie/emploi",0.83,"daily"],["/blog",0.7,"weekly"],["/vendre-voiture",0.82,"weekly"],["/deposer-annonce-gratuite",0.82,"weekly"],["/ouvrir-boutique-pro",0.78,"weekly"],["/pro/automobile",0.76,"weekly"],["/pro/immobilier",0.76,"weekly"],["/pro/high-tech",0.76,"weekly"],["/pro/occasion",0.76,"weekly"],["/vacances",0.85,"daily"],["/professionnels",0.7,"weekly"],["/observatoire",0.74,"daily"],["/blog/vendre-objet-occasion",0.68,"monthly"],["/blog/vendre-entre-particuliers",0.68,"monthly"],["/blog/rediger-annonce-efficace",0.68,"monthly"],["/blog/acheter-occasion-securite",0.68,"monthly"],["/blog/rediger-annonce-immobiliere",0.68,"monthly"],["/blog/acheter-smartphone-occasion",0.68,"monthly"],["/presse",0.56,"monthly"],["/presse/petit-annonces-marketplace-francaise",0.62,"monthly"],["/qui-sommes-nous",0.58,"monthly"],["/conditions-generales",0.3,"monthly"],
+    ["/",1,"daily"],["/categorie/emploi",0.83,"daily"],["/blog",0.7,"weekly"],["/vendre-voiture",0.82,"weekly"],["/deposer-annonce-gratuite",0.82,"weekly"],["/ouvrir-boutique-pro",0.78,"weekly"],["/pro/automobile",0.76,"weekly"],["/pro/immobilier",0.76,"weekly"],["/pro/high-tech",0.76,"weekly"],["/pro/occasion",0.76,"weekly"],["/vacances",0.85,"daily"],["/professionnels",0.7,"weekly"],["/observatoire",0.74,"daily"],["/blog/vendre-objet-occasion",0.68,"monthly"],["/blog/vendre-entre-particuliers",0.68,"monthly"],["/blog/rediger-annonce-efficace",0.68,"monthly"],["/blog/acheter-occasion-securite",0.68,"monthly"],["/blog/rediger-annonce-immobiliere",0.68,"monthly"],["/blog/acheter-smartphone-occasion",0.68,"monthly"],["/blog/fixer-prix-objet-occasion",0.68,"monthly"],["/presse",0.56,"monthly"],["/presse/petit-annonces-marketplace-francaise",0.62,"monthly"],["/qui-sommes-nous",0.58,"monthly"],["/conditions-generales",0.3,"monthly"],
     ["/confidentialite",0.3,"monthly"],["/cookies",0.25,"monthly"],["/conformite",0.3,"monthly"],["/articles-interdits",0.3,"monthly"],["/classement-referencement",0.3,"monthly"],["/retractation",0.2,"monthly"],["/mentions-legales",0.2,"monthly"],["/assistance",0.3,"monthly"]
   ] as const;
   const rows:MetadataRoute.Sitemap=staticPages.map(([path,priority,changeFrequency])=>({url:BASE+path,priority,changeFrequency}));
@@ -25,6 +24,7 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
       for(const x of d.categoryFacets??[]) if(x.count>0&&x.slug!=="vacances") rows.push({url:`${BASE}/categorie/${x.slug}`,lastModified:new Date(x.updatedAt),changeFrequency:"daily",priority:0.78});
       for(const x of d.vacationFacets??[]) if(x.count>=3&&x.slug) rows.push({url:`${BASE}/vacances/${x.slug}`,lastModified:new Date(x.updatedAt),changeFrequency:"daily",priority:0.76});
       for(const x of d.localPairs){const city=citySlug(x.city);if(city)rows.push({url:`${BASE}/c/${x.categorySlug}/${city}`,lastModified:new Date(x.updatedAt),changeFrequency:"daily",priority:0.65});}
+      if((d.cityFacets??[]).some(x=>x.count>=3))rows.push({url:BASE+"/ville",changeFrequency:"daily",priority:0.76});
       for(const x of d.cityFacets??[]){const city=x.slug??citySlug(x.city);if(city&&x.count>=3)rows.push({url:`${BASE}/ville/${city}`,lastModified:new Date(x.updatedAt),changeFrequency:"daily",priority:0.74});}
       const vehicleMakeTotals=new Map<string,{make:string;count:number;updatedAt:string}>();
       for(const x of d.vehicleFacets??[]){const key=slugify(x.make);if(!key)continue;const current=vehicleMakeTotals.get(key);if(!current){vehicleMakeTotals.set(key,{make:x.make,count:x.count,updatedAt:x.updatedAt})}else{current.count+=x.count;if(new Date(x.updatedAt)>new Date(current.updatedAt))current.updatedAt=x.updatedAt}}
