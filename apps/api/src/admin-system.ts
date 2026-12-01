@@ -1,3 +1,4 @@
+import {getOperationsHealth} from "./operations-health.js";
 import net from "node:net";
 import os from "node:os";
 import {statfs} from "node:fs/promises";
@@ -19,7 +20,7 @@ async function httpCheck(url:string){
   catch(error){return{ok:false,latencyMs:Date.now()-started,error:error instanceof Error?error.message:"http_check_failed"}}
   finally{clearTimeout(timer)}
 }
-function runtimePorts(){const apiPort=Number(process.env.API_PORT||0);const color=process.env.APP_COLOR||(apiPort===4100?"green":apiPort===4000?"blue":"unknown");return{color,web:Number(process.env.WEB_PORT||(color==="green"?3100:3000)),admin:Number(process.env.ADMIN_PORT||(color==="green"?3101:3001)),api:apiPort||(color==="green"?4100:4000)}}
+function runtimePorts(){const apiPort=Number(process.env.API_PORT||0);const color=process.env.APP_COLOR||(apiPort===4100?"green":apiPort===4000?"blue":"unknown");return{color,web:Number(process.env.WEB_PORT||(color==="green"?3200:3000)),admin:Number(process.env.ADMIN_PORT||(color==="green"?3101:3001)),api:apiPort||(color==="green"?4100:4000)}}
 async function drStatus(){
  const now=Date.now();
  let raw:any={};
@@ -43,6 +44,7 @@ async function drStatus(){
 }
 
 export async function registerAdminSystemRoutes(app:FastifyInstance){
+  app.get("/admin/system/automation",{preHandler:requireAdminRoles([...ROLES])},async(_request,reply)=>reply.header("Cache-Control","private, no-store").send({report:await getOperationsHealth()}));
   app.get("/admin/system/status",{preHandler:requireAdminRoles([...ROLES])},async(_request,reply)=>{
     await ensureJobTables();await ensurePayoutReconciliationSchema();
     const dbStart=Date.now();let database:any={ok:false};
@@ -92,7 +94,7 @@ export async function registerAdminSystemRoutes(app:FastifyInstance){
       openai:{ok:Boolean((map.openai as any)?.enabled)||envConfigured("OPENAI_API_KEY"),critical:false,optional:true},
       vehicleData:{ok:vehicleAdminReady||vehicleEnvReady,critical:false,optional:true,mode:vehicleAdminReady?String(vehicleRuntime?.config.provider??"configuré"):vehicleEnvReady?String(process.env.VEHICLE_DATA_PROVIDER??"env"):"non configuré"},
     };
-    const disasterRecovery=await drStatus();
+    const [disasterRecovery,automation]=await Promise.all([drStatus(),getOperationsHealth()]);
     const runtime={color:ports.color,web:runtimeWeb,admin:runtimeAdmin,api:runtimeApi};
     const recentFailedNotifications=Number(recentNotificationFailures[0]?.count??0);const staleNotificationCount=Number(staleNotifications[0]?.count??0);const recentFailedJobs=Number(recentJobFailures[0]?.count??0);
     const webhookFailed=webhookCounts[0]?.failed??0;const webhookPending=webhookCounts[0]?.pending??0;const unmatchedTotal=webhookCounts[0]?.unmatched??0;
@@ -103,6 +105,7 @@ export async function registerAdminSystemRoutes(app:FastifyInstance){
     if(!disasterRecovery.mediaInventory.fresh)warnings.push("backup:media-inventory");if(!disasterRecovery.restoreDrill.fresh)warnings.push("backup:restore-drill");
     if(recentFailedNotifications>0)warnings.push("notifications:failed-24h");if(staleNotificationCount>0)warnings.push("notifications:stale");if(recentFailedJobs>0)warnings.push("jobs:failed-24h");if(webhookFailed>0)warnings.push("webhooks:failed");if(unmatchedTotal>0)warnings.push("finance:unmatched-events");
     if(disk&&disk.totalBytes>0&&disk.availableBytes/disk.totalBytes<0.05)warnings.push("host:disk-low");
+    if(!automation?.fresh)warnings.push("automation:monitor-stale");else if(automation.timers.some(t=>t.expected&&!["OK","RUNNING"].includes(t.state)))warnings.push("automation:timer-issue");
     const status=criticalIssues.length?"degraded":warnings.length?"attention":"operational";
     const memory=process.memoryUsage();
     return reply.header("Cache-Control","no-store").send({host:{totalMemoryBytes:os.totalmem(),freeMemoryBytes:os.freemem(),load1:os.loadavg()[0],cpuCount:os.availableParallelism(),disk},jobSummary,notificationFailures,unmatchedTotal,status,timestamp:new Date().toISOString(),health:{criticalIssues,warnings,recentFailedNotifications,staleNotifications:staleNotificationCount,recentFailedJobs},disasterRecovery,runtime:{...runtime,node:process.version,uptimeSeconds:Math.round(process.uptime()),rssBytes:memory.rss,heapUsedBytes:memory.heapUsed,appVersion:process.env.APP_VERSION??"dev",environment:process.env.NODE_ENV??"development"},services:serviceStatus,queues:{notifications:outbox.map(x=>({...x,count:Number(x.count)})),moderation:Number(moderation[0]?.count??0),support:Number(support[0]?.count??0)},jobs,webhooks:{items:webhooks,failed:webhookFailed,pending:webhookPending},unmatchedProviderEvents})

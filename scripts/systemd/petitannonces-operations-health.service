@@ -1,0 +1,13 @@
+[Unit]
+Description=Petit Annonces read-only operational health report
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/sbin/petitannonces-export-operations-health.py
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/petitannonces/recovery-health
