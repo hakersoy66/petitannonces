@@ -123,12 +123,22 @@ import { ensureVacationTaxSchema, registerVacationTaxRoutes } from "./vacation-t
 // The public reverse proxy is the local Nginx process. Never trust arbitrary
 // client-supplied X-Forwarded-For chains as authenticated client identities.
 const app = Fastify({
-  logger: true,
+  logger: {
+    // Request query strings can contain invitation, verification and reset tokens.
+    serializers: {req(request){return {method:request.method,url:request.url?.split("?")[0],hostname:request.hostname,remoteAddress:request.ip}}},
+    redact: {paths:["req.headers.authorization","req.headers.cookie","req.headers['x-api-key']","res.headers['set-cookie']","headers.authorization","headers.cookie","headers['x-api-key']"],censor:"[redacted]"},
+  },
   trustProxy: (address: string) => address === "127.0.0.1" || address === "::1",
   bodyLimit: 1024 * 1024,
 });
 await app.register(cookie);
 await app.register(rawBody,{field:"rawBody",global:false,encoding:"utf8",runFirst:true});
+// Authenticated or account-related responses must not be stored by shared caches.
+app.addHook("onSend",async(request,reply,payload)=>{
+  const path=request.url.split("?")[0]??"";
+  if(request.method!=="GET"&&request.method!=="HEAD"||reply.statusCode>=400||request.cookies.pa_session||request.headers.authorization||/^\/(?:admin|account|auth|notifications|messages|checkout|orders|referrals|marketing)(?:\/|$)/.test(path))reply.header("Cache-Control","private, no-store");
+  return payload;
+});
 
 // Admin mutations use a host-only session cookie. Enforce same-origin requests as a
 // second CSRF boundary on top of SameSite=Lax and RBAC. Native/bearer API calls are

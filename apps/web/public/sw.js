@@ -1,4 +1,4 @@
-const CACHE = "pa-shell-v54";
+const CACHE = "pa-shell-v55";
 const OFFLINE_URL = "/offline-shell.html";
 const CORE = [
   OFFLINE_URL,
@@ -12,8 +12,7 @@ const CORE = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
-  self.skipWaiting();
+  event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);await self.skipWaiting()})());
 });
 
 self.addEventListener("activate", (event) => {
@@ -29,7 +28,7 @@ self.addEventListener("activate", (event) => {
 // Do not persist HTML, account data, API responses or listing photographs.
 // Public navigations can fail fast on a stalled connection; private routes retain normal network behavior.
 function isPublicBrowse(pathname){return pathname==="/"||pathname==="/recherche"||/^\/(?:annonce|categorie|ville|c|professionnels|boutique)(?:\/|$)/.test(pathname)}
-async function offlineResponse(){return (await caches.match(OFFLINE_URL))||new Response("Connexion indisponible. Réessayez lorsque vous êtes en ligne.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})}
+async function offlineResponse(){const cached=await (await caches.open(CACHE)).match(OFFLINE_URL);return new Response(cached?cached.body:"Connexion indisponible. Réessayez lorsque vous êtes en ligne.",{status:503,headers:{"Content-Type":cached?"text/html; charset=utf-8":"text/plain; charset=utf-8","Cache-Control":"no-store"}})}
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -46,15 +45,18 @@ self.addEventListener("fetch", (event) => {
   // Browser HTTP cache handles images and other non-versioned resources.
   if (!url.pathname.startsWith("/_next/static/")) return;
 
-  event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      if (response.ok) {
-        const clone = response.clone();
-        event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, clone)).catch(() => {}));
-      }
-      return response;
-    }))
-  );
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(event.request);if(cached)return cached;
+    const response=await fetch(event.request);
+    // Only successful, public immutable build assets. Ignore requests with query
+    // strings and responses explicitly marked private/no-store.
+    const control=response.headers.get("Cache-Control")??"";
+    if(response.ok&&!url.search&&!response.redirected&&!/private|no-store/i.test(control)){
+      try{await cache.put(event.request,response.clone());const keys=await cache.keys();const staticKeys=keys.filter(r=>new URL(r.url).pathname.startsWith("/_next/static/"));if(staticKeys.length>180)await Promise.all(staticKeys.slice(0,staticKeys.length-180).map(r=>cache.delete(r)))}catch{}
+    }
+    return response;
+  })());
 });
 
 self.addEventListener("push", (event) => {

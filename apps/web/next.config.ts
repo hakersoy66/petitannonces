@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const privateSeoHeaders = [
   "/mon-compte/:path*", "/espace-pro/:path*", "/commandes/:path*", "/messages/:path*", "/notifications/:path*",
   "/checkout/:path*", "/connexion", "/inscription/:path*", "/mot-de-passe-oublie", "/reinitialiser-mot-de-passe",
-  "/verifier-email", "/verifiez-votre-email", "/deposer-une-annonce", "/importer-une-annonce", "/espace-partenaire"
+  "/verifier-email", "/verifiez-votre-email", "/deposer-une-annonce", "/importer-une-annonce", "/espace-partenaire", "/invitation-pro", "/desinscription-conseils", "/prospection/desinscription", "/parrainage", "/paiement/:path*"
 ];
 
 const nextConfig: NextConfig = {
@@ -18,7 +18,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "max-image-preview: large, max-snippet: -1, max-video-preview: -1" }] },
-      ...privateSeoHeaders.map(source => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] })),
+      ...privateSeoHeaders.map(source => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },{key:"Cache-Control",value:"private, no-store, max-age=0, must-revalidate"}] })),
+      {source:"/sw.js",headers:[{key:"Cache-Control",value:"no-cache, no-store, must-revalidate"}]},
       { source: "/.well-known/web-app-origin-association", headers: [
         { key: "Content-Type", value: "application/json; charset=utf-8" },
         { key: "Cache-Control", value: "public, max-age=3600" },
