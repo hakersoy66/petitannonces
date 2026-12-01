@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import VisualAssistance from "./visual-assistance";
 import ModerationOverview from "./moderation-overview";
 import styles from "./moderation.module.css";
 import { AdminIcon } from "../../../components/admin-icon";
@@ -135,6 +136,7 @@ export default function ModerationClient(){
     <header className={styles.drawerHead}><div><span>Contrôle avant publication</span><h2>{selected.listing.title??"Annonce"}</h2></div><button type="button" onClick={closeReview}>×</button></header>
     {detailLoading?<div className={styles.drawerLoading}>Chargement du dossier…</div>:detail?<div className={styles.drawerBody}>
       <div className={styles.gallery}>{detail.media.length?detail.media.slice(0,8).map((m,i)=><img key={m.id} className={i===0?styles.mainPhoto:""} src={m.url} alt={m.altText??""}/>):<div className={styles.noPhoto}>Aucune photo disponible</div>}</div>
+      <VisualAssistance listingId={detail.id}/>
       <section className={styles.reviewGrid}><article><span>Prix</span><strong>{money(detail.priceMinor,detail.currency)}</strong></article><article><span>Catégorie</span><strong>{detail.category.name}</strong></article><article><span>Localisation</span><strong>{[detail.postalCode,detail.city].filter(Boolean).join(" ")||"—"}</strong></article><article><span>Vendeur</span><strong>{detail.seller.name}</strong></article></section>
       {cdaRequired(detail.category)&&<section className={styles.block}><h3>Contrôle officiel I-CAD / CDA</h3><div className={styles.badges}><span className={detail.cda?.verified?styles.good:styles.warn}>{cdaLabel(detail.category,detail.cda)}</span></div>{detail.cda?.checkedAt&&<p>Dernier contrôle : {dateTime(detail.cda.checkedAt)}{detail.cda.errorCode?(" · Erreur "+detail.cda.errorCode):""}</p>}{detail.cda?.animalSummary&&<p>Animal déclaré : {detail.cda.animalSummary.race} · {detail.cda.animalSummary.sex} · naissance {detail.cda.animalSummary.birthDate} · LOF/LOOF {detail.cda.animalSummary.isLoofLof?"oui":"non"}</p>}{detail.cda?.operationType&&<p>Cession : {({1:"Don particulier / dérogataire",2:"Don professionnel",3:"Vente professionnelle",4:"Association / adoption"} as Record<number,string>)[detail.cda.operationType]}</p>}<p>{cdaCanPublish(detail)?"Comparez les données contrôlées avec l’annonce et vérifiez les mentions obligatoires avant de publier.":"Publication bloquée tant que le contrôle officiel ou les conditions de cession ne sont pas satisfaits."}</p></section>}<section className={styles.block}><h3>Description</h3><p className={styles.description}>{detail.description||"Aucune description."}</p></section>
       {detail.attributes.length>0&&<section className={styles.block}><h3>Caractéristiques</h3><div className={styles.attributes}>{detail.attributes.map(a=><div key={a.key}><span>{a.label}</span><strong>{readable(a.value)}{a.unit?` ${a.unit}`:""}</strong></div>)}</div></section>}

@@ -3,6 +3,7 @@ import {registerAdminProfessionalOverviewRoutes} from "./admin-professional-over
 import {registerAdminFinanceReportRoutes} from "./admin-finance-report.js";
 import {registerAdminDailyReportRoutes} from "./admin-daily-report.js";
 import {registerAdminAlertRoutes} from "./admin-alerts.js";
+import {registerVisualModeration} from "./visual-moderation.js";
 import {registerAdminInspectionRoutes} from "./admin-inspection.js";
 import {registerSystemFeatureRoutes,systemFeaturePreHandler} from "./system-feature-controls.js";
 import cookie from "@fastify/cookie";
@@ -204,6 +205,7 @@ await registerTwoFactorRoutes(app);
 await registerSecurityRoutes(app);
 await registerRiskRoutes(app);
 await registerAdminInspectionRoutes(app);
+await registerVisualModeration(app);
 await registerAdminAlertRoutes(app);
 await registerAdminDailyReportRoutes(app);
 await registerCentralReports(app);
