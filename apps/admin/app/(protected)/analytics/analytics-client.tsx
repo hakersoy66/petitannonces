@@ -139,6 +139,40 @@ const GA4_KEY_EVENT_PLAN=[
  {name:"pro_trial_started",label:"Essai Pro démarré",level:"Secondaire",detail:"Mesure le démarrage d’un essai professionnel."},
 ] as const;
 
+function FacebookAutoPostControl(){
+  const [enabled,setEnabled]=useState<boolean|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/admin/analytics/facebook-autopost",{credentials:"include",cache:"no-store"}).then(async response=>{
+      if(!response.ok)return;
+      const data=await response.json();
+      if(active&&typeof data.enabled==="boolean")setEnabled(data.enabled);
+    }).catch(()=>{});
+    return ()=>{active=false};
+  },[]);
+  async function toggle(){
+    if(enabled===null||busy)return;
+    const next=!enabled;setBusy(true);setMessage("");
+    try{
+      const response=await fetch("/api/admin/analytics/facebook-autopost",{method:"PUT",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:next})});
+      if(!response.ok)throw new Error("failed");
+      const data=await response.json();
+      if(typeof data.enabled!=="boolean")throw new Error("invalid");
+      setEnabled(data.enabled);setMessage("Préférence enregistrée.");
+    }catch{setMessage("Modification impossible. Veuillez réessayer.");}
+    finally{setBusy(false);}
+  }
+  if(enabled===null)return null;
+  return <section className="admin-card admin-section" style={{marginBottom:16}}>
+    <div className="admin-section-head"><div><h2>Publications Facebook automatiques</h2><p>Annonces validées · 09 h – 18 h 30 · toutes les 30 minutes selon les annonces disponibles · 20 par jour maximum.</p></div><span className={"admin-badge "+(enabled?"green":"")}>{enabled?"Activées":"Désactivées"}</span></div>
+    <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><button className="admin-btn" type="button" disabled={busy} onClick={toggle}>{busy?"Enregistrement…":enabled?"Désactiver":"Activer"}</button><a className="admin-btn" href="https://app.metricool.com/planner/calendar?blogId=6990624" target="_blank" rel="noopener noreferrer">Planning Metricool ↗</a></div>
+    <p className="admin-feature-note">La désactivation bloque la planification de nouvelles annonces. Les publications déjà programmées restent dans Metricool.</p>
+    {message&&<p role="status">{message}</p>}
+  </section>;
+}
+
 export default function AnalyticsClient() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState<Data | null>(null);
@@ -250,6 +284,7 @@ export default function AnalyticsClient() {
         <button type="button" className="admin-btn" disabled={loading} onClick={() => setReloadKey((v) => v + 1)}>{loading ? "Chargement…" : "Actualiser"}</button>
       </div>
     </div>
+    <FacebookAutoPostControl/>
     {error && <div className="admin-flash err admin-analytics-error"><strong>Données Analytics indisponibles.</strong><span>{error}</span><button type="button" className="admin-btn" onClick={() => setReloadKey((v) => v + 1)}>Réessayer</button></div>}
 
     <div className="admin-analytics-source-grid"><article className="admin-card"><strong>Audience agrégée</strong><small>Entrées estimées, sans identifiant individuel</small><span>{aggregate?n(aggregate.period.estimatedEntries):"—"}</span></article><article className="admin-card"><strong>Mesure consentie</strong><small>Visiteurs distincts mesurés sur le site</small><span>{data?n(data.audience.visitors):"—"}</span></article><article className="admin-card"><strong>Google Analytics 4</strong><small>Sessions mesurées par GA4</small><span>{data?.ga4.connected?n(data.ga4.sessions):"—"}</span></article><article className="admin-card"><strong>Search Console</strong><small>Clics Google · période propre à GSC</small><span>{data?.organic.gsc.connected?n(data.organic.gsc.clicks):"—"}</span><a href="/seo#seo-comparison">Comparaison SEO</a></article></div>

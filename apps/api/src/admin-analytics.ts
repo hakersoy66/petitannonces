@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {readFile as readFacebookFlag,writeFile as writeFacebookFlag} from "node:fs/promises";
 import { prisma } from "@pa/database";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -115,6 +116,18 @@ async function canViewAmounts(token:string|undefined){
  return Boolean(session&&!session.revokedAt&&session.expiresAt>new Date()&&session.user.status==="ACTIVE"&&session.user.roles.some(r=>["SUPER_ADMIN","ADMIN","FINANCE","SUPPORT"].includes(r.role)));
 }
 export async function registerAdminAnalyticsRoutes(app:FastifyInstance){
+ const facebookFlag="/var/www/petitannonces/shared/facebook-autopost/enabled";
+ const facebookGuard=requireAdminRoles(["SUPER_ADMIN","ADMIN"]);
+ app.get("/admin/analytics/facebook-autopost",{preHandler:facebookGuard},async(_request,reply)=>{
+  try{const flag=(await readFacebookFlag(facebookFlag,"utf8")).trim();if(flag!=="1"&&flag!=="0")throw new Error("invalid_flag");return reply.header("Cache-Control","private, no-store").send({enabled:flag==="1"});}
+  catch{return reply.code(503).send({error:"facebook_autopost_unavailable"});}
+ });
+ app.put("/admin/analytics/facebook-autopost",{preHandler:facebookGuard},async(request,reply)=>{
+  const body=z.object({enabled:z.boolean()}).strict().safeParse(request.body);
+  if(!body.success)return reply.code(400).send({error:"invalid_request"});
+  try{await writeFacebookFlag(facebookFlag,body.data.enabled?"1\n":"0\n",{flag:"r+"});request.log.info({enabled:body.data.enabled},"Facebook automatic scheduling changed by admin");return reply.header("Cache-Control","private, no-store").send({enabled:body.data.enabled});}
+  catch{return reply.code(503).send({error:"facebook_autopost_unavailable"});}
+ });
  app.get("/admin/analytics/summary",{preHandler:requireAdminRoles([...ROLES])},async(request,reply)=>{
   const parsed=z.object({days:z.coerce.number().int().min(7).max(365).default(30)}).safeParse(request.query);
   if(!parsed.success)return reply.code(400).send({error:"invalid_period"});
