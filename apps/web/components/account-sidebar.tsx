@@ -18,6 +18,7 @@ const links:Array<{href:string;label:string;icon:AppIconName;count?:keyof NonNul
  {href:"/messages",label:"Messages",icon:"comments",count:"unreadConversations"},
  {href:"/mon-compte/notifications",label:"Notifications",icon:"bell",count:"unreadNotifications"},
  {href:"/mon-compte/favoris",label:"Favoris",icon:"heart"},
+ {href:"/mon-compte/decouvrir",label:"À découvrir",icon:"search"},
  {href:"/mon-compte/suivis",label:"Comptes suivis",icon:"bell"},
  {href:"/commandes",label:"Achats & ventes",icon:"credit-card"},
  {href:"/mon-compte/reservations",label:"Réservations Vacances & hôtels",icon:"calendar"},

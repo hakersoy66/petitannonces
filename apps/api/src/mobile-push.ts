@@ -121,6 +121,19 @@ export async function registerMobilePushRoutes(app: FastifyInstance) {
     return reply.send({ preferences: rows[0] });
   });
 
+  app.patch("/notifications/preferences/category",async(request,reply)=>{
+    const user=await requireUser(request,reply);if(!user)return;
+    const parsed=z.object({category:z.enum(["messages","offers","orders","savedSearches","security","favorites"]),enabled:z.boolean()}).strict().safeParse(request.body);
+    if(!parsed.success)return reply.code(400).send({error:"invalid_request"});
+    const {category,enabled}=parsed.data;
+    const rows=await prisma.$transaction(async tx=>{
+      await tx.$executeRaw`INSERT INTO "NotificationPreference" (id,"userId") VALUES (${randomUUID()},${user.id}) ON CONFLICT ("userId") DO NOTHING`;
+      // category is restricted to the enum above, never arbitrary SQL.
+      await tx.$executeRawUnsafe(`UPDATE "NotificationPreference" SET "${category}"=$1,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=$2`,enabled,user.id);
+      return tx.$queryRaw<Array<Record<string,unknown>>>`SELECT messages,offers,orders,promotions,"savedSearches",security,favorites FROM "NotificationPreference" WHERE "userId"=${user.id}`;
+    });
+    return reply.header("Cache-Control","private, no-store").send({saved:true,preferences:rows[0]});
+  });
   app.put("/notifications/preferences", async (request, reply) => {
     const user = await requireUser(request, reply); if (!user) return;
     const parsed = z.object({ messages: z.boolean(), offers: z.boolean(), orders: z.boolean(), promotions: z.boolean(), savedSearches: z.boolean(), security: z.boolean(), favorites:z.boolean().default(true) }).safeParse(request.body);

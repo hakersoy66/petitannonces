@@ -1,3 +1,4 @@
+import {getAccountDiscovery} from "./account-discovery.js";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@pa/database";
 import type { FastifyInstance } from "fastify";
@@ -35,6 +36,8 @@ function savedAreaKey(filters:unknown){
 }
 
 export async function registerAccountEngagementRoutes(app: FastifyInstance) {
+  app.get("/account/discovery",async(request,reply)=>{const user=await requireListingUser(request,reply);if(!user)return;return reply.header("Cache-Control","private, no-store").send(await getAccountDiscovery(user.id))});
+
   app.get("/account/favorites", async (request, reply) => {
     const user = await requireListingUser(request, reply); if (!user) return;
     const rows = await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(`
@@ -118,6 +121,8 @@ export async function registerAccountEngagementRoutes(app: FastifyInstance) {
     let priceAlerts = 0;
     for (const row of favoriteRows) {
       if (row.priceAlertEnabled && row.priceMinor != null && row.lastPriceMinor != null && row.priceMinor < row.lastPriceMinor) {
+        const stillEnabled=await prisma.$queryRaw<Array<{id:string}>>`SELECT f.id FROM "FavoriteListing" f JOIN "Listing" l ON l.id=f."listingId" WHERE f.id=${row.favoriteId} AND f."priceAlertEnabled"=TRUE AND f."lastPriceMinor" IS NOT DISTINCT FROM ${row.lastPriceMinor}::int AND l.status='PUBLISHED' AND l."priceMinor"=${row.priceMinor}`;
+        if(!stillEnabled.length)continue;
         const oldPrice = new Intl.NumberFormat("fr-FR",{style:"currency",currency:row.currency}).format(row.lastPriceMinor/100);
         const newPrice = new Intl.NumberFormat("fr-FR",{style:"currency",currency:row.currency}).format(row.priceMinor/100);
         await deliverUserEvent({userId:row.userId,eventKind:"LISTING",notificationKind:"LISTING",title:"Baisse de prix sur un favori",body:`${row.title ?? "Une annonce favorite"} passe de ${oldPrice} à ${newPrice}.`,actionUrl:row.slug?`/annonce/${row.slug}`:"/mon-compte/favoris",metadata:{listingId:row.listingId,oldPriceMinor:row.lastPriceMinor,newPriceMinor:row.priceMinor,source:"FAVORITE_PRICE_DROP"},dedupeKey:`favorite-price:${row.favoriteId}:${row.lastPriceMinor}:${row.priceMinor}:${row.updatedAt.getTime()}`});
@@ -146,6 +151,8 @@ export async function registerAccountEngagementRoutes(app: FastifyInstance) {
           AND ($8::double precision IS NULL OR (l."latitude" IS NOT NULL AND l."longitude" IS NOT NULL AND l."latitude"<=$8 AND l."latitude">=$9 AND l."longitude"<=$10 AND l."longitude">=$11))
         ORDER BY l."publishedAt" DESC,l.id LIMIT 6`,since,s.query||null,s.categorySlug||null,s.city||null,s.postalCode||null,s.minPriceMinor,s.maxPriceMinor,bounds?.north??null,bounds?.south??null,bounds?.east??null,bounds?.west??null,s.userId,cutoff);
       if (matches.length) {
+        const stillEnabled=await prisma.$queryRaw<Array<{id:string}>>`SELECT id FROM "SavedSearch" WHERE id=${s.id} AND "alertEnabled"=TRUE AND "lastRunAt" IS NOT DISTINCT FROM ${s.lastRunAt}::timestamp`;
+        if(!stillEnabled.length)continue;
         if(s.frequency==="INSTANT"&&matches.length<=5){
           for(const match of matches.slice(0,5)){
             await deliverUserEvent({userId:s.userId,eventKind:"LISTING",notificationKind:"SEARCH",title:`Nouvelle annonce pour « ${s.name} »`,body:match.title??"Une nouvelle annonce correspond à votre recherche.",actionUrl:match.slug?`/annonce/${encodeURIComponent(match.slug)}`:"/mon-compte/recherches",metadata:{savedSearchId:s.id,listingId:match.id,listingIds:[match.id],matchCount:1,source:"SAVED_SEARCH_INSTANT"},dedupeKey:`saved-search:${s.id}:listing:${match.id}`});
@@ -163,7 +170,7 @@ export async function registerAccountEngagementRoutes(app: FastifyInstance) {
         if(s.maxPriceMinor!=null)target.set("maxPrice",String(s.maxPriceMinor/100));
         if(bounds){target.set("view","map");target.set("north",bounds.north.toFixed(5));target.set("south",bounds.south.toFixed(5));target.set("east",bounds.east.toFixed(5));target.set("west",bounds.west.toFixed(5));}
         target.set("savedSearchId",s.id);
-        await deliverUserEvent({userId:s.userId,eventKind:"LISTING",notificationKind:"SEARCH",title:count===1?"Nouvelle annonce correspondant à votre recherche":`${more?"Au moins 6":count} nouvelles annonces correspondent à votre recherche`,body:`Recherche « ${s.name} » : ${first.title ?? "nouvelle annonce"}${count>1?` et ${count-1} autre(s).`:""}`,actionUrl:`/recherche?${target.toString()}`,metadata:{savedSearchId:s.id,matchCount:count,listingIds:matches.map(x=>x.id),source:"SAVED_SEARCH"},dedupeKey:`saved-search:${s.id}:digest:${matches.map(x=>x.id).join(":")}`.slice(0,240)});
+        await deliverUserEvent({userId:s.userId,eventKind:"LISTING",notificationKind:"SEARCH",title:count===1?"Nouvelle annonce correspondant à votre recherche":`${more?"Au moins 6":count} nouvelles annonces correspondent à votre recherche`,body:`Recherche « ${s.name} » : ${first.title ?? "nouvelle annonce"}${count>1?` et ${more?"au moins ":""}${count-1} autre(s).`:""}`,actionUrl:`/recherche?${target.toString()}`,metadata:{savedSearchId:s.id,matchCount:count,matchCountIsLowerBound:more,listingIds:matches.map(x=>x.id),source:"SAVED_SEARCH"},dedupeKey:`saved-search:${s.id}:digest:${matches.map(x=>x.id).join(":")}`.slice(0,240)});
         searchAlerts++;
       }
       await prisma.$executeRawUnsafe(`UPDATE "SavedSearch" SET "lastRunAt"=$2 WHERE "id"=$1 AND "alertEnabled"=TRUE AND "lastRunAt" IS NOT DISTINCT FROM $3::timestamp`,s.id,cutoff,s.lastRunAt);
@@ -174,12 +181,12 @@ export async function registerAccountEngagementRoutes(app: FastifyInstance) {
 
   app.get("/account/notifications", async (request, reply) => {
     const user = await requireListingUser(request, reply); if (!user) return;
-    const query=z.object({includeRead:z.coerce.boolean().default(false),limit:z.coerce.number().int().min(1).max(200).default(100)}).safeParse(request.query??{});
+    const query=z.object({includeRead:z.enum(["true","false"]).default("false").transform(v=>v==="true"),limit:z.coerce.number().int().min(1).max(200).default(100)}).safeParse(request.query??{});
     if(!query.success)return reply.code(400).send({error:"invalid_request"});
     await prisma.$executeRawUnsafe(`DELETE FROM "UserNotification" WHERE "userId"=$1 AND "readAt" IS NOT NULL AND "readAt"<CURRENT_TIMESTAMP-INTERVAL '90 days'`,user.id);
     const rows = query.data.includeRead
-      ? await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(`SELECT "id","kind","title","body","actionUrl","metadata","readAt","createdAt" FROM "UserNotification" WHERE "userId"=$1 ORDER BY "createdAt" DESC LIMIT $2`,user.id,query.data.limit)
-      : await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(`SELECT "id","kind","title","body","actionUrl","metadata","readAt","createdAt" FROM "UserNotification" WHERE "userId"=$1 AND "readAt" IS NULL ORDER BY "createdAt" DESC LIMIT $2`,user.id,query.data.limit);
+      ? await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(`SELECT "id","kind","title","body","actionUrl","metadata","readAt","createdAt" FROM "UserNotification" WHERE "userId"=$1 ORDER BY "createdAt" DESC,id LIMIT $2`,user.id,query.data.limit)
+      : await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(`SELECT "id","kind","title","body","actionUrl","metadata","readAt","createdAt" FROM "UserNotification" WHERE "userId"=$1 AND "readAt" IS NULL ORDER BY "createdAt" DESC,id LIMIT $2`,user.id,query.data.limit);
     const unreadRows=await prisma.$queryRawUnsafe<Array<{count:bigint}>>(`SELECT COUNT(*)::bigint AS "count" FROM "UserNotification" WHERE "userId"=$1 AND "readAt" IS NULL`,user.id);
     return reply.send({ notifications: rows, unread:Number(unreadRows[0]?.count??0n) });
   });
@@ -198,6 +205,7 @@ export async function registerAccountEngagementRoutes(app: FastifyInstance) {
     const parsed=z.object({confirm:z.literal("ALL")}).safeParse(request.body);
     if(!parsed.success)return reply.code(400).send({error:"explicit_confirmation_required"});
     await prisma.$executeRawUnsafe(`UPDATE "UserNotification" SET "readAt"=COALESCE("readAt",CURRENT_TIMESTAMP) WHERE "userId"=$1 AND "readAt" IS NULL`,user.id);
-    return reply.send({read:true,deleted:false,unread:0});
+    const rows=await prisma.$queryRaw<Array<{count:number}>>`SELECT count(*)::int AS count FROM "UserNotification" WHERE "userId"=${user.id} AND "readAt" IS NULL`;
+    return reply.send({read:true,deleted:false,unread:rows[0]?.count??0});
   });
 }
