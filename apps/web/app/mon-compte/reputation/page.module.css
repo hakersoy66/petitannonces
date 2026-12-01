@@ -58,3 +58,11 @@
   .emptyHistory p{font-size:11.5px}
   .disclaimer{margin-top:16px;font-size:11px}
 }
+
+/* Shared account palette: retain semantic status colors. */
+:global(.pa-account-area) .page{background:var(--pa-account-bg)!important;color:var(--pa-account-ink)!important}
+:global(.pa-account-area) .summaryGrid article,:global(.pa-account-area) .earnedPanel,:global(.pa-account-area) .catalogPanel,:global(.pa-account-area) .historyPanel,:global(.pa-account-area) .nextPanel,:global(.pa-account-area) .badgeCard,:global(.pa-account-area) .conditions>div,:global(.pa-account-area) .historyList article,:global(.pa-account-area) .emptyHistory,:global(.pa-account-area) .scoreCard{background:var(--pa-account-card)!important;color:var(--pa-account-ink)!important;border-color:var(--pa-account-line)!important;border-radius:16px;box-shadow:none!important}
+:global(.pa-account-area) .nextIcon,:global(.pa-account-area) .sectionHead>b{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
+:global(.pa-account-area) .summaryGrid small,:global(.pa-account-area) .summaryGrid p,:global(.pa-account-area) .summaryGrid strong em,:global(.pa-account-area) .sectionHead p,:global(.pa-account-area) .nextCopy p,:global(.pa-account-area) .badgeIdentity small,:global(.pa-account-area) .badgeIdentity p,:global(.pa-account-area) .conditions small,:global(.pa-account-area) .cardFoot p,:global(.pa-account-area) .historyList small,:global(.pa-account-area) .emptyHistory p,:global(.pa-account-area) .disclaimer{color:var(--pa-account-muted)!important}
+:global(.pa-account-area) .conditions strong{color:var(--pa-account-ink)!important}
+:global(.pa-account-area) .badgeCard.earned,:global(.pa-account-area) .conditions .conditionDone{border-color:var(--pa-account-green-line)!important}

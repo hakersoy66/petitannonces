@@ -192,7 +192,7 @@ export default function MyListingsPage() {
         <AccountSidebar/>
 
         <section className={styles.content}>
-          <header className={styles.heading}>
+          <header className={styles.heading+" pa-account-hero"}>
             <div>
               <p>Mon espace</p>
               <h1>Mes annonces</h1>

@@ -62,3 +62,10 @@
   .profileIdentity{order:2;min-width:0;flex:1}
   .profileStatus{order:3;margin-left:auto!important;flex:0 0 auto;align-self:center}
 }
+
+/* Shared account palette: retain semantic status colors. */
+:global(.pa-account-area) .page{background:var(--pa-account-bg)!important;color:var(--pa-account-ink)!important}
+:global(.pa-account-area) .profileCard,:global(.pa-account-area) .card{background:var(--pa-account-card)!important;color:var(--pa-account-ink)!important;border-color:var(--pa-account-line)!important;border-radius:16px;box-shadow:none!important}
+:global(.pa-account-area) .profileStatus,:global(.pa-account-area) .avatarUpload,:global(.pa-account-area) .linkActions a{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
+:global(.pa-account-area) .profileCard p,:global(.pa-account-area) .profileIdentity>small,:global(.pa-account-area) .trustHead p,:global(.pa-account-area) .profileStatus span,:global(.pa-account-area) .cardIntro p{color:var(--pa-account-muted)!important}
+:global(.pa-account-area) .avatarUpload,:global(.pa-account-area) .linkActions a{background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}

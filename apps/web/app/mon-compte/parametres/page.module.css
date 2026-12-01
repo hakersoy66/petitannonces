@@ -35,3 +35,10 @@
 
 /* 2026-09-09 mobile/PWA bottom navigation clearance */
 @media(max-width:760px),(display-mode:standalone){.page{min-height:100dvh}.shell{margin-bottom:calc(108px + env(safe-area-inset-bottom))!important}}
+
+/* Shared account palette: retain semantic status colors. */
+:global(.pa-account-area) .page{background:var(--pa-account-bg)!important;color:var(--pa-account-ink)!important}
+:global(.pa-account-area) .card{background:var(--pa-account-card)!important;color:var(--pa-account-ink)!important;border-color:var(--pa-account-line)!important;border-radius:16px;box-shadow:none!important}
+:global(.pa-account-area) .devicePushIcon{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
+:global(.pa-account-area) .cardHead p,:global(.pa-account-area) .pref small,:global(.pa-account-area) .sessions small,:global(.pa-account-area) .devicePushCopy p,:global(.pa-account-area) .devicePushCopy small{color:var(--pa-account-muted)!important}
+:global(.pa-account-area) .outline{background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}

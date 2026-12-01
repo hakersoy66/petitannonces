@@ -55,3 +55,10 @@
 .card,.panel,.securityCard{box-sizing:border-box}
 .error,.message,.notice{border-radius:14px;line-height:1.45;overflow-wrap:anywhere}
 @media(max-width:700px){.content,.card,.panel,.securityCard{min-width:0;max-width:100%}.card,.panel,.securityCard{border-radius:18px!important}.form input,.form select,.form textarea,.form button{font-size:16px!important}.form button,.actions button,.actions a{min-height:44px}.actions{gap:8px;flex-wrap:wrap}}
+
+/* Shared account palette: retain semantic status colors. */
+:global(.pa-account-area) .page{background:var(--pa-account-bg)!important;color:var(--pa-account-ink)!important}
+:global(.pa-account-area) .card,:global(.pa-account-area) .securitySummary article{background:var(--pa-account-card)!important;color:var(--pa-account-ink)!important;border-color:var(--pa-account-line)!important;border-radius:16px;box-shadow:none!important}
+:global(.pa-account-area) .note{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
+:global(.pa-account-area) .statusRow span,:global(.pa-account-area) .session span,:global(.pa-account-area) .session small,:global(.pa-account-area) .metric span,:global(.pa-account-area) .securitySummary span,:global(.pa-account-area) .securitySummary small,:global(.pa-account-area) .form label{color:var(--pa-account-muted)!important}
+:global(.pa-account-area) .secondary{background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
