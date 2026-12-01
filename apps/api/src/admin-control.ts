@@ -352,6 +352,25 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     if (!app.hasContentTypeParser(mime)) app.addContentTypeParser(mime, { parseAs: "buffer", bodyLimit: 15 * 1024 * 1024 }, (_request, body, done) => done(null, body));
   }
 
+  // Independent setting: no overwrite of other site configuration.
+  async function recelNoticeEnabled(){
+    const rows=await prisma.$queryRawUnsafe<Array<{value:unknown}>>(`SELECT "value" FROM "AdminSetting" WHERE "key"='site.recel-notice' LIMIT 1`);
+    const value=rows[0]?.value;return typeof value==="boolean"?value:true;
+  }
+  app.get("/public/recel-notice",async(_request,reply)=>{
+    reply.header("Cache-Control","no-store, max-age=0");return reply.send({enabled:await recelNoticeEnabled()});
+  });
+  app.get("/admin/settings/recel-notice",{preHandler:requireAdminRoles([...SITE_ADMIN])},async(_request,reply)=>{
+    reply.header("Cache-Control","no-store, max-age=0");return reply.send({enabled:await recelNoticeEnabled()});
+  });
+  app.put("/admin/settings/recel-notice",{preHandler:requireAdminRoles([...SITE_ADMIN])},async(request,reply)=>{
+    const parsed=z.object({enabled:z.boolean()}).strict().safeParse(request.body);if(!parsed.success)return reply.code(400).send({error:"invalid_recel_notice_setting"});
+    const actor=await currentAdminId(request);if(!actor)return reply.code(401).send({error:"unauthorized"});
+    await prisma.$executeRawUnsafe(`INSERT INTO "AdminSetting" ("key","value","updatedByUserId","updatedAt") VALUES ('site.recel-notice',$1::jsonb,$2,CURRENT_TIMESTAMP) ON CONFLICT ("key") DO UPDATE SET "value"=EXCLUDED."value","updatedByUserId"=EXCLUDED."updatedByUserId","updatedAt"=CURRENT_TIMESTAMP`,JSON.stringify(parsed.data.enabled),actor);
+    await audit(actor,"RECEL_NOTICE_UPDATED","SITE_SETTINGS","site.recel-notice",{enabled:parsed.data.enabled});
+    return reply.send({saved:true,enabled:parsed.data.enabled});
+  });
+
   app.get("/public/site-config", async (_request, reply) => {
     reply.header("Cache-Control", "public, max-age=30, s-maxage=300, stale-while-revalidate=600");
     const site = await loadSiteSetting().catch(() => siteSchema.parse(DEFAULT_SITE));

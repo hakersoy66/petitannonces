@@ -132,6 +132,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  const [searchSuggestionsLoading,setSearchSuggestionsLoading]=useState(false);
  const [mobileAccountOpen,setMobileAccountOpen]=useState(false);
  const [recelNoticeVisible,setRecelNoticeVisible]=useState(true);
+ const [recelNoticeEnabled,setRecelNoticeEnabled]=useState<boolean|null>(null);
  const [headerPinned,setHeaderPinned]=useState(false);
  const [headerPinnedHeight,setHeaderPinnedHeight]=useState(0);
  const stickyAnchorRef=useRef<HTMLSpanElement|null>(null);
@@ -139,6 +140,13 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  useEffect(()=>{
   try{if(Number(window.localStorage.getItem("pa_recel_notice_hidden_until_v1")??0)>Date.now())setRecelNoticeVisible(false)}catch{}
  },[]);
+ useEffect(()=>{
+  if(pathname!=="/"){setRecelNoticeEnabled(null);return}
+  let alive=true;let controller:AbortController|undefined;
+  async function refresh(){controller?.abort();const next=new AbortController();controller=next;try{const r=await fetch(`${apiBase()}/public/recel-notice`,{cache:"no-store",signal:next.signal});if(!r.ok)throw Error();const d=await r.json();if(alive&&!next.signal.aborted)setRecelNoticeEnabled(d.enabled===true)}catch{if(alive&&!next.signal.aborted)setRecelNoticeEnabled(null)}}
+  void refresh();window.addEventListener("focus",refresh);const interval=window.setInterval(refresh,60000);
+  return()=>{alive=false;controller?.abort();window.removeEventListener("focus",refresh);window.clearInterval(interval)};
+ },[pathname]);
  const closeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const openTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const suggestionTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -176,7 +184,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
    window.removeEventListener("resize",schedule);
    if(frame)window.cancelAnimationFrame(frame);
   };
- },[pathname,recelNoticeVisible]);
+ },[pathname,recelNoticeVisible,recelNoticeEnabled]);
  useEffect(()=>{
   if(initialBrand){headerBrandCache=initialBrand;setBrandResolved(true);if(initialBrand.accentColor)document.documentElement.style.setProperty("--primary",initialBrand.accentColor.toLowerCase()==="#5b4cf0"?"#2563eb":initialBrand.accentColor);return;}
   let mounted=true;
@@ -257,7 +265,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  const activeCategory=moreOpen?null:(categories.find(category=>category.id===activeCategoryId)??null);
  const advice=activeCategory?categoryAdvice(activeCategory):null;
  const headerCategory=categoryHeaderLabel(pathname,categories);
- return <>{recelNoticeVisible&&<aside className={noticeStyles.notice} aria-label="Prévention du recel et signalement">
+ return <>{pathname==="/"&&recelNoticeEnabled===true&&recelNoticeVisible&&<aside className={noticeStyles.notice} aria-label="Prévention du recel et signalement">
   <div className={noticeStyles.inner}>
    <p><strong>Le recel est un délit.</strong> <a href="/lutte-contre-le-recel">Découvrez nos actions</a> et <a href="/signaler-contenu-illicite">comment signaler une annonce.</a></p>
    <button type="button" onClick={()=>{setRecelNoticeVisible(false);try{window.localStorage.setItem("pa_recel_notice_hidden_until_v1",String(Date.now()+7*24*60*60*1000))}catch{}}} aria-label="Fermer cet avertissement"><AppIcon name="xmark"/></button>
