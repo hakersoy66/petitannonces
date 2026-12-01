@@ -4,11 +4,13 @@ import type { FastifyInstance } from "fastify";
 import { deliverUserEvent } from "./notification-delivery.js";
 import { requireAdminRoles } from "./rbac.js";
 import { runObservedJob } from "./job-observability.js";
+import {ensureListingEditSessionTable} from "./listing-edit-session.js";
 import { evaluateListing } from "./publication.js";
 
 const FIRST_DRAFT_DELAY_MINUTES=90;
 const SECOND_DRAFT_DELAY_HOURS=24;
 const WORKER_INTERVAL_MS=15*60_000;
+function retentionHours(){const n=Number(process.env.ABANDONED_DRAFT_RETENTION_HOURS??48);return Number.isFinite(n)?Math.max(1,n):48}
 const ADMIN_ROLES=["SUPER_ADMIN","ADMIN","SUPPORT","MARKETING","MODERATOR"] as const;
 
 type DraftRow={
@@ -72,6 +74,7 @@ async function draftRecoveryState(row:DraftRow){
 
 async function queueDraftReminder(row:DraftRow,stage:"90M"|"24H"){
 
+ const current=await prisma.$queryRawUnsafe<Array<{id:string}>>(`SELECT l.id FROM "Listing" l JOIN "User" u ON u.id=l."sellerId" WHERE l.id=$1 AND l."sellerId"=$2 AND l.status='DRAFT' AND l."updatedAt"=$3 AND u.status='ACTIVE' AND u."emailVerifiedAt" IS NOT NULL AND l."updatedAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-($4::double precision*interval '1 hour')+interval '2 hours' AND NOT EXISTS(SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l.id) AND NOT EXISTS(SELECT 1 FROM "ListingSpamHold" sh WHERE sh."userId"=l."sellerId" AND sh.status IN ('PENDING','REJECTED'))`,row.id,row.sellerId,row.updatedAt,retentionHours());if(!current.length)return false;
  const reminderId=await claim(row.id,row.sellerId,stage);if(!reminderId)return false;
  const state=await draftRecoveryState(row);
  const listingTitle=row.title?.trim()||"votre annonce";
@@ -79,15 +82,16 @@ async function queueDraftReminder(row:DraftRow,stage:"90M"|"24H"){
  const body=state.ready
   ?`« ${listingTitle} » est complète et prête pour la dernière confirmation. Reprenez directement à l’étape Publication pour l’envoyer en modération.`
   :stage==="90M"
-   ?`Vous avez commencé « ${listingTitle} » sans terminer la publication. Votre progression a été conservée pour que vous puissiez reprendre là où vous vous êtes arrêté.`
-   :`Votre brouillon « ${listingTitle} » est toujours disponible. Quelques minutes peuvent suffire pour compléter les informations manquantes et publier l’annonce.`;
+   ?`Vous avez commencé « ${listingTitle} » sans terminer la publication. Reprenez votre brouillon avant sa suppression automatique.`
+   :`Votre brouillon « ${listingTitle} » est toujours disponible. Terminez-le avant sa suppression automatique.`;
  try{
-  await deliverUserEvent({
-   userId:row.sellerId,eventKind:"LISTING",notificationKind:"LISTING",title,body,
+  const delivery=await deliverUserEvent({
+   userId:row.sellerId,eventKind:"LISTING",notificationKind:"LISTING",title,body:body+` Les brouillons non terminés sont supprimés après ${retentionHours()} h d’inactivité.`,
    actionUrl:`/deposer-une-annonce?listingId=${encodeURIComponent(row.id)}&resumeStep=${state.resumeStep}`,
    dedupeKey:`draft-recovery:${row.id}:${stage.toLowerCase()}`,
    metadata:{source:"DRAFT_RECOVERY",listingId:row.id,stage,readyToPublish:state.ready,resumeStep:state.resumeStep,qualityScore:state.qualityScore},
   });
+  if(!delivery.inApp&&!delivery.emailQueued&&!delivery.pushQueued)return false;
   await prisma.$executeRawUnsafe(`UPDATE "DraftRecoveryReminder" SET "queuedAt"=CURRENT_TIMESTAMP,"readyToPublish"=$2,"resumeStep"=$3,"qualityScore"=$4 WHERE "id"=$1`,reminderId,state.ready,state.resumeStep,state.qualityScore);
   return true;
  }catch(error){
@@ -96,75 +100,39 @@ async function queueDraftReminder(row:DraftRow,stage:"90M"|"24H"){
  }
 }
 
-async function queueReadyDraftReminder(row:DraftRow){
- const state=await draftRecoveryState(row);if(!state.ready)return false;
- const reminderId=await claim(row.id,row.sellerId,"READY");if(!reminderId)return false;
- const listingTitle=row.title?.trim()||"votre annonce";
- try{
-  await deliverUserEvent({
-   userId:row.sellerId,eventKind:"LISTING",notificationKind:"LISTING",title:"Votre annonce est prête à publier",
-   body:`« ${listingTitle} » est complète. Il ne reste que la confirmation finale pour l’envoyer en modération.`,
-   actionUrl:`/deposer-une-annonce?listingId=${encodeURIComponent(row.id)}&resumeStep=5`,
-   dedupeKey:`draft-recovery:${row.id}:ready`,
-   metadata:{source:"DRAFT_RECOVERY",listingId:row.id,stage:"READY",readyToPublish:true,resumeStep:5,qualityScore:state.qualityScore},
-  });
-  await prisma.$executeRawUnsafe(`UPDATE "DraftRecoveryReminder" SET "queuedAt"=CURRENT_TIMESTAMP,"readyToPublish"=TRUE,"resumeStep"=5,"qualityScore"=$2 WHERE "id"=$1`,reminderId,state.qualityScore);
-  return true;
- }catch(error){await prisma.$executeRawUnsafe(`DELETE FROM "DraftRecoveryReminder" WHERE "id"=$1`,reminderId).catch(()=>undefined);throw error}
-}
-
 export async function runDraftRecoverySweep(){
- await ensureUserRecoverySchema();
+ await ensureUserRecoverySchema();await ensureListingEditSessionTable();
  return runObservedJob("draft-recovery-sweep",async()=>{
   const qualityRefreshed=await refreshDraftQualitySnapshots().catch(()=>0);
+  // One first reminder, regardless of completion. Legacy READY counts as a first reminder.
   const first=await prisma.$queryRawUnsafe<DraftRow[]>(`
-   SELECT l."id",l."sellerId",l."title",l."updatedAt",l."draftSavedAt",u."email",
-    COALESCE(p."displayName",NULLIF(TRIM(CONCAT_WS(' ',p."firstName",p."lastName")),''),u."email") AS "name"
-   FROM "Listing" l
-   JOIN "User" u ON u."id"=l."sellerId" AND u."status"='ACTIVE'
-   LEFT JOIN "UserProfile" p ON p."userId"=u."id"
+   SELECT l."id",l."sellerId",l."title",l."updatedAt",l."draftSavedAt",u."email",'' AS "name"
+   FROM "Listing" l JOIN "User" u ON u."id"=l."sellerId" AND u."status"='ACTIVE' AND u."emailVerifiedAt" IS NOT NULL
    WHERE l."status"='DRAFT'
-    AND l."updatedAt"<=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '${FIRST_DRAFT_DELAY_MINUTES} minutes'
-    AND l."updatedAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '14 days'
-    AND (COALESCE(length(BTRIM(l."title")),0)>=5 OR COALESCE(length(BTRIM(l."description")),0)>=20 OR EXISTS(SELECT 1 FROM "ListingMedia" lm WHERE lm."listingId"=l."id"))
-    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l."id" AND r."stage"='90M')
-   ORDER BY l."updatedAt" ASC LIMIT 80`);
-  const readyCandidates=await prisma.$queryRawUnsafe<DraftRow[]>(`
-   SELECT l."id",l."sellerId",l."title",l."updatedAt",l."draftSavedAt",u."email",
-    COALESCE(p."displayName",NULLIF(TRIM(CONCAT_WS(' ',p."firstName",p."lastName")),''),u."email") AS "name"
-   FROM "Listing" l
-   JOIN "User" u ON u."id"=l."sellerId" AND u."status"='ACTIVE'
-   LEFT JOIN "UserProfile" p ON p."userId"=u."id"
-   WHERE l."status"='DRAFT'
-    AND l."updatedAt"<=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '${FIRST_DRAFT_DELAY_MINUTES} minutes'
-    AND l."updatedAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '30 days'
-    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l."id" AND r."stage"='READY')
-    AND (COALESCE(length(BTRIM(l."title")),0)>=5 OR COALESCE(length(BTRIM(l."description")),0)>=20 OR EXISTS(SELECT 1 FROM "ListingMedia" lm WHERE lm."listingId"=l."id"))
-   ORDER BY l."updatedAt" ASC LIMIT 80`);
-  let firstQueued=0,secondQueued=0,readyQueued=0,failed=0;
-  for(const row of readyCandidates){try{if(await queueReadyDraftReminder(row))readyQueued++}catch{failed++}}
-  for(const row of first){
-   try{
-    if(await queueDraftReminder(row,"90M")){
-      firstQueued++;
-      if(!row.draftSavedAt)await prisma.$executeRawUnsafe(`UPDATE "Listing" SET "draftSavedAt"=CURRENT_TIMESTAMP WHERE "id"=$1 AND "status"='DRAFT' AND "draftSavedAt" IS NULL`,row.id);
-    }
-   }catch{failed++}
-  }
+    AND l."updatedAt"<=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '90 minutes'
+    AND l."updatedAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-($1::double precision*interval '1 hour')+interval '2 hours'
+    AND (COALESCE(length(BTRIM(l."title")),0)>=5 OR COALESCE(length(BTRIM(l."description")),0)>=20 OR EXISTS(SELECT 1 FROM "ListingMedia" lm WHERE lm."listingId"=l."id" AND lm.status='READY'))
+    AND NOT EXISTS(SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l.id)
+    AND NOT EXISTS(SELECT 1 FROM "ListingSpamHold" sh WHERE sh."userId"=l."sellerId" AND sh.status IN ('PENDING','REJECTED'))
+    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l.id AND r.stage IN ('90M','READY'))
+    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."userId"=l."sellerId" AND r."createdAt">=CURRENT_TIMESTAMP-INTERVAL '12 hours')
+   ORDER BY l."updatedAt" ASC LIMIT 80`,retentionHours());
+  let firstQueued=0,secondQueued=0,failed=0;const contacted=new Set<string>();
+  for(const row of first){if(contacted.has(row.sellerId))continue;try{if(await queueDraftReminder(row,"90M")){firstQueued++;contacted.add(row.sellerId)}}catch{failed++}}
   const second=await prisma.$queryRawUnsafe<DraftRow[]>(`
-   SELECT l."id",l."sellerId",l."title",l."updatedAt",l."draftSavedAt",u."email",
-    COALESCE(p."displayName",NULLIF(TRIM(CONCAT_WS(' ',p."firstName",p."lastName")),''),u."email") AS "name"
-   FROM "Listing" l
-   JOIN "User" u ON u."id"=l."sellerId" AND u."status"='ACTIVE'
-   LEFT JOIN "UserProfile" p ON p."userId"=u."id"
-   WHERE l."status"='DRAFT' AND l."draftSavedAt" IS NOT NULL
-    AND l."updatedAt"<=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '${SECOND_DRAFT_DELAY_HOURS} hours'
-    AND l."updatedAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '30 days'
-    AND EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l."id" AND r."stage"='90M' AND r."queuedAt"<=CURRENT_TIMESTAMP-INTERVAL '24 hours')
-    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l."id" AND r."stage"='24H')
-   ORDER BY l."updatedAt" ASC LIMIT 80`);
-  for(const row of second){try{if(await queueDraftReminder(row,"24H"))secondQueued++}catch{failed++}}
-  return{qualityRefreshed,firstCandidates:first.length,readyCandidates:readyCandidates.length,secondCandidates:second.length,firstQueued,readyQueued,secondQueued,failed};
+   SELECT l."id",l."sellerId",l."title",l."updatedAt",l."draftSavedAt",u."email",'' AS "name"
+   FROM "Listing" l JOIN "User" u ON u."id"=l."sellerId" AND u."status"='ACTIVE' AND u."emailVerifiedAt" IS NOT NULL
+   WHERE l."status"='DRAFT'
+    AND l."updatedAt"<=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '24 hours'
+    AND l."updatedAt">(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-($1::double precision*interval '1 hour')+interval '2 hours'
+    AND EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l.id AND r.stage IN ('90M','READY') AND r."queuedAt"<=CURRENT_TIMESTAMP-INTERVAL '24 hours')
+    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l.id AND r.stage='24H')
+    AND NOT EXISTS(SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l.id)
+    AND NOT EXISTS(SELECT 1 FROM "ListingSpamHold" sh WHERE sh."userId"=l."sellerId" AND sh.status IN ('PENDING','REJECTED'))
+    AND NOT EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."userId"=l."sellerId" AND r."createdAt">=CURRENT_TIMESTAMP-INTERVAL '12 hours')
+   ORDER BY l."updatedAt" ASC LIMIT 80`,retentionHours());
+  for(const row of second){if(contacted.has(row.sellerId))continue;try{if(await queueDraftReminder(row,"24H")){secondQueued++;contacted.add(row.sellerId)}}catch{failed++}}
+  return{qualityRefreshed,firstCandidates:first.length,readyCandidates:0,secondCandidates:second.length,firstQueued,readyQueued:0,secondQueued,failed};
  });
 }
 
@@ -187,7 +155,7 @@ export async function registerUserRecoveryRoutes(app:FastifyInstance){
    prisma.$queryRawUnsafe<Array<any>>(`
     SELECT l."id" AS "listingId",l."sellerId" AS "userId",l."title",l."updatedAt",l."draftSavedAt",u."email",
       COALESCE(p."displayName",NULLIF(TRIM(CONCAT_WS(' ',p."firstName",p."lastName")),''),u."email") AS "name",
-      EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l."id" AND r."stage"='90M' AND r."queuedAt" IS NOT NULL) AS "reminded",
+      EXISTS(SELECT 1 FROM "DraftRecoveryReminder" r WHERE r."listingId"=l."id" AND r."stage" IN ('90M','READY') AND r."queuedAt" IS NOT NULL) AS "reminded",
       COALESCE(rr."readyToPublish",FALSE) AS "readyToPublish",COALESCE(rr."qualityScore",q."score")::int AS "completionScore",rr."resumeStep"
     FROM "Listing" l JOIN "User" u ON u."id"=l."sellerId" AND u."status"='ACTIVE'
     LEFT JOIN "UserProfile" p ON p."userId"=u."id"
@@ -216,7 +184,7 @@ export async function registerUserRecoveryRoutes(app:FastifyInstance){
       AND NOT EXISTS(SELECT 1 FROM "ListingSpamHold" sh WHERE sh."userId"=q."sellerId" AND sh."status" IN ('PENDING','REJECTED')) AND l."updatedAt"<=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '30 minutes' AND q."score"<70 AND ((q."assessedAt" AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'UTC')>=l."updatedAt" AND q."assessedAt">=CURRENT_TIMESTAMP-INTERVAL '30 days'
     ORDER BY q."score" ASC,q."assessedAt" DESC LIMIT 30`),
    prisma.$queryRawUnsafe<Array<any>>(`
-    SELECT COUNT(*) FILTER(WHERE "stage"='90M' AND "queuedAt" IS NOT NULL)::int AS "firstReminders",
+    SELECT COUNT(DISTINCT "listingId") FILTER(WHERE "stage" IN ('90M','READY') AND "queuedAt" IS NOT NULL)::int AS "firstReminders",
       COUNT(*) FILTER(WHERE "stage"='24H' AND "queuedAt" IS NOT NULL)::int AS "secondReminders"
     FROM "DraftRecoveryReminder" WHERE "createdAt">=CURRENT_TIMESTAMP-INTERVAL '30 days'`),
   ]);
@@ -226,7 +194,7 @@ export async function registerUserRecoveryRoutes(app:FastifyInstance){
    CHECKOUT_FAILED:"Échecs de préparation du paiement",
   };
   return reply.send({
-   config:{draftFirstDelayMinutes:FIRST_DRAFT_DELAY_MINUTES,draftSecondDelayHours:SECOND_DRAFT_DELAY_HOURS},
+   config:{draftFirstDelayMinutes:FIRST_DRAFT_DELAY_MINUTES,draftSecondDelayHours:SECOND_DRAFT_DELAY_HOURS,draftRetentionHours:retentionHours()},
    summary:{technicalAlerts:technical.length,abandonedDrafts:drafts.length,readyDrafts:drafts.filter(row=>Boolean(row.readyToPublish)).length,highCompletionDrafts:drafts.filter(row=>Number(row.completionScore??0)>=80).length,abandonedCheckouts:checkouts.length,lowQualityDrafts:quality.length,firstDraftReminders:Number(recoverySummary[0]?.firstReminders??0),secondDraftReminders:Number(recoverySummary[0]?.secondReminders??0)},
    technical:technical.map(row=>({...row,label:eventLabels[String(row.event)]??String(row.event),count:Number(row.count??0)})),
    drafts,

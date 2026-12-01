@@ -5,7 +5,7 @@ import {useVisiblePolling} from "../../lib/use-visible-polling";
 import {AdminIcon} from "../../components/admin-icon";
 
 export type UserAttention={
- config:{draftFirstDelayMinutes:number;draftSecondDelayHours:number};
+ config:{draftFirstDelayMinutes:number;draftSecondDelayHours:number;draftRetentionHours?:number};
  summary:{technicalAlerts:number;abandonedDrafts:number;readyDrafts:number;highCompletionDrafts:number;abandonedCheckouts:number;lowQualityDrafts:number;firstDraftReminders:number;secondDraftReminders:number};
  technical:Array<{userId:string;email:string;name:string;event:string;label:string;count:number;lastAt:string;path:string|null}>;
  drafts:Array<{listingId:string;userId:string;title:string|null;updatedAt:string;draftSavedAt:string|null;email:string;name:string;reminded:boolean;readyToPublish:boolean;completionScore:number|null;resumeStep:number|null}>;
@@ -19,10 +19,10 @@ const ago=(value:string)=>{const ms=Math.max(0,Date.now()-new Date(value).getTim
 
 export function UserAttentionPanel({initialData}:{initialData:UserAttention|null}){
  const[data,setData]=useState(initialData);
- const[busy,setBusy]=useState(false),[loadError,setLoadError]=useState(false);
+ const[busy,setBusy]=useState(false),[loadError,setLoadError]=useState(false),[runMessage,setRunMessage]=useState("");
  async function reload(){try{const r=await fetch("/api/admin/user-attention",{credentials:"include",cache:"no-store"});if(!r.ok)throw Error();setData(await r.json() as UserAttention);setLoadError(false)}catch{setLoadError(true)}}
  useVisiblePolling<UserAttention>("/api/admin/user-attention",30000,v=>{setData(v);setLoadError(false)},()=>setLoadError(true));
- async function runRecovery(){setBusy(true);try{await fetch("/api/admin/user-attention/run-draft-recovery",{method:"POST",credentials:"include"});await reload()}finally{setBusy(false)}}
+ async function runRecovery(){if(busy||!window.confirm("Vérifier les brouillons éligibles et envoyer les rappels selon les préférences des utilisateurs ?"))return;setBusy(true);setRunMessage("");try{const r=await fetch("/api/admin/user-attention/run-draft-recovery",{method:"POST",credentials:"include"});if(!r.ok)throw Error();setRunMessage("Vérification terminée. Les rappels éligibles ont été traités.");await reload()}catch{setRunMessage("La vérification a échoué. Réessayez.")}finally{setBusy(false)}}
  const items=useMemo(()=>{
   if(!data)return[];
   const out:Array<{key:string;kind:"error"|"draft"|"checkout"|"quality";title:string;name:string;detail:string;time:string;href:string;badge:string}>=[];
@@ -45,7 +45,8 @@ export function UserAttentionPanel({initialData}:{initialData:UserAttention|null
    <a href="/analytics"><small>Checkouts abandonnés</small><strong>{n(data?.summary.abandonedCheckouts??0)}</strong><span>≥ 30 min</span></a>
    <a href="#attention-list"><small>Qualité faible</small><strong>{n(data?.summary.lowQualityDrafts??0)}</strong><span>score &lt; 70</span></a>
   </div>
-  <div className="admin-attention-meta"><span>{n(data?.summary.firstDraftReminders??0)} rappel(s) brouillon à 90 min</span><span>{n(data?.summary.secondDraftReminders??0)} second(s) rappel(s) à 24 h</span><span>Actualisation automatique · 30 s</span></div>
+  <div className="admin-attention-meta"><span>{n(data?.summary.firstDraftReminders??0)} rappel(s) brouillon à 90 min</span><span>{n(data?.summary.secondDraftReminders??0)} second(s) rappel(s) à 24 h</span><span>Suppression après {data.config.draftRetentionHours??48} h d’inactivité</span><span>Actualisation automatique · 30 s</span></div>
+  {runMessage&&<p role="status">{runMessage}</p>}
   <div id="attention-list" className="admin-attention-list">{items.length===0?<div className="admin-attention-empty"><AdminIcon name="check"/><div><strong>Aucun utilisateur ne nécessite d’intervention immédiate.</strong><small>Les nouveaux signaux apparaîtront automatiquement ici.</small></div></div>:items.map(item=><a href={item.href} className={"admin-attention-row "+item.kind} key={item.key}><span className="admin-attention-icon"><AdminIcon name={item.kind==="error"?"warning":item.kind==="checkout"?"wallet":item.kind==="draft"?"list":"growth"}/></span><span className="admin-attention-copy"><strong>{item.title}</strong><small>{item.name}</small><em>{item.detail}</em></span><span className="admin-attention-time">{ago(item.time)}</span><b>{item.badge}</b><span className="admin-attention-arrow">›</span></a>)}</div>
  </section>
 }
