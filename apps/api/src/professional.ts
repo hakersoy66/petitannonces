@@ -519,21 +519,28 @@ export async function registerProfessionalRoutes(app: FastifyInstance) {
   app.get("/public/stores/:slug", async (request, reply) => {
     const parsed = z.object({ slug: z.string().min(1).max(80) }).safeParse(request.params);
     if (!parsed.success) return reply.code(400).send({ error: "invalid_slug" });
+    const query=z.object({q:z.string().trim().max(120).optional(),category:z.string().max(100).optional(),minPrice:z.coerce.number().min(0).max(10000000).optional(),maxPrice:z.coerce.number().min(0).max(10000000).optional(),sort:z.enum(["recent","price_asc","price_desc"]).default("recent"),page:z.coerce.number().int().min(1).max(10000).default(1),limit:z.coerce.number().int().min(1).max(48).default(48)}).safeParse(request.query??{});
+    if(!query.success)return reply.code(400).send({error:"invalid_catalog_filters"});const q=query.data;
+    if(q.minPrice!==undefined&&q.maxPrice!==undefined&&q.minPrice>q.maxPrice)return reply.code(400).send({error:"invalid_price_range"});
+    const filter={status:"PUBLISHED" as const,...(q.q?{title:{contains:q.q,mode:"insensitive" as const}}:{}),...(q.category?{category:{slug:q.category}}:{}),...(q.minPrice!==undefined||q.maxPrice!==undefined?{priceMinor:{...(q.minPrice!==undefined?{gte:Math.round(q.minPrice*100)}:{}),...(q.maxPrice!==undefined?{lte:Math.round(q.maxPrice*100)}:{})}}:{})};
+    const ordering=q.sort==="recent"?[{publishedAt:"desc" as const},{id:"asc" as const}]:[{priceMinor:{sort:q.sort==="price_asc"?"asc" as const:"desc" as const,nulls:"last" as const}},{id:"asc" as const}];
     const store = await prisma.store.findFirst({
       where: { slug: parsed.data.slug, status: "ACTIVE" },
       include: {
         owner: { select: { id: true, createdAt: true } },
         business: { select: { legalName: true, tradeName: true, siren: true, siret: true, verificationStatus: true } },
-        listings: { where: { status: "PUBLISHED" }, select: { id: true, sellerId: true, title: true, slug: true, priceMinor: true, currency: true, city: true, publishedAt: true, category: { select: { name: true, slug: true, domain: true } }, vehicle: { select: { modelYear: true, mileageKm: true, fuel: true } }, property: { select: { surfaceM2: true, rooms: true, transactionType: true } } }, orderBy: { publishedAt: "desc" }, take: 48 },
+        listings: { where: filter, select: { id: true, sellerId: true, title: true, slug: true, priceMinor: true, currency: true, city: true, publishedAt: true, category: { select: { name: true, slug: true, domain: true } }, vehicle: { select: { modelYear: true, mileageKm: true, fuel: true } }, property: { select: { surfaceM2: true, rooms: true, transactionType: true } } }, orderBy: ordering, skip:(q.page-1)*q.limit,take:q.limit },
       },
     });
     if (!store) return reply.code(404).send({ error: "store_not_found" });
-    const [enrichedListings, reviewRows, completedRows, recentReviews, activeListingRows] = await Promise.all([
+    const [enrichedListings, reviewRows, completedRows, recentReviews, activeListingRows, filteredTotal, categoryRows] = await Promise.all([
       enrichItems(store.listings),
       prisma.$queryRawUnsafe<Array<{count:bigint;average:number|null}>>(`SELECT COUNT(*)::bigint AS "count",AVG(r."rating")::float AS "average" FROM "MarketplaceReview" r JOIN "MarketplaceOrder" o ON o."id"=r."orderId" AND o."status"='COMPLETED' WHERE r."revieweeId"=$1 AND r."direction"='BUYER_TO_SELLER'`, store.ownerId),
       prisma.$queryRawUnsafe<Array<{count:bigint}>>(`SELECT COUNT(*)::bigint AS "count" FROM "MarketplaceOrder" WHERE "sellerId"=$1 AND "status"='COMPLETED'`, store.ownerId),
       prisma.$queryRawUnsafe<Array<{id:string;rating:number;comment:string|null;createdAt:Date;reviewerName:string}>>(`SELECT r."id",r."rating",r."comment",r."createdAt",COALESCE(p."displayName",p."firstName",'Membre Petit Annonces') AS "reviewerName" FROM "MarketplaceReview" r JOIN "MarketplaceOrder" o ON o."id"=r."orderId" AND o."status"='COMPLETED' LEFT JOIN "UserProfile" p ON p."userId"=r."reviewerId" WHERE r."revieweeId"=$1 AND r."direction"='BUYER_TO_SELLER' AND r."comment" IS NOT NULL AND length(trim(r."comment"))>0 ORDER BY r."createdAt" DESC LIMIT 6`,store.ownerId),
       prisma.$queryRawUnsafe<Array<{count:bigint}>>(`SELECT COUNT(*)::bigint AS "count" FROM "Listing" WHERE "storeId"=$1 AND "status"='PUBLISHED'`,store.id),
+      prisma.listing.count({where:{...filter,storeId:store.id}}),
+      prisma.listing.findMany({where:{storeId:store.id,status:"PUBLISHED"},distinct:["categoryId"],select:{category:{select:{slug:true,name:true}}}}),
     ]);
     const reviewCount = Number(reviewRows[0]?.count ?? 0n);
     const reviewAverage = reviewRows[0]?.average ?? null;
@@ -541,6 +548,6 @@ export async function registerProfessionalRoutes(app: FastifyInstance) {
     const activeListings = Number(activeListingRows[0]?.count ?? 0n);
     const verified = store.isVerified || store.business?.verificationStatus === "VERIFIED";
     const trust = calculateTrustScore({ verified, reviewCount, reviewAverage, completedSales, memberSince: store.owner.createdAt });
-    return reply.send({ store: { ...store, activeListings, listings: enrichedListings, reputation: { reviewCount, reviewAverage, completedSales, trust, recentReviews } } });
+    return reply.send({ catalog:{total:filteredTotal,page:q.page,limit:q.limit,categories:categoryRows.map(x=>x.category).sort((a,b)=>a.name.localeCompare(b.name,"fr"))},store: { ...store, activeListings, listings: enrichedListings, reputation: { reviewCount, reviewAverage, completedSales, trust, recentReviews } } });
   });
 }

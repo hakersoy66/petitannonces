@@ -42,7 +42,7 @@ function MessagesPageInner() {
   const [offerComposerOpen,setOfferComposerOpen]=useState(false);
   const [actionMenuOpen,setActionMenuOpen]=useState(false);
   const [busy, setBusy] = useState(false);
-  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerBusy, setOfferBusy] = useState(false);const offerLock=useRef(false);
   const [error, setError] = useState("");
   const [noticeText,setNoticeText]=useState("");
   const [search, setSearch] = useState("");
@@ -164,10 +164,10 @@ function MessagesPageInner() {
   }
 
   async function sendOffer() {
-    if (!activeId || !offerAmount) return;
+    if (!activeId || !offerAmount || offerLock.current) return;
     const amount = Number(offerAmount.replace(",", "."));
-    if (!Number.isFinite(amount) || amount <= 0) { setError("Montant de l’offre invalide."); return; }
-    setOfferBusy(true); setError("");
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(offerAmount.trim()) || !Number.isFinite(amount) || amount <= 0) { setError("Montant de l’offre invalide."); return; }
+    offerLock.current=true;setOfferBusy(true); setError("");
     try {
       const response = await fetch(`${apiBase()}/conversations/${activeId}/offers`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount, parentOfferId: counterOfferId ?? undefined }) });
       const payload = await response.json().catch(() => ({}));
@@ -175,16 +175,16 @@ function MessagesPageInner() {
       setOfferAmount(""); setCounterOfferId(null); setOfferComposerOpen(false);
       await loadConversations(activeId);
     } catch (err) { const code=err instanceof Error?err.message:"offer_failed"; setError(code === "offers_disabled" ? "Le vendeur n’accepte pas les offres sur cette annonce." : code === "offers_temporarily_restricted" ? "L’envoi d’offres est temporairement limité pour des raisons de sécurité." : code === "offer_rate_limited" ? "Trop d’offres envoyées en peu de temps. Réessayez dans une minute." : code === "offer_cannot_be_countered" ? "Cette offre ne peut plus faire l’objet d’une contre-offre." : "Impossible d’envoyer cette offre."); }
-    finally { setOfferBusy(false); }
+    finally { offerLock.current=false;setOfferBusy(false); }
   }
 
-  async function respondOffer(offerId: string, action: "ACCEPT" | "DECLINE") {
-    setError("");
-    const response = await fetch(`${apiBase()}/offers/${offerId}/respond`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
-    if (!response.ok) { setError("Cette offre ne peut plus être modifiée."); return; }
-    if (activeId) await loadConversations(activeId);
+  async function changeOffer(offerId:string,action:"ACCEPT"|"DECLINE"|"WITHDRAW"){
+    if(offerLock.current)return;if(action==="ACCEPT"&&!window.confirm("Accepter cette offre au montant affiché ? Cette action ne déclenche pas de paiement."))return;
+    offerLock.current=true;setOfferBusy(true);setError("");try{const response=await fetch(`${apiBase()}/offers/${encodeURIComponent(offerId)}/${action==="WITHDRAW"?"withdraw":"respond"}`,{method:"POST",credentials:"include",...(action==="WITHDRAW"?{}:{headers:{"content-type":"application/json"},body:JSON.stringify({action})})});if(!response.ok)throw Error();if(activeId)await loadConversations(activeId)}catch{setError("Impossible de modifier l’offre. Actualisez la conversation avant de réessayer.")}finally{offerLock.current=false;setOfferBusy(false)}
   }
-  async function withdrawOffer(offerId:string){setError("");const response=await fetch(`${apiBase()}/offers/${offerId}/withdraw`,{method:"POST",credentials:"include"});if(!response.ok){setError("Cette offre ne peut plus être retirée.");return;}if(activeId)await loadConversations(activeId);}
+  async function respondOffer(offerId:string,action:"ACCEPT"|"DECLINE"){await changeOffer(offerId,action)}
+  async function withdrawOffer(offerId:string){await changeOffer(offerId,"WITHDRAW")}
+
 
 
   async function uploadAttachment(file:File){if(!activeId)return;setUploading(true);setError("");try{const allowed=["image/jpeg","image/png","image/webp","image/avif","application/pdf"];if(!allowed.includes(file.type)){setError("Formats autorisés : JPG, PNG, WebP, AVIF ou PDF.");return}if(file.size>10*1024*1024){setError("La pièce jointe ne doit pas dépasser 10 Mo.");return}const up=await fetch(`${apiBase()}/conversations/${activeId}/attachments/upload-direct`,{method:"POST",credentials:"include",headers:{"content-type":file.type,"x-file-name":encodeURIComponent(file.name)},body:file});const uj=await up.json().catch(()=>({}));if(!up.ok)throw new Error(uj.error??"upload_failed");const a=uj.attachment;const send=await fetch(`${apiBase()}/conversations/${activeId}/messages`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({body:"",attachmentUrl:a.url,attachmentName:a.fileName,attachmentMime:a.mimeType,attachmentSize:a.sizeBytes})});if(!send.ok)throw new Error("send_failed");await loadConversations(activeId)}catch(err){const code=err instanceof Error?err.message:"upload_failed";setError(code==="conversation_blocked"?"Cette conversation est bloquée.":"La pièce jointe n’a pas pu être envoyée.")}finally{setUploading(false)}}
@@ -242,11 +242,11 @@ function MessagesPageInner() {
                 const mine = message.senderId === me.id;
                 if (message.kind === "OFFER" && message.offer) {
                   const offer = message.offer;
-                  const canRespond = offer.recipientId === me.id && offer.status === "PENDING";
+                  const canRespond = !active.blockedByMe&&!active.blockedMe&&offer.recipientId === me.id && offer.status === "PENDING";
                   const canWithdraw = offer.makerId === me.id && offer.status === "PENDING";
                   const canCheckout = active.buyerId === me.id && offer.status === "ACCEPTED";
                   return <div id={`message-${message.id}`} key={message.id} className={`${styles.offerCard} ${mine ? styles.mineOffer : ""}`}>
-                    <div><span>Offre</span><strong>{money(offer.amountMinor, offer.currency)}</strong></div><p>{mine ? "Vous avez envoyé cette offre." : `${otherName} vous a envoyé une offre.`}</p><small>{dateLabel(message.createdAt)} · {offerStatusLabel[offer.status]??offer.status}</small>{offer.status==="ACCEPTED"&&offer.expiresAt&&<small>Paiement avant le {new Intl.DateTimeFormat("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(offer.expiresAt))}</small>}{canRespond && <div className={styles.offerActions}><button onClick={()=>respondOffer(offer.id,"ACCEPT")}>Accepter</button><button onClick={()=>respondOffer(offer.id,"DECLINE")}>Refuser</button><button onClick={()=>{setCounterOfferId(offer.id);setOfferAmount("");setOfferComposerOpen(true);}}>Contre-offre</button></div>}{canWithdraw&&<div className={styles.offerActions}><button onClick={()=>withdrawOffer(offer.id)}>Retirer mon offre</button></div>}{canCheckout&&<a className={styles.buyOffer} href={`/checkout?listingId=${encodeURIComponent(active.listing.id)}&offerId=${encodeURIComponent(offer.id)}`}>Acheter à ce prix</a>}{offer.status==="ACCEPTED"&&active.sellerId===me.id&&<div className={styles.offerAcceptedSeller}><AppIcon name="circle-check"/><span>Offre acceptée. Le paiement de l’acheteur est maintenant attendu.</span></div>}
+                    <div><span>Offre</span><strong>{money(offer.amountMinor, offer.currency)}</strong></div><p>{mine ? "Vous avez envoyé cette offre." : `${otherName} vous a envoyé une offre.`}</p><small>{dateLabel(message.createdAt)} · {offerStatusLabel[offer.status]??offer.status}</small>{offer.status==="ACCEPTED"&&offer.expiresAt&&<small>Paiement avant le {new Intl.DateTimeFormat("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(offer.expiresAt))}</small>}{canRespond && <div className={styles.offerActions}><button disabled={offerBusy} onClick={()=>respondOffer(offer.id,"ACCEPT")}>Accepter</button><button disabled={offerBusy} onClick={()=>respondOffer(offer.id,"DECLINE")}>Refuser</button><button disabled={offerBusy} onClick={()=>{setCounterOfferId(offer.id);setOfferAmount("");setOfferComposerOpen(true);}}>Contre-offre</button></div>}{canWithdraw&&<div className={styles.offerActions}><button disabled={offerBusy} onClick={()=>withdrawOffer(offer.id)}>Retirer mon offre</button></div>}{canCheckout&&<a className={styles.buyOffer} href={`/checkout?listingId=${encodeURIComponent(active.listing.id)}&offerId=${encodeURIComponent(offer.id)}`}>Acheter à ce prix</a>}{offer.status==="ACCEPTED"&&active.sellerId===me.id&&<div className={styles.offerAcceptedSeller}><AppIcon name="circle-check"/><span>Offre acceptée. Le paiement de l’acheteur est maintenant attendu.</span></div>}
                   </div>;
                 }
                 return <div id={`message-${message.id}`} key={message.id} className={`${styles.messageRow} ${mine ? styles.mine : ""}`}><div className={styles.bubble}>{message.attachmentUrl&&message.attachmentMime?.startsWith("image/")&&<a href={message.attachmentUrl} target="_blank" rel="noreferrer"><img className={styles.messageImage} src={message.attachmentUrl} alt={message.attachmentName??"Photo"}/></a>}{message.attachmentUrl&&!message.attachmentMime?.startsWith("image/")&&<a className={styles.fileCard} href={message.attachmentUrl} target="_blank" rel="noreferrer">📎 {message.attachmentName??"Pièce jointe"}</a>}{message.body&&<p>{message.body}</p>}<small>{dateLabel(message.createdAt)}</small></div></div>;
