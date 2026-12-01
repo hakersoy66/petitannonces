@@ -1,0 +1,31 @@
+import type {FastifyInstance} from "fastify";
+import {prisma} from "@pa/database";
+import {requireListingUser} from "./listing-auth.js";
+import {describeVisual} from "./visual-descriptor.js";
+import {embedVisual,visualCosine,VISUAL_MODEL} from "./visual-ai.js";
+
+type Neighbor={listingId:string;categoryId:string;categoryName:string;categorySlug:string;priceMinor:number|null;currency:string;embedding:number[]};
+export async function smartListingSuggestions(photo:Buffer){
+ if(!await describeVisual(photo).catch(()=>null))throw Error("invalid_photo");
+ const vector=await embedVisual(photo);
+ const rows=await prisma.$queryRawUnsafe<Neighbor[]>(`SELECT l.id AS "listingId",c.id AS "categoryId",c.name AS "categoryName",c.slug AS "categorySlug",l."priceMinor",l.currency,e.embedding FROM "ListingVisualEmbedding" e JOIN "ListingMedia" m ON m.id=e."mediaId" AND m."updatedAt"=e."sourceUpdatedAt" JOIN "Listing" l ON l.id=m."listingId" JOIN "Category" c ON c.id=l."categoryId" JOIN "Category" p ON p.id=c."parentId" LEFT JOIN "Category" gp ON gp.id=p."parentId" WHERE e.model=$1 AND e.embedding IS NOT NULL AND m.status='READY' AND l.status='PUBLISHED' AND l.slug IS NOT NULL AND c."isActive" AND p."isActive" AND (gp.id IS NULL OR gp."isActive") AND c.domain='GENERAL' AND NOT EXISTS (SELECT 1 FROM "Category" child WHERE child."parentId"=c.id AND child."isActive") ORDER BY m."isCover" DESC,m."createdAt" DESC LIMIT 20000`,VISUAL_MODEL);
+ const nearest=new Map<string,Neighbor&{similarity:number}>();
+ for(const row of rows){const similarity=visualCosine(vector,row.embedding);if(similarity<.68)continue;const prev=nearest.get(row.listingId);if(!prev||similarity>prev.similarity)nearest.set(row.listingId,{...row,similarity})}
+ const matches=[...nearest.values()].sort((a,b)=>b.similarity-a.similarity).slice(0,30);
+ const grouped=new Map<string,typeof matches>();for(const m of matches){const group=grouped.get(m.categoryId)??[];group.push(m);grouped.set(m.categoryId,group)}
+ const candidates=[...grouped.values()].filter(g=>g[0]!.similarity>=.80||g.length>=2&&g[0]!.similarity>=.72).sort((a,b)=>(b[0]!.similarity+.025*Math.min(3,b.length))-(a[0]!.similarity+.025*Math.min(3,a.length))).slice(0,3).map(g=>{
+  const top=g[0]!;const prices=g.filter(x=>x.currency==="EUR"&&x.priceMinor!==null&&x.priceMinor>0&&x.similarity>=.72).map(x=>x.priceMinor!).sort((a,b)=>a-b);
+  const quantile=(p:number)=>{const index=(prices.length-1)*p,lo=Math.floor(index),hi=Math.ceil(index);return Math.round(prices[lo]!+(prices[hi]!-prices[lo]!)*(index-lo))};
+  return {categoryId:top.categoryId,categoryName:top.categoryName,categorySlug:top.categorySlug,matchCount:g.length,price:prices.length>=5?{count:prices.length,median:quantile(.5),low:quantile(.25),high:quantile(.75)}:null};
+ });
+ return {mode:"clip" as const,candidates};
+}
+const limits=new Map<string,{count:number;until:number}>();let active=0;
+export async function registerSmartListing(app:FastifyInstance){
+ app.post("/listings/ai-photo-suggestions",{bodyLimit:5*1024*1024},async(req,reply)=>{
+  reply.header("Cache-Control","no-store");const user=await requireListingUser(req,reply);if(!user)return;
+  if(!Buffer.isBuffer(req.body)||!/^image\/(jpeg|png|webp|avif|heic|heif)$/.test(String(req.headers["content-type"]??"").split(";")[0]??""))return reply.code(400).send({error:"invalid_photo"});
+  const now=Date.now();for(const [k,v] of limits)if(v.until<=now)limits.delete(k);const entry=limits.get(user.id)??{count:0,until:now+60_000};if(active>=2||entry.count>=5||limits.size>=10000&&!limits.has(user.id))return reply.code(429).send({error:"photo_rate_limited"});entry.count++;limits.set(user.id,entry);active++;
+  try{return reply.send(await smartListingSuggestions(req.body))}catch(e){if(e instanceof Error&&e.message==="invalid_photo")return reply.code(400).send({error:"invalid_photo"});return reply.code(503).send({error:"photo_unavailable"})}finally{active--}
+ });
+}

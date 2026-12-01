@@ -110,8 +110,9 @@ function uploadDirectWithProgress(url: string, file: File, mimeType: string, onP
   });
 }
 
-export function ListingPhotoUploader({ listingId, onStateChange, onLocalFilesChange }: { listingId?: string; onStateChange?: (state: { readyCount: number; uploading: boolean; coverUrl: string | null }) => void; onLocalFilesChange?: (files: Array<{ file: File; mimeType: string }>) => void }) {
+export function ListingPhotoUploader({ listingId, onStateChange, onLocalFilesChange, suggestedFile, onSuggestedFileUsed }: { suggestedFile?:File|null; onSuggestedFileUsed?:()=>void; listingId?: string; onStateChange?: (state: { readyCount: number; uploading: boolean; coverUrl: string | null }) => void; onLocalFilesChange?: (files: Array<{ file: File; mimeType: string }>) => void }) {
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [mediaLoaded,setMediaLoaded]=useState(!listingId),[suggestionBusy,setSuggestionBusy]=useState(false);const suggestionLock=useRef(false);
   const [message, setMessage] = useState<string>(listingId ? "" : "Le brouillon sera créé avant l’envoi définitif des photos.");
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const dragIndex = useRef<number | null>(null);
@@ -126,13 +127,13 @@ export function ListingPhotoUploader({ listingId, onStateChange, onLocalFilesCha
 
   useEffect(() => {
     if (!listingId) return;
-    let cancelled = false;
+    setMediaLoaded(false);let cancelled = false;
     fetch(`${apiBase()}/listings/${encodeURIComponent(listingId)}/media`, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(`media_${response.status}`);
         return response.json() as Promise<{ media: MediaItem[] }>;
       })
-      .then((payload) => { if (!cancelled) setItems(payload.media); })
+      .then((payload) => { if (!cancelled){setItems(payload.media);setMediaLoaded(true)} })
       .catch(() => { if (!cancelled) setMessage("Impossible de charger les photos existantes pour le moment."); });
     return () => { cancelled = true; };
   }, [listingId]);
@@ -215,6 +216,7 @@ export function ListingPhotoUploader({ listingId, onStateChange, onLocalFilesCha
     }
   }
 
+  async function useSuggestedPhoto(){if(!suggestedFile||!mediaLoaded||suggestionLock.current||uploading)return;suggestionLock.current=true;setSuggestionBusy(true);try{const result=await uploadFile(suggestedFile,items.length,!items.some(item=>item.isCover));if(result==="ready")onSuggestedFileUsed?.()}catch{setMessage("Impossible d’ajouter cette photo. Réessayez.")}finally{suggestionLock.current=false;setSuggestionBusy(false)}}
   async function persistOrder(next: MediaItem[], coverId?: string): Promise<boolean> {
     setItems(next.map((item, index) => ({ ...item, sortOrder: index * 10, isCover: item.id === coverId })));
     if (!listingId) return true;
@@ -277,6 +279,7 @@ export function ListingPhotoUploader({ listingId, onStateChange, onLocalFilesCha
 
   return (
     <div className={styles.wrapper}>
+      {suggestedFile&&<div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center",justifyContent:"space-between",padding:12,border:"1px solid #dce5f2",borderRadius:12,marginBottom:10}}><span>Votre photo analysée est prête à être ajoutée.</span><button type="button" disabled={!mediaLoaded||suggestionBusy||uploading} onClick={()=>void useSuggestedPhoto()} style={{minHeight:44,background:"#1949b8",color:"#fff",border:0,borderRadius:10,padding:"8px 12px"}}>{suggestionBusy?"Envoi…":"Utiliser cette photo"}</button></div>}
       <div
         className={`${styles.dropzone} ${isDraggingFiles ? styles.dragActive : ""}`}
         onDragEnter={(event) => { event.preventDefault(); setIsDraggingFiles(true); }}
