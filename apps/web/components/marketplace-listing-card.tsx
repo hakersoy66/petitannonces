@@ -13,7 +13,7 @@ type SellerReputation={
   cardBadges?:Array<{code:string;label:string;shortLabel:string;description:string;icon:AppIconName}>;
 };
 
-type CardItem={
+export type CardItem={
   id:string;slug:string|null;title:string|null;priceMinor:number|null;currency:string;city:string|null;imageUrl:string|null;
   category:{name:string;slug:string;domain:string};
   vehicle?:{modelYear?:number|null;mileageKm?:number|null;fuel?:string|null}|Record<string,unknown>|null;
