@@ -12,9 +12,10 @@ const operations=[...top,"SUPPORT","MODERATOR","COMPLIANCE"];
 const notifications=[...top,"MARKETING","SUPPORT"];
 const fulfillment=[...top,"MARKETING","COMPLIANCE"];
 
-export const adminNavGroups:AdminNavGroup[]=[
+const originalGroups:AdminNavGroup[]=[
  {label:"Pilotage",items:[
   {icon:"dashboard",label:"Tableau de bord",href:"/"},
+  {icon:"chart",label:"Pilotage & performance",href:"/performance",roles:top},
   {icon:"bell",label:"Centre de notifications",href:"/alerts"},
   {icon:"list",label:"Tâches administratives",href:"/tasks"},
   {icon:"settings",label:"Automatisation",href:"/tasks/automation",roles:top},
@@ -67,6 +68,18 @@ export const adminNavGroups:AdminNavGroup[]=[
   {icon:"audit",label:"Journal admin",href:"/audit",roles:top},
  ]},
 ];
+
+// Keep every original route and its access rules, while grouping by daily workflow.
+const groupedRoutes:Array<[string,string[]]>=[
+ ["Pilotage",["/","/performance","/alerts","/tasks"]],
+ ["Annonces & utilisateurs",["/moderation","/listings","/users","/professionals","/crm","/support","/inbox","/bulk"]],
+ ["Ventes & finances",["/finance","/finance/wallets","/hbx-bookings","/suppliers","/marketplace-health"]],
+ ["Marketing & analyses",["/analytics","/reports","/growth","/loyalty","/seo","/google-merchant","/emploi-analytics","/commercial","/commercial/black-friday","/influenceurs"]],
+ ["Sécurité & conformité",["/risk","/dsa","/blocked-users","/inspection","/security","/audit"]],
+ ["Site & automatisation",["/content","/settings","/categories","/intelligence-artificielle","/notifications","/tasks/automation","/integrations","/imports","/mobile-ui","/mobile-release","/system"]],
+];
+const originalItems=originalGroups.flatMap(g=>g.items);const byHref=new Map(originalItems.map(i=>[i.href,i]));const grouped=new Set(groupedRoutes.flatMap(([,paths])=>paths));
+export const adminNavGroups:AdminNavGroup[]=[...groupedRoutes.map(([label,paths])=>({label,items:paths.flatMap(href=>{const item=byHref.get(href);return item?[item]:[]})})),...originalGroups.map(g=>({...g,items:g.items.filter(i=>!grouped.has(i.href))})).filter(g=>g.items.length)];
 
 export function visibleAdminGroups(userRoles:readonly string[]):AdminNavGroup[]{
  return adminNavGroups.map(group=>({...group,items:group.items.filter(item=>!item.roles||item.roles.some(role=>userRoles.includes(role)))})).filter(group=>group.items.length>0);

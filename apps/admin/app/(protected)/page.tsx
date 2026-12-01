@@ -52,6 +52,7 @@ export default async function AdminHome(){
   ["list","Annonces","/listings"],
   ["users","Utilisateurs","/users"],
   ["store","Professionnels","/professionals"],
+  ["chart","Pilotage & performance","/performance"],
   ["chart","Analytics","/analytics"],
   ["search","SEO","/seo"],
   ["server","État du système","/system"],
@@ -65,15 +66,9 @@ export default async function AdminHome(){
  return <div className="admin-home-simple admin-workspace-home">
   <header className="admin-workspace-hero">
    <div><span className="admin-workspace-eyebrow">ESPACE DE GESTION</span><h1>Tableau de bord</h1><p>Retrouvez les actions du jour et les chiffres essentiels de votre marketplace.</p></div>
-   <div className="admin-workspace-hero-actions"><span className={`admin-badge ${d?"green":"orange"}`}>{d?"Données chargées":"Données indisponibles"}</span>{allowedPaths.has("/analytics")&&<a href="/analytics" className="admin-btn"><AdminIcon name="chart"/>Rapports</a>}</div>
+   <div className="admin-workspace-hero-actions"><span className={`admin-badge ${d?"green":"orange"}`}>{d?"Données chargées":"Données indisponibles"}</span>{allowedPaths.has("/performance")?<a href="/performance" className="admin-btn"><AdminIcon name="chart"/>Pilotage & performance</a>:allowedPaths.has("/analytics")&&<a href="/analytics" className="admin-btn"><AdminIcon name="chart"/>Rapports</a>}</div>
   </header>
   {!d&&<div className="admin-flash system-attention" role="status">Les données sont indisponibles. <a href="/">Réessayer</a></div>}
-  <section className="admin-workspace-section">
-   <div className="admin-workspace-heading"><h2>Vue d’ensemble</h2><span>Activité de la marketplace</span></div>
-   <div className="admin-workspace-metrics">
-    {([["users","Utilisateurs",d?n(k.usersTotal):"—",d?`+${n(k.usersToday)} aujourd’hui`:"Données indisponibles","/users"],["list","Annonces publiées",d?n(k.listingsPublished):"—",d?`${n(k.listingsTotal)} annonces au total`:"Données indisponibles","/listings"],["chart","Visites aujourd’hui",aggregate?n(aggregate.today.estimatedEntries??0):"—","Entrées estimées","/analytics"],["wallet","Volume des ventes",d&&financeAllowed?eur(k.gmvMinor):"—",d&&financeAllowed?`${eur(k.platformCommissionMinor)} de commissions`:"Données indisponibles ou accès restreint","/finance"]] as Array<[AdminIconName,string,string,string,string]>).map(([icon,label,value,hint,href])=><article className="admin-card admin-workspace-metric" key={label}><div><span>{label}</span><i><AdminIcon name={icon}/></i></div><strong>{value}</strong><small>{hint}</small>{allowedPaths.has(href)&&<a href={href}>Consulter <span>›</span></a>}</article>)}
-   </div>
-  </section>
   <div className="admin-workspace-columns">
    <section className="admin-card admin-workspace-panel">
     <div className="admin-workspace-heading"><div><h2>À traiter</h2><span>Vos tâches prioritaires</span></div><span className="admin-badge orange">{visiblePriorities.filter(i=>i.value>0).length} rubrique(s)</span></div>
@@ -81,6 +76,12 @@ export default async function AdminHome(){
    </section>
    <DashboardShortcuts items={visibleQuick}/>
   </div>
+  <section className="admin-workspace-section">
+   <div className="admin-workspace-heading"><h2>Vue d’ensemble</h2><span>Activité de la marketplace</span></div>
+   <div className="admin-workspace-metrics">
+    {([["users","Utilisateurs",d?n(k.usersTotal):"—",d?`+${n(k.usersToday)} aujourd’hui`:"Données indisponibles","/users"],["list","Annonces publiées",d?n(k.listingsPublished):"—",d?`${n(k.listingsTotal)} annonces au total`:"Données indisponibles","/listings"],["chart","Visites aujourd’hui",aggregate?n(aggregate.today.estimatedEntries??0):"—","Entrées estimées","/analytics"],["wallet","Volume des ventes",d&&financeAllowed?eur(k.gmvMinor):"—",d&&financeAllowed?`${eur(k.platformCommissionMinor)} de commissions`:"Données indisponibles ou accès restreint","/finance"]] as Array<[AdminIconName,string,string,string,string]>).map(([icon,label,value,hint,href])=><article className="admin-card admin-workspace-metric" key={label}><div><span>{label}</span><i><AdminIcon name={icon}/></i></div><strong>{value}</strong><small>{hint}</small>{allowedPaths.has(href)&&<a href={href}>Consulter <span>›</span></a>}</article>)}
+   </div>
+  </section>
   {viewer?.user?.roles?.some(role=>["SUPER_ADMIN","ADMIN"].includes(role))&&<DashboardDailyReport/>}
   <div className="admin-workspace-columns">
    <section className="admin-card admin-workspace-panel">

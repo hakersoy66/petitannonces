@@ -15,6 +15,7 @@ import { registerAdminSystemRoutes } from "./admin-system.js";
 import { registerAdminSeoRoutes } from "./admin-seo.js";
 import { registerAdminNotificationRoutes } from "./admin-notifications.js";
 import { registerAdminCommercialRoutes } from "./admin-commercial.js";
+import {registerAiUsage,registerAdminPerformance} from "./admin-performance.js";
 import { registerAdminAnalyticsRoutes } from "./admin-analytics.js";
 import { registerMarketplaceHealthRoutes } from "./marketplace-health.js";
 import { registerInfluencerPartnerRoutes } from "./influencer-partners.js";
@@ -156,6 +157,8 @@ app.setErrorHandler((error,request,reply)=>{
 });
 app.addHook("preHandler",spamHoldPreHandler);
 app.addHook("preHandler",systemFeaturePreHandler);
+registerAiUsage(app);
+await registerAdminPerformance(app);
 await registerSystemFeatureRoutes(app);
 await registerHealthRoutes(app);
 await registerListingContentPolicyRoutes(app);
