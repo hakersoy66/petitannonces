@@ -1,11 +1,13 @@
 "use client";
 
 import {useEffect,useMemo,useState} from "react";
-import {AppIcon} from "./app-icon";
+import {AppIcon,type AppIconName} from "./app-icon";
 import styles from "./listing-wizard.module.css";
 
 type PromotionOffer={id:string;code:string;type:string;name:string;description:string|null;priceMinor:number;salePriceMinor?:number|null;blackFriday2026?:boolean;currency:string;durationHours:number|null};
 type WalletReply={wallet?:{balanceMinor:number;currency:string}};
+
+const promotionIcons: Partial<Record<string,AppIconName>>={BUMP:"arrow-up",URGENT:"alert-triangle",GALLERY:"image",FEATURED:"star",SPONSORED:"megaphone"};
 
 const api=()=> (process.env.NEXT_PUBLIC_API_URL??"/api").replace(/\/$/,"");
 const money=(minor:number,currency="EUR")=>new Intl.NumberFormat("fr-FR",{style:"currency",currency,maximumFractionDigits:2}).format(minor/100);
@@ -52,7 +54,7 @@ export function ListingVisibilityStep({
    {loading?<div className={styles.visibilityLoading}>Chargement des options…</div>:products.map(product=>{
     const active=selectedCode===product.code;const isRecommended=recommended?.code===product.code;const canUseCredit=balance>=(product.salePriceMinor??product.priceMinor);
     return <button type="button" key={product.id} className={styles.visibilityChoice+" "+(active?styles.visibilityChoiceActive:"")} onClick={()=>onSelect(product.code,product.name)}>
-     <span className={styles.visibilityChoiceIcon}><AppIcon name={product.type==="URGENT"?"bolt":"sparkles"}/></span>
+     <span className={styles.visibilityChoiceIcon}><AppIcon name={promotionIcons[product.type]??"sparkles"}/></span>
      <div><span className={styles.visibilityChoiceTop}><strong>{product.name}</strong><em>{product.salePriceMinor!=null?<><del style={{color:"#928b94",fontSize:12,marginRight:6}}>{money(product.priceMinor,product.currency)}</del>{money(product.salePriceMinor,product.currency)}</>:money(product.priceMinor,product.currency)}</em></span>
       <span className={styles.visibilityMeta}>{product.blackFriday2026&&<b>Black Friday -50 %</b>}{isRecommended&&<b>Recommandé</b>}<small>{duration(product.durationHours)}</small>{canUseCredit&&<small className={styles.visibilityCreditTag}>Payable avec votre crédit</small>}</span>
       <p>{product.description||"Améliore la visibilité de votre annonce pendant la durée choisie."}</p>
