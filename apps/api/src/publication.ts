@@ -116,6 +116,8 @@ export async function evaluateListing(listingId: string, userId: string) {
   if (animalCessionRequiresProductionApproval(listing.category)&&!(await adminCdaStatuses([listing.id])).get(listing.id)?.verified) warnings.push("animal_cession_requires_cda_production_validation");
   if (!listing.title || listing.title.trim().length < 5) errors.push("title_required");
   if (!listing.description || listing.description.trim().length < 20) errors.push("description_required");
+  const contactIssues=descriptionContactIssues(listing.description);
+  if(contactIssues.email||contactIssues.phone||contactIssues.url)errors.push("listing_description_contacts_forbidden");
   if (!listing.city) errors.push("city_required");
   if (!listing.postalCode) errors.push("postal_code_required");
   if (listing.priceMinor === null) {
@@ -283,7 +285,7 @@ export async function registerPublicationRoutes(app: FastifyInstance) {
     if(receipt)return reply.send({ready:true,status:receipt.status,listing:{id:receipt.targetListingId,status:receipt.status,slug:receipt.slug},idempotent:true});
     const editSession=await editSessionByWorkingId(params.data.id,user.id);
     const currentDraft=await prisma.listing.findFirst({where:{id:params.data.id,sellerId:user.id,status:"DRAFT"},select:{description:true}});
-    if(currentDraft){const contact=descriptionContactIssues(currentDraft.description);if(contact.email||contact.phone)return reply.code(422).send({error:"listing_description_contacts_forbidden",fields:contact,message:"Retirez le numéro de téléphone ou l’adresse e-mail de la description pour continuer."});}
+    if(currentDraft){const contact=descriptionContactIssues(currentDraft.description);if(contact.email||contact.phone||contact.url)return reply.code(422).send({error:"listing_description_contacts_forbidden",fields:contact,message:"Retirez les numéros de téléphone, adresses e-mail et liens Internet de la description pour continuer."});}
     const policyBlock=await rejectListingAttemptForPolicy({request,userId:user.id,listingId:params.data.id});
     if(policyBlock)return reply.code(423).send({error:"listing_content_policy_violation",message:editSession?"Les modifications contiennent un contenu interdit. L’annonce active n’a pas été modifiée.":"L’annonce contient un contenu interdit ou des coordonnées directes. Elle n’a pas été publiée ni conservée comme brouillon.",reasons:policyBlock.signals,redirect:policyBlock.redirect});
 

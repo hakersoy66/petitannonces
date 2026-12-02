@@ -44,9 +44,10 @@ function phoneIn(value:string){
   const labelled=/(?:t[ée]l(?:[ée]phone)?|phone|whatsapp|contact)\s*[:=.-]?\s*(?:\+|00)?\s*\d(?:[\s().-]*\d){7,14}/i;
   return international.test(value)||french.test(value)||labelled.test(value);
 }
+const descriptionUrlPattern = /(?:\b(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:fr|com|net|org|eu|be|ch|uk|de|it|es|nl|io|co|info|biz|me|app|shop|online|site|store|pro|tech|link|tv|xyz|dev|ly|to|cc|tr|us|ca|ru|cn|page|social|website|cloud|digital|paris|immo|services|boutique|contact|marketing)(?![a-z0-9-]))/i;
 export function descriptionContactIssues(description:string|null|undefined){
  const text=String(description??"");
- return{email:emailIn(text),phone:phoneIn(text)};
+ return{email:emailIn(text),phone:phoneIn(text),url:descriptionUrlPattern.test(text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,""))};
 }
 function phraseInNormalized(value:string,phrase:string){return (` ${value} `).includes(` ${normalize(phrase)} `)}
 function prohibitedSignals(titleNorm:string,descriptionNorm:string){

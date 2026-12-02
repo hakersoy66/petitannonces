@@ -10,7 +10,7 @@ import { nativeExternalDigitalBillingEnabled } from "./native-billing-policy.js"
 import { ensureImportLogTable } from "./import-log.js";
 import { ensureSocialGrowthSchema } from "./social-growth.js";
 import { evaluateListing } from "./publication.js";
-import { rejectListingAttemptForPolicy } from "./listing-content-policy.js";
+import { rejectListingAttemptForPolicy, descriptionContactIssues } from "./listing-content-policy.js";
 import { scheduleTrustedListingAutoApproval } from "./auto-approval.js";
 import { queueAdminRoleEmail, queueTransactionalEmail } from "./transactional-email.js";
 
@@ -131,9 +131,11 @@ export async function registerGrowthRoutes(app:FastifyInstance){
  app.get("/promotions/history",async(request,reply)=>{const user=await requireUser(request,reply);if(!user)return;return reply.header("Cache-Control","private, no-store").send(await getPromotionPerformance(user.id))});
  app.get("/promotions/wallet",async(request,reply)=>{const user=await requireUser(request,reply);if(!user)return;return reply.send(await getSiteCredit(user.id))});
  app.post("/listings/:id/promotions",async(request,reply)=>{const user=await requireUser(request,reply);if(!user)return;const params=z.object({id:z.string().min(1)}).safeParse(request.params);const body=z.object({productCode:z.string().min(2).max(60),couponCode:z.string().trim().max(60).optional(),returnMode:z.enum(["WEB","NATIVE"]).optional(),appScheme:z.enum(["petitannonces","petitannonces-development","petitannonces-preview"]).optional().default("petitannonces"),publishAfterPayment:z.boolean().optional().default(false),publicationConsents:z.object({termsAccepted:z.literal(true),rulesAccepted:z.literal(true),accuracyConfirmed:z.literal(true),professionalDisclosureConfirmed:z.literal(true)}).optional()}).safeParse(request.body);if(!params.success||!body.success)return reply.code(400).send({error:"invalid_request"});if(body.data.returnMode==="NATIVE"&&!nativeExternalDigitalBillingEnabled())return reply.code(403).send({error:"native_external_digital_billing_disabled"});const requestedStatus=body.data.publishAfterPayment?"DRAFT":"PUBLISHED";
-   const listing=await prisma.listing.findFirst({where:{id:params.data.id,sellerId:user.id,status:requestedStatus},select:{id:true,title:true}});
+   const listing=await prisma.listing.findFirst({where:{id:params.data.id,sellerId:user.id,status:requestedStatus},select:{id:true,title:true,description:true}});
    if(!listing)return reply.code(404).send({error:"listing_not_found"});
    if(body.data.publishAfterPayment){
+     const contact=descriptionContactIssues(listing.description);
+     if(contact.email||contact.phone||contact.url)return reply.code(422).send({error:"listing_description_contacts_forbidden",fields:contact,message:"Retirez les numéros de téléphone, adresses e-mail et liens Internet de la description pour continuer."});
      if(!body.data.publicationConsents)return reply.code(400).send({error:"publication_consents_required"});
      const edits=await prisma.$queryRawUnsafe<Array<{id:string}>>("SELECT \"id\" FROM \"ListingEditSession\" WHERE \"workingListingId\"=$1 LIMIT 1",listing.id).catch(()=>[]);
      if(edits[0])return reply.code(409).send({error:"promotion_checkout_edit_unsupported"});

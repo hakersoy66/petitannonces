@@ -53,6 +53,7 @@ const labels: Record<string, string> = {
   animal_cession_requires_cda_production_validation: "Contrôle I-CAD non validé. Votre annonce peut être soumise à l’équipe, mais ne pourra pas être publiée avant un contrôle officiel réussi.",
   title_required: "Ajoutez un titre d’au moins 5 caractères.",
   description_required: "Ajoutez une description suffisamment détaillée.",
+  listing_description_contacts_forbidden: "Retirez les numéros de téléphone, adresses e-mail et liens Internet de la description.",
   city_required: "Indiquez la ville où se trouve l’annonce.",
   postal_code_required: "Indiquez le code postal de l’annonce.",
   price_required: "Indiquez le prix de l’annonce.",
@@ -194,7 +195,8 @@ export function ListingPublicationReview({ listingId, promotionCode="", promotio
             setMessage(payload.message??"Votre annonce contient un contenu interdit ou des coordonnées directes.");
             navigateApp(router,payload.redirect??"/compte-suspendu",{replace:true});return;
           }
-          if(payload.error==="duplicate_listing_exists")setMessage(payload.message??"Cette annonce existe déjà dans votre compte.");
+          if(payload.error==="listing_description_contacts_forbidden"){setMessage(payload.message??readable("listing_description_contacts_forbidden"));onFixStep?.(2);}
+          else if(payload.error==="duplicate_listing_exists")setMessage(payload.message??"Cette annonce existe déjà dans votre compte.");
           else if(payload.error==="admin_user_permission_restricted")setMessage(payload.message??"La publication est restreinte par l’administration.");
           else if(payload.error==="professional_plan_listing_limit")setMessage(payload.message??"La limite d’annonces de votre formule est atteinte.");
           else if(payload.error==="professional_free_listing_limit")setMessage(payload.message??"Votre compte professionnel sans abonnement est limité à 10 annonces. Choisissez un abonnement ou libérez une place.");
@@ -230,7 +232,8 @@ export function ListingPublicationReview({ listingId, promotionCode="", promotio
           navigateApp(router,payload.redirect??"/compte-suspendu",{replace:true});
           return;
         }
-        if(payload.error==="duplicate_listing_exists")setMessage(payload.message??"Cette annonce existe déjà dans votre compte. Ouvrez l’annonce existante au lieu d’en publier une seconde.");
+        if(payload.error==="listing_description_contacts_forbidden"){setMessage(payload.message??readable("listing_description_contacts_forbidden"));onFixStep?.(2);}
+          else if(payload.error==="duplicate_listing_exists")setMessage(payload.message??"Cette annonce existe déjà dans votre compte. Ouvrez l’annonce existante au lieu d’en publier une seconde.");
         else if(payload.error==="listing_renewal_required")setMessage(payload.freeRenewalAvailable!==false?"Cette annonce a expiré. Activez votre prolongation gratuite depuis Mes annonces avant de la remettre en ligne.":`Cette annonce a expiré. Une prolongation de ${((payload.amountMinor??99)/100).toFixed(2).replace(".",",")} € est requise depuis Mes annonces.`);
         else if(payload.error==="admin_user_permission_restricted")setMessage(payload.message??"La publication est restreinte par l’administration.");
           else if(payload.error==="professional_plan_listing_limit")setMessage(payload.message??"La limite d’annonces de votre formule est atteinte.");
