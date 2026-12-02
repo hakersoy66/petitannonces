@@ -174,7 +174,10 @@ export async function evaluateListing(listingId: string, userId: string) {
   } catch {}
   const shippingSelected = Boolean(commerce?.mondialRelayEnabled || commerce?.colissimoEnabled);
   if (shippingSelected && !commerce?.packageWeightG) errors.push("package_weight_required");
-  if (!isVacation && commerce && !commerce.handDeliveryEnabled && !commerce.mondialRelayEnabled && !commerce.colissimoEnabled && !["REAL_ESTATE", "VEHICLE", "JOB", "SERVICE"].includes(listing.category.domain)) warnings.push("no_delivery_method");
+  const requiresImportedDelivery = Boolean(importInfo) && !isVacation && listing.category.domain === "GENERAL";
+  const hasDeliveryMethod = Boolean(commerce?.handDeliveryEnabled || shippingSelected);
+  if (requiresImportedDelivery && !hasDeliveryMethod) errors.push("no_delivery_method");
+  else if (!isVacation && commerce && !hasDeliveryMethod && !["REAL_ESTATE", "VEHICLE", "JOB", "SERVICE"].includes(listing.category.domain)) warnings.push("no_delivery_method");
 
   const qualityIssues:Array<{code:string;label:string;step:number;severity:"HIGH"|"MEDIUM"|"LOW"}> = [];
   const requiredDefs=inheritedRequiredDefinitions.filter(attribute=>!(listing.category.domain === "REAL_ESTATE" && realEstateDedicatedKeys.has(attribute.key)));

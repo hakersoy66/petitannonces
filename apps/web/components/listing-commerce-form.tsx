@@ -80,6 +80,8 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
   const [status, setStatus] = useState(listingId ? "Chargement…" : "Les réglages seront enregistrés dès que le brouillon sera créé.");
   const [dirty, setDirty] = useState(false);
   const [importedPrice, setImportedPrice] = useState(false);
+  const [importedListing,setImportedListing]=useState(false);
+  const [settingsLoaded,setSettingsLoaded]=useState(false);
   const [sellerPaymentReady, setSellerPaymentReady] = useState(true);
   const [priceInsight,setPriceInsight]=useState<PriceInsight|null>(null);
   const [priceInsightLoading,setPriceInsightLoading]=useState(false);
@@ -90,6 +92,8 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
   const securePaymentAllowed = !isVacation && !isTransportService && !["VEHICLE", "REAL_ESTATE"].includes(domain);
   const shippable = !isVacation && !["VEHICLE", "REAL_ESTATE", "JOB", "SERVICE"].includes(domain);
   const shippingSelected = form.mondialRelayEnabled || form.colissimoEnabled;
+  const requiresDelivery=importedListing&&domain==="GENERAL"&&!isVacation;
+  const missingDelivery=shippable&&(requiresDelivery||form.securePaymentEnabled)&&!form.handDeliveryEnabled&&!shippingSelected;
   const priceCopy = listingPriceCopy({ domain, transactionType, isVacation, categorySlug });
   const priceOptional = domain === "SERVICE";
   const priceMinor = useMemo(() => {
@@ -107,6 +111,7 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
 
   useEffect(() => {
     if (!listingId) return;
+    setSettingsLoaded(false);
     let cancelled = false;
     fetch(`${apiBase()}/listings/${encodeURIComponent(listingId)}/commerce-settings`, { credentials: "include" })
       .then(async (response) => {
@@ -152,8 +157,10 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
         });
         setStatus("Réglages chargés.");
         setImportedPrice(Boolean(payload.importInfo && payload.listing.priceMinor != null));
+        setImportedListing(Boolean(payload.importInfo));
+        setSettingsLoaded(true);
         setDirty(false);
-        if (payload.listing.priceMinor != null || (payload.listing.domain === "SERVICE" && payload.configured)) onSaved?.();
+        if (payload.configured && (payload.listing.priceMinor != null || payload.listing.domain === "SERVICE")) onSaved?.();
       })
       .catch(() => { if (!cancelled) setStatus("Impossible de charger les réglages pour le moment."); });
     return () => { cancelled = true; };
@@ -202,6 +209,8 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
 
   async function saveCurrent({ silent = false }: { silent?: boolean } = {}) {
     if(!silent)setValidationAttempted(true);
+    if(!settingsLoaded){if(!silent)setStatus("Impossible de continuer avant le chargement des réglages. Réessayez ou rechargez la page.");return false;}
+    if(missingDelivery){if(!silent)setStatus("Choisissez au moins un mode de remise pour continuer.");return false;}
     if ((!priceOptional && priceMinor == null) || !listingId) { if (!silent) setStatus("Indiquez un prix valide avant de continuer."); return false; }
     if (shippingSelected && !nullableInt(form.packageWeightG)) { if (!silent) setStatus("Choisissez la taille du colis pour proposer la livraison."); return false; }
     try {
@@ -284,9 +293,10 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
         </section>}
       </div>
 
-      {shippable && <div className={`${styles.deliveryPanel} ${validationAttempted&&form.securePaymentEnabled&&!form.handDeliveryEnabled&&!shippingSelected?styles.validationError:""}`} data-validation-error={validationAttempted&&form.securePaymentEnabled&&!form.handDeliveryEnabled&&!shippingSelected?"true":undefined}>
+      {shippable && <div className={`${styles.deliveryPanel} ${validationAttempted&&missingDelivery?styles.validationError:""}`} data-validation-error={validationAttempted&&missingDelivery?"true":undefined}>
         <div className={styles.sectionTitle}><div><span>Remise & livraison</span><h3>Comment l’acheteur récupère-t-il l’article ?</h3></div><small>{shippable ? "Plusieurs choix possibles" : "Remise adaptée à la catégorie"}</small></div>
 
+        {requiresDelivery&&<div className={styles.paymentHint}><AppIcon name="info"/><span>Annonce importée : confirmez vos modes de remise sur Petit Annonces. Les options de livraison du site source ne sont pas activées automatiquement.</span></div>}
         <div className={styles.methods}>
           <label className={`${styles.method} ${form.handDeliveryEnabled ? styles.selected : ""}`}>
             <input type="checkbox" checked={form.handDeliveryEnabled} onChange={() => toggle("handDeliveryEnabled")} />
@@ -301,7 +311,7 @@ export const ListingCommerceForm = forwardRef<ListingCommerceFormHandle, Listing
             <span className={styles.methodIcon}><AppIcon name="truck"/></span><span><span className={styles.carrierBrand}><img src="/brands/chronopost.svg" alt="Chronopost"/></span><b>Livraison à domicile</b><small>Proposez une livraison suivie à l’adresse de l’acheteur.</small></span>
           </label>}
         </div>
-        {validationAttempted&&form.securePaymentEnabled&&!form.handDeliveryEnabled&&!shippingSelected&&<small className={styles.validationText}>Choisissez au moins un mode de remise ou désactivez le paiement sécurisé.</small>}
+        {validationAttempted&&missingDelivery&&<small className={styles.validationText}>{requiresDelivery?"Choisissez au moins un mode de remise pour votre annonce importée.":"Choisissez au moins un mode de remise ou désactivez le paiement sécurisé."}</small>}
 
         {shippable && shippingSelected && <div className={`${styles.packageBox} ${validationAttempted&&shippingSelected&&!packagePreset?styles.validationError:""}`} data-validation-error={validationAttempted&&shippingSelected&&!packagePreset?"true":undefined}>
           <div><b>Choisissez la taille du colis</b><p>Pas besoin de saisir le poids ni les dimensions : choisissez simplement la tranche qui correspond à votre colis.</p></div>

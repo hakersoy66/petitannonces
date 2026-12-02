@@ -795,6 +795,7 @@ function importIssueLabel(code:string){
   if(code==="property_details_required")return "Informations du bien à compléter";
   if(code.includes("dpe")||code.includes("energy")||code.includes("ges"))return "Diagnostic énergétique à compléter";
   if(code==="package_weight_required"||code==="package_dimensions_required")return "Informations colis à compléter";
+  if(code==="no_delivery_method")return "Modes de remise à confirmer";
   return "Information obligatoire à compléter";
 }
 
