@@ -29,6 +29,6 @@ export function ListingDeliverySelector({listingId,city,handAvailable,shippingAv
   </div>
   {selected===null&&<p className={styles.handoverNote}>Contactez le vendeur pour connaître les modalités de remise.</p>}
   {buy&&<ListingCheckoutLink className={styles.buyButton} href={checkoutHref}><AppIcon name="shield"/>Acheter en toute sécurité</ListingCheckoutLink>}
-  <ListingContactActions listingId={listingId} acceptsOffers={acceptsOffers} classNameMessage={buy?styles.offerButton:styles.contactButton} classNameOffer={styles.offerButton} messageLabel="Contacter"/>
+  <ListingContactActions listingId={listingId} acceptsOffers={acceptsOffers} classNameMessage={`${buy?styles.offerButton:styles.contactButton} ${styles.handoverDesktopContact}`} wrapperClassName={`${styles.handoverContactActions} ${!acceptsOffers?styles.handoverContactOnly:""}`} classNameOffer={styles.offerButton} messageLabel="Contacter"/>
  </div>;
 }

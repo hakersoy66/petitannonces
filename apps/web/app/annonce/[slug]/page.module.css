@@ -996,3 +996,9 @@
 .page .handoverBlock :is(.buyButton,.contactButton){border-radius:24px!important;font-size:14px!important}
 @media(max-width:760px){.page .handoverBlock{margin-top:0;padding-top:0;border-top:0}.page .handoverTile>span{font-size:14px}.page .handoverTile{min-height:76px}.page .handoverBlock :is(.buyButton,.contactButton){min-height:48px!important}}
 @media(prefers-reduced-motion:reduce){.page .handoverTile{transition:none}}
+
+/* The mobile action dock already provides contact; keep desktop access and offers. */
+.page .handoverContactActions{display:grid;gap:10px;min-width:0}
+@media(max-width:820px){
+ .page .handoverBlock .handoverDesktopContact,.page .handoverBlock .handoverContactOnly{display:none!important}
+}
