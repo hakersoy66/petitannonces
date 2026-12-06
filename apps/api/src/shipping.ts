@@ -10,6 +10,8 @@ import { claimJobDedupe, runObservedJob } from "./job-observability.js";
 const SESSION_COOKIE = "pa_session";
 const DEFAULT_PROTECTION_HOURS = 48;
 const DEFAULT_PAYOUT_DELAY_DAYS = 21;
+export const STRIPE_PAYOUT_DELAY_DAYS = 10;
+export function sellerPayoutDelayDays(provider:string|null|undefined){return provider==="stripe-connect"?STRIPE_PAYOUT_DELAY_DAYS:Math.max(1,Number(process.env.SELLER_PAYOUT_DELAY_DAYS??DEFAULT_PAYOUT_DELAY_DAYS));}
 function sha256(value: string) { return createHash("sha256").update(value).digest("hex"); }
 async function requireUser(request: FastifyRequest, reply: FastifyReply) {
   const authHeader=typeof request.headers.authorization==="string"?request.headers.authorization.trim():"";const bearer=/^Bearer\s+(.+)$/i.exec(authHeader)?.[1]?.trim()||null;const token=bearer??request.cookies[SESSION_COOKIE];
@@ -20,7 +22,7 @@ async function requireUser(request: FastifyRequest, reply: FastifyReply) {
 }
 async function getOrder(orderId:string){const rows=await prisma.$queryRawUnsafe<Array<Record<string,any>>>(`SELECT * FROM "MarketplaceOrder" WHERE "id"=$1 LIMIT 1`,orderId);return rows[0]??null;}
 function verifyCarrierWebhook(raw:string,signature:string){const secret=process.env.SHIPPING_WEBHOOK_SECRET;if(!secret)return process.env.NODE_ENV!=="production";const expected=createHmac("sha256",secret).update(raw).digest("hex");if(signature.length!==expected.length)return false;return timingSafeEqual(Buffer.from(signature),Buffer.from(expected));}
-export async function openProtectionWindow(orderId:string,deliveredAt:Date){const hours=Math.max(1,Number(process.env.BUYER_PROTECTION_HOURS??DEFAULT_PROTECTION_HOURS));const delayDays=Math.max(1,Number(process.env.SELLER_PAYOUT_DELAY_DAYS??DEFAULT_PAYOUT_DELAY_DAYS));const endsAt=new Date(deliveredAt.getTime()+hours*60*60*1000);const payoutEligibleAt=new Date(deliveredAt.getTime()+delayDays*24*60*60*1000);await prisma.$executeRawUnsafe(`INSERT INTO "BuyerProtectionWindow" ("id","orderId","startsAt","endsAt","payoutEligibleAt") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("orderId") DO NOTHING`,randomUUID(),orderId,deliveredAt,endsAt,payoutEligibleAt);return endsAt;}
+export async function openProtectionWindow(orderId:string,deliveredAt:Date){const hours=Math.max(1,Number(process.env.BUYER_PROTECTION_HOURS??DEFAULT_PROTECTION_HOURS));const order=await getOrder(orderId);const delayDays=sellerPayoutDelayDays(order?.paymentProvider);const endsAt=new Date(deliveredAt.getTime()+hours*60*60*1000);const payoutEligibleAt=new Date(deliveredAt.getTime()+delayDays*24*60*60*1000);await prisma.$executeRawUnsafe(`INSERT INTO "BuyerProtectionWindow" ("id","orderId","startsAt","endsAt","payoutEligibleAt") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("orderId") DO NOTHING`,randomUUID(),orderId,deliveredAt,endsAt,payoutEligibleAt);return endsAt;}
 
 const addressSchema=z.object({name:z.string().trim().min(2).max(120),address1:z.string().trim().min(3).max(160),address2:z.string().trim().max(160).optional(),postalCode:z.string().trim().min(3).max(20),city:z.string().trim().min(2).max(100),countryCode:z.string().trim().length(2).transform(v=>v.toUpperCase()),phone:z.string().trim().max(30).optional(),email:z.string().email().optional()});
 
@@ -114,7 +116,7 @@ export async function registerShippingRoutes(app:FastifyInstance){
       if(status==="DELIVERED"){
         await Promise.all([
           deliverUserEvent({userId:order.buyerId,eventKind:"LISTING",notificationKind:"SYSTEM",title:"Votre colis est livré",body:`La commande ${order.orderNumber} est indiquée comme livrée. Vérifiez l’article : votre protection acheteur de 48 h est maintenant active.`,actionUrl,transactional:true,dedupeKey:`shipping-status:${order.id}:DELIVERED`,metadata:{orderId:order.id,trackingNumber:body.data.trackingNumber,shipmentStatus:"DELIVERED",source:"GENERIC_CARRIER",deliveryRole:"BUYER"}}),
-          deliverUserEvent({userId:order.sellerId,eventKind:"LISTING",notificationKind:"SYSTEM",title:"Commande livrée",body:`La commande ${order.orderNumber} est livrée. La protection acheteur de 48 h est ouverte; le versement vendeur reste programmé à partir du 21e jour après la livraison.`,actionUrl,transactional:true,dedupeKey:`shipping-status:${order.id}:DELIVERED`,metadata:{orderId:order.id,trackingNumber:body.data.trackingNumber,shipmentStatus:"DELIVERED",source:"GENERIC_CARRIER",deliveryRole:"SELLER"}}),
+          deliverUserEvent({userId:order.sellerId,eventKind:"LISTING",notificationKind:"SYSTEM",title:"Commande livrée",body:`La commande ${order.orderNumber} est livrée. La protection acheteur de 48 h est ouverte; le versement vendeur suit la date d’éligibilité affichée dans la commande (10 jours après livraison pour les nouveaux versements Stripe).`,actionUrl,transactional:true,dedupeKey:`shipping-status:${order.id}:DELIVERED`,metadata:{orderId:order.id,trackingNumber:body.data.trackingNumber,shipmentStatus:"DELIVERED",source:"GENERIC_CARRIER",deliveryRole:"SELLER"}}),
         ]).catch(()=>undefined);
       }else{
         const note=common[status];

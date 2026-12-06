@@ -4,8 +4,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { deliverUserEvent } from "./notification-delivery.js";
 import { getRuntimeIntegration } from "./admin-control.js";
 
-const DEFAULT_PROTECTION_HOURS = 48;
-const DEFAULT_PAYOUT_DELAY_DAYS = 21;
+import { openProtectionWindow } from "./shipping.js";
 type ShipmentStatus = "LABEL_CREATED"|"IN_TRANSIT"|"OUT_FOR_DELIVERY"|"DELIVERED"|"EXCEPTION"|"RETURNED"|"LOST"|"CANCELED";
 type RawRequest = FastifyRequest & { rawBody?: string | Buffer };
 
@@ -53,13 +52,7 @@ function eventTimestamp(body:any){
   if(typeof raw==="number")return new Date(raw<10_000_000_000?raw*1000:raw);
   const d=raw?new Date(raw):new Date();return Number.isNaN(d.getTime())?new Date():d;
 }
-async function openProtectionWindow(orderId:string,deliveredAt:Date){
-  const hours=Math.max(1,Number(process.env.BUYER_PROTECTION_HOURS??DEFAULT_PROTECTION_HOURS));
-  const delayDays=Math.max(1,Number(process.env.SELLER_PAYOUT_DELAY_DAYS??DEFAULT_PAYOUT_DELAY_DAYS));
-  const endsAt=new Date(deliveredAt.getTime()+hours*60*60*1000);
-  const payoutEligibleAt=new Date(deliveredAt.getTime()+delayDays*24*60*60*1000);
-  await prisma.$executeRawUnsafe(`INSERT INTO "BuyerProtectionWindow" ("id","orderId","startsAt","endsAt","payoutEligibleAt") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("orderId") DO NOTHING`,randomUUID(),orderId,deliveredAt,endsAt,payoutEligibleAt);
-}
+
 function eventKey(raw:string,tracking:string,status:string,at:Date){return createHash("sha256").update(`${raw}|${tracking}|${status}|${at.toISOString()}`).digest("hex")}
 
 export async function registerSendcloudWebhookRoutes(app:FastifyInstance){
@@ -105,7 +98,7 @@ export async function registerSendcloudWebhookRoutes(app:FastifyInstance){
     if(status==="DELIVERED"){
       await Promise.all([
         deliverUserEvent({userId:order.buyerId,eventKind:"LISTING",notificationKind:"SYSTEM",title:"Votre colis est livré",body:`La commande ${order.orderNumber} est indiquée comme livrée. Vérifiez l’article : votre protection acheteur de 48 h est maintenant active.`,actionUrl,transactional:true,dedupeKey:semanticDedupeKey,metadata:{orderId:order.id,trackingNumber:tracking,shipmentStatus:status,source:"SENDCLOUD",deliveryRole:"BUYER"}}),
-        deliverUserEvent({userId:order.sellerId,eventKind:"LISTING",notificationKind:"SYSTEM",title:"Commande livrée",body:`La commande ${order.orderNumber} est livrée. La protection acheteur de 48 h est ouverte; le versement vendeur reste planifié à partir du 21e jour après la livraison, ce délai incluant la période de protection.`,actionUrl,transactional:true,dedupeKey:semanticDedupeKey,metadata:{orderId:order.id,trackingNumber:tracking,shipmentStatus:status,source:"SENDCLOUD",deliveryRole:"SELLER"}}),
+        deliverUserEvent({userId:order.sellerId,eventKind:"LISTING",notificationKind:"SYSTEM",title:"Commande livrée",body:`La commande ${order.orderNumber} est livrée. La protection acheteur de 48 h est ouverte; le versement vendeur suit la date d’éligibilité affichée dans la commande (10 jours pour les nouveaux versements Stripe), ce délai incluant la période de protection.`,actionUrl,transactional:true,dedupeKey:semanticDedupeKey,metadata:{orderId:order.id,trackingNumber:tracking,shipmentStatus:status,source:"SENDCLOUD",deliveryRole:"SELLER"}}),
       ]);
     }else if(note){for(const userId of new Set([order.buyerId,order.sellerId]))await deliverUserEvent({userId,eventKind:"LISTING",notificationKind:"LISTING",title:note.title,body:note.body,actionUrl,transactional:true,dedupeKey:semanticDedupeKey,metadata:{orderId:order.id,trackingNumber:tracking,shipmentStatus:status,source:"SENDCLOUD"}})}
     return reply.send({received:true,status});

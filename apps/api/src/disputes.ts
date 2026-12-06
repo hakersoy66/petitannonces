@@ -5,6 +5,7 @@ import { z } from "zod";
 import { deliverUserEvent } from "./notification-delivery.js";
 import { issueMarketplaceRefund, retryMarketplaceRefund } from "./payments.js";
 import { ensureReturnWorkflowSchema } from "./return-workflow.js";
+import { sellerPayoutDelayDays } from "./shipping.js";
 import { saveSensitiveEvidence, downloadSensitiveEvidence } from "./private-evidence.js";
 
 const SESSION_COOKIE = "pa_session";
@@ -210,7 +211,7 @@ export async function registerDisputeRoutes(app: FastifyInstance) {
     await prisma.$executeRawUnsafe(`UPDATE "MarketplaceOrder" SET "status"=$1::"OrderStatus","completedAt"=CASE WHEN $1='COMPLETED' THEN COALESCE("completedAt",CURRENT_TIMESTAMP) ELSE NULL END,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=$2`,resumedStatus,order.id);
     if(delivered){
       await prisma.$executeRawUnsafe(`UPDATE "Listing" l SET "status"='SOLD',"updatedAt"=CURRENT_TIMESTAMP FROM "MarketplaceOrder" o WHERE o."id"=$1 AND l."id"=o."listingId" AND l."status"='PUBLISHED'`, order.id);
-      await prisma.$executeRawUnsafe(`UPDATE "BuyerProtectionWindow" SET "confirmationStatus"=CASE WHEN "confirmationStatus"='DISPUTED' THEN 'AUTO_CONFIRMED'::"DeliveryConfirmationStatus" ELSE "confirmationStatus" END,"confirmedAt"=COALESCE("confirmedAt",CURRENT_TIMESTAMP),"payoutEligibleAt"=COALESCE("payoutEligibleAt",$2::timestamp+INTERVAL '21 days'),"updatedAt"=CURRENT_TIMESTAMP WHERE "orderId"=$1`,order.id,shipment!.deliveredAt);
+      await prisma.$executeRawUnsafe(`UPDATE "BuyerProtectionWindow" SET "confirmationStatus"=CASE WHEN "confirmationStatus"='DISPUTED' THEN 'AUTO_CONFIRMED'::"DeliveryConfirmationStatus" ELSE "confirmationStatus" END,"confirmedAt"=COALESCE("confirmedAt",CURRENT_TIMESTAMP),"payoutEligibleAt"=COALESCE("payoutEligibleAt",$2::timestamp+($3::int * INTERVAL '1 day')),"updatedAt"=CURRENT_TIMESTAMP WHERE "orderId"=$1`,order.id,shipment!.deliveredAt,sellerPayoutDelayDays(order.paymentProvider));
     }else{
       await prisma.$executeRawUnsafe(`UPDATE "BuyerProtectionWindow" SET "confirmationStatus"=CASE WHEN "confirmationStatus"='DISPUTED' THEN 'WAITING'::"DeliveryConfirmationStatus" ELSE "confirmationStatus" END,"confirmedAt"=NULL,"updatedAt"=CURRENT_TIMESTAMP WHERE "orderId"=$1`,order.id);
     }
