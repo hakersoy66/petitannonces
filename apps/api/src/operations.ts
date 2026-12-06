@@ -946,6 +946,7 @@ export async function registerOperationsRoutes(app: FastifyInstance) {
     ]);
     const [reputation,reputationHistory]=await Promise.all([getUserReputation(user.id),getReputationBadgeHistory(user.id,30)]);
     const reputationPayload=reputation?{...reputation,history:reputationHistory}:null;
+    const phoneStatus=await prisma.$queryRawUnsafe<Array<{phoneVerifiedAt:Date|null}>>(`SELECT "phoneVerifiedAt" FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`,user.id);
     const canManageListingReview=admin.roles.some((r:{role:string})=>["SUPER_ADMIN","ADMIN"].includes(r.role));
     const listingReviewMode=user.manualListingReview?"DISABLED":canManageListingReview?await getIndividualListingReviewMode(user.id):"DEFAULT";
     const reviewEligibility=canManageListingReview?await evaluateAutoApprovalEligibility(user.id).catch(()=>null):null;
@@ -956,7 +957,7 @@ export async function registerOperationsRoutes(app: FastifyInstance) {
       prisma.listing.groupBy({by:["status"],where:{sellerId:user.id},_count:{_all:true}}),
       getCommercialPermission(user.id)
     ]);
-    return reply.send({canManagePermissions,permissions,commercialPermissions,permissionHistory,listingCounts,canManageListingReview,listingReviewMode,listingReviewEligible:reviewEligibility?.eligible??null,listingReviewReason:reviewEligibility?.reason??null,user:{id:user.id,email:user.email,kind:user.kind,status:user.status,emailVerifiedAt:user.emailVerifiedAt,lastLoginAt:user.lastLoginAt,createdAt:user.createdAt,profile:user.profile,business:user.business,roles:user.roles.map(r=>r.role),manualListingReview:user.manualListingReview,reputation:reputationPayload},wallet:walletRows[0]??{balanceMinor:0,currency:"EUR"},stores:user.stores.map(x=>({...x,listingCount:x._count.listings})),subscriptions:user.subscriptions,listings,orders,tickets,reportsReceived,reportsCreated});
+    return reply.send({canManagePermissions,permissions,commercialPermissions,permissionHistory,listingCounts,canManageListingReview,listingReviewMode,listingReviewEligible:reviewEligibility?.eligible??null,listingReviewReason:reviewEligibility?.reason??null,user:{id:user.id,email:user.email,kind:user.kind,status:user.status,emailVerifiedAt:user.emailVerifiedAt,lastLoginAt:user.lastLoginAt,createdAt:user.createdAt,profile:user.profile?{...user.profile,phoneVerifiedAt:phoneStatus[0]?.phoneVerifiedAt??null}:null,business:user.business,roles:user.roles.map(r=>r.role),manualListingReview:user.manualListingReview,reputation:reputationPayload},wallet:walletRows[0]??{balanceMinor:0,currency:"EUR"},stores:user.stores.map(x=>({...x,listingCount:x._count.listings})),subscriptions:user.subscriptions,listings,orders,tickets,reportsReceived,reportsCreated});
   });
 
   app.post("/admin/listings/:id/complimentary-promotion",async(request,reply)=>{

@@ -74,6 +74,7 @@ const labels: Record<string, string> = {
   no_delivery_method: "Aucun mode de remise n’est sélectionné.",
   rental_dpe_g_requires_eligibility_review: "Ce logement classé G nécessite une vérification d’éligibilité avant location.",
   admin_user_permission_restricted: "La publication est restreinte par l’administration. Contactez l’assistance.",
+  phone_verification_required:"Vérifiez votre téléphone dans Mon compte > Sécurité pour continuer.",
   professional_plan_listing_limit: "La limite d’annonces de votre formule est atteinte.",
   professional_free_listing_limit: "Votre compte professionnel sans abonnement est limité à 10 annonces actives ou en attente de validation.",
   consumer_return_policy_required: "Renseignez la politique de retour applicable à cette annonce professionnelle.",
@@ -158,7 +159,7 @@ export function ListingPublicationReview({ listingId, promotionCode="", promotio
     return true;
   }
 
-  const canPayExtra=Boolean(listingId&&check?.publicationCapacity?.blocked&&!check.errors.length&&!check.duplicate&&!check.renewalRequired&&returnPolicyReady&&!extraBusy&&!publishing);
+  const canPayExtra=Boolean(listingId&&!check?.phoneVerificationRequired&&check?.publicationCapacity?.blocked&&!check.errors.length&&!check.duplicate&&!check.renewalRequired&&returnPolicyReady&&!extraBusy&&!publishing);
   async function payExtra(){
     if(!canPayExtra||!listingId)return;
     setExtraBusy(true);setExtraMessage("");
@@ -259,6 +260,7 @@ export function ListingPublicationReview({ listingId, promotionCode="", promotio
   return (
     <div className={styles.wrapper}>
       {loading && <div className={styles.loading}>Vérification de l’annonce…</div>}
+      {check?.phoneVerificationRequired&&<div className={styles.publishHint}><AppIcon name="info"/><div><strong>Vérifiez votre téléphone pour publier</strong><span>Votre brouillon est conservé. Confirmez votre numéro par SMS puis revenez ici.</span><a href="/mon-compte/securite">Vérifier mon numéro</a></div></div>}
 
       {check && (
         <>

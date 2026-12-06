@@ -9,6 +9,16 @@ function apiBase(){return (process.env.NEXT_PUBLIC_API_URL??"/api").replace(/\/$
 const CANONICAL_ORIGIN="https://petitannonces.fr";
 function safeDestination(path:string){return new URL(safeReturnPath(path)??"/mon-compte",CANONICAL_ORIGIN).href}
 function nextPaint(){return new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))}
+async function destinationAfterLogin(path:string){
+  try{
+    const response=await fetchWithTimeout(`${apiBase()}/account/security`,{credentials:"include",cache:"no-store"},5000);
+    if(response.ok){
+      const data=await response.json();
+      if(data.security?.phoneVerificationRequired)return safeDestination("/mon-compte/securite");
+    }
+  }catch{/* Preserve access if the optional status lookup is temporarily unavailable. */}
+  return safeDestination(path);
+}
 async function fetchWithTimeout(input:RequestInfo|URL,init:RequestInit={},timeoutMs=12000){
   const controller=new AbortController();
   const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
@@ -56,7 +66,7 @@ export function LoginForm({oauthProviders,nextPath,initialOauth2fa=false,initial
       const p=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(p.error??"login_failed");
       if(p.twoFactorRequired&&p.challengeToken){setChallenge(p.challengeToken);if(typeof p.remember==="boolean")setRemember(p.remember);return}
-      window.location.replace(safeDestination(nextPath));
+      window.location.replace(await destinationAfterLogin(nextPath));
     }catch(err){
       const code=err instanceof Error?err.message:"login_failed";
       if(code==="email_verification_required")setNeedsVerification(true);
@@ -70,7 +80,7 @@ export function LoginForm({oauthProviders,nextPath,initialOauth2fa=false,initial
     try{
       const oauth=challenge==="__oauth__";
       const r=await fetchWithTimeout(`${apiBase()}${oauth?"/auth/oauth/2fa/complete":"/auth/2fa/complete"}`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(oauth?{code:twoFactorCode,remember}:{challengeToken:challenge,code:twoFactorCode,remember})});
-      const p=await r.json().catch(()=>({}));if(!r.ok)throw new Error(p.error??"two_factor_failed");window.location.replace(safeDestination(nextPath));
+      const p=await r.json().catch(()=>({}));if(!r.ok)throw new Error(p.error??"two_factor_failed");window.location.replace(await destinationAfterLogin(nextPath));
     }catch(err){const code=err instanceof Error?err.message:"two_factor_failed";setError(code==="invalid_two_factor_code"?"Code d’authentification ou code de secours invalide.":"Vérification impossible. Réessayez.")}finally{setBusy(false)}
   }
 

@@ -7,6 +7,20 @@ import { getTwilioVerifyRuntime } from "./admin-control.js";
 
 const SESSION_COOKIE = "pa_session";
 const OTP_TTL_MS = 10 * 60 * 1000;
+// Existing accounts retain access; newer accounts must verify before sensitive actions.
+const PHONE_VERIFICATION_REQUIRED_FROM = new Date("2026-12-06T00:42:18Z");
+export function requiresPhoneVerification(createdAt:Date){return createdAt>=PHONE_VERIFICATION_REQUIRED_FROM;}
+const phoneProtectedActions=new Set(["/listings/:id/publish","/listings/:id/submit","/listings/:id/promotions","/billing/stripe/extra-listing/checkout","/conversations","/conversations/:id/messages","/conversations/:id/offers","/conversations/:id/attachments/upload-direct","/pro/stores"]);
+export async function phoneVerificationPreHandler(request:FastifyRequest,reply:FastifyReply){
+  if(request.method!=="POST"||!phoneProtectedActions.has(request.routeOptions.url??""))return;
+  const bearer=request.headers.authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
+  const token=request.cookies[SESSION_COOKIE]??bearer;
+  if(!token)return;
+  const session=await prisma.session.findUnique({where:{tokenHash:sha256(token)},select:{revokedAt:true,expiresAt:true,user:{select:{id:true,createdAt:true,status:true}}}});
+  if(!session||session.revokedAt||session.expiresAt<=new Date()||session.user.status!=="ACTIVE"||!requiresPhoneVerification(session.user.createdAt))return;
+  const rows=await prisma.$queryRawUnsafe<Array<{verified:boolean}>>(`SELECT ("phoneVerifiedAt" IS NOT NULL AND "phone" IS NOT NULL) AS verified FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`,session.user.id);
+  if(!rows[0]?.verified)return reply.code(403).send({error:"phone_verification_required",message:"Vérifiez votre numéro de téléphone dans Mon compte > Sécurité pour continuer.",redirect:"/mon-compte/securite"});
+}
 function sha256(value:string){return createHash("sha256").update(value).digest("hex")}
 function normalizePhone(value:string){const compact=value.replace(/[\s().-]/g,"");if(compact.startsWith("00"))return `+${compact.slice(2)}`;if(/^0\d{9}$/.test(compact))return `+33${compact.slice(1)}`;if(/^33\d{9}$/.test(compact))return `+${compact}`;return compact}
 async function requireUser(request:FastifyRequest,reply:FastifyReply){const bearer=request.headers.authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];const token=bearer??request.cookies[SESSION_COOKIE];if(!token){reply.code(401).send({error:"unauthenticated"});return null}const session=await prisma.session.findUnique({where:{tokenHash:sha256(token)},include:{user:{include:{profile:true}}}});if(!session||session.revokedAt||session.expiresAt<=new Date()||session.user.status!=="ACTIVE"){reply.code(401).send({error:"unauthenticated"});return null}return{session,user:session.user}}
@@ -52,7 +66,7 @@ async function markPhoneVerified(userId:string,phone:string){
 }
 
 export async function registerPhoneVerificationRoutes(app:FastifyInstance){
-  app.get("/account/security",async(request,reply)=>{const auth=await requireUser(request,reply);if(!auth)return;const sessions=await prisma.session.findMany({where:{userId:auth.user.id,revokedAt:null,expiresAt:{gt:new Date()}},select:{id:true,userAgent:true,createdAt:true,lastSeenAt:true,expiresAt:true,tokenHash:true},orderBy:{lastSeenAt:"desc"},take:20});const profileRows=await prisma.$queryRawUnsafe<Array<{phone:string|null;phoneVerifiedAt:Date|null}>>(`SELECT "phone","phoneVerifiedAt" FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`,auth.user.id);const profile=profileRows[0]??{phone:null,phoneVerifiedAt:null};return reply.send({security:{email:auth.user.email,emailVerified:Boolean(auth.user.emailVerifiedAt),phone:profile.phone,phoneVerified:Boolean(profile.phoneVerifiedAt),phoneVerifiedAt:profile.phoneVerifiedAt,lastLoginAt:auth.user.lastLoginAt,failedLoginAttempts:auth.user.failedLoginAttempts,lockedUntil:auth.user.lockedUntil},sessions:sessions.map(({tokenHash,...s})=>({...s,current:tokenHash===auth.session.tokenHash}))})});
+  app.get("/account/security",async(request,reply)=>{const auth=await requireUser(request,reply);if(!auth)return;const sessions=await prisma.session.findMany({where:{userId:auth.user.id,revokedAt:null,expiresAt:{gt:new Date()}},select:{id:true,userAgent:true,createdAt:true,lastSeenAt:true,expiresAt:true,tokenHash:true},orderBy:{lastSeenAt:"desc"},take:20});const profileRows=await prisma.$queryRawUnsafe<Array<{phone:string|null;phoneVerifiedAt:Date|null}>>(`SELECT "phone","phoneVerifiedAt" FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`,auth.user.id);const profile=profileRows[0]??{phone:null,phoneVerifiedAt:null};return reply.send({security:{email:auth.user.email,emailVerified:Boolean(auth.user.emailVerifiedAt),phone:profile.phone,phoneVerified:Boolean(profile.phoneVerifiedAt&&profile.phone),phoneVerificationRequired:requiresPhoneVerification(auth.user.createdAt)&&!Boolean(profile.phoneVerifiedAt&&profile.phone),phoneVerifiedAt:profile.phoneVerifiedAt,lastLoginAt:auth.user.lastLoginAt,failedLoginAttempts:auth.user.failedLoginAttempts,lockedUntil:auth.user.lockedUntil},sessions:sessions.map(({tokenHash,...s})=>({...s,current:tokenHash===auth.session.tokenHash}))})});
 
   app.post("/account/phone-verification/request",async(request,reply)=>{
     const auth=await requireUser(request,reply);if(!auth)return;

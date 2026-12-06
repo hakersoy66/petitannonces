@@ -76,7 +76,7 @@ import { registerOperationsRoutes } from "./operations.js";
 import { registerOrderFulfillmentRoutes } from "./order-fulfillment.js";
 import { registerPaymentRoutes } from "./payments.js";
 import { registerPayPalWebhookRoutes } from "./paypal-webhooks.js";
-import { registerPhoneVerificationRoutes } from "./phone-verification.js";
+import { registerPhoneVerificationRoutes, phoneVerificationPreHandler } from "./phone-verification.js";
 import { registerProfessionalRoutes } from "./professional.js";
 import { registerProfessionalDashboardRoutes } from "./pro-dashboard.js";
 import { registerProfessionalImportRoutes } from "./pro-import.js";
@@ -169,6 +169,7 @@ app.setErrorHandler((error,request,reply)=>{
 });
 app.addHook("preHandler",spamHoldPreHandler);
 app.addHook("preHandler",systemFeaturePreHandler);
+app.addHook("preHandler",phoneVerificationPreHandler);
 registerAiUsage(app);
 await registerAdminPerformance(app);
 await registerSystemFeatureRoutes(app);
