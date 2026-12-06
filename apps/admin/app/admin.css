@@ -1073,3 +1073,73 @@ html,body{font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text
  .admin-redesign .admin-workspace-heading .admin-btn{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.admin-redesign .admin-sidebar{transition:none}}
+
+/* Simplified navigation — direct daily actions, one accordion open at a time */
+.admin-redesign .admin-sidebar{background:#fff;color:#203047;border-right:1px solid #e1e6ef}
+.admin-redesign .admin-brand{color:#172137;padding-bottom:15px}
+.admin-redesign .admin-brand-copy span{color:#66758b}
+.admin-redesign .admin-nav-search{background:#f5f7fa;border:1px solid #e1e6ef;color:#53657d}
+.admin-redesign .admin-nav-search input{color:#172137}
+.admin-redesign .admin-nav-search input::placeholder{color:#718096}
+.admin-redesign .admin-nav-search button{color:#52617a}
+.admin-redesign .admin-nav-scroll{scrollbar-color:#d3dbe7 transparent}
+.admin-redesign .admin-simple-nav .admin-nav a{color:#35465f;gap:8px;font-size:13px;font-weight:600;min-height:44px;padding:8px 10px}
+.admin-redesign .admin-simple-nav .admin-nav a:hover,.admin-redesign .admin-simple-nav .admin-nav a.active{background:#e8efff;color:#1949b8;box-shadow:none}
+.admin-redesign .admin-simple-nav .admin-nav-icon,.admin-redesign .admin-simple-nav .admin-nav a.active .admin-nav-icon{background:transparent;box-shadow:none}
+.admin-redesign .admin-simple-nav .admin-nav a.active{font-weight:750}
+.admin-redesign .admin-simple-nav .admin-nav-icon svg{width:19px;height:19px}
+.admin-redesign .admin-primary-nav{gap:2px;margin:0}
+.admin-redesign .admin-sms-nav{display:flex;align-items:center;gap:11px;padding:10px 12px;min-height:44px;background:#edf6f1;border-radius:9px;color:#13704b;text-decoration:none;font-size:13px;font-weight:700;margin:5px 0 0}
+.admin-redesign .admin-sms-nav svg{width:19px;height:19px;flex-shrink:0}
+.admin-redesign .admin-menu-divider{font-size:10px;color:#73839b;letter-spacing:.08em;font-weight:750;padding:20px 10px 7px;border-top:1px solid #edf0f5;margin-top:12px}
+.admin-redesign .admin-simple-nav .admin-nav-group{border:0;margin:0;padding:0}
+.admin-redesign .admin-simple-nav .admin-nav-heading{color:#34465f;font-size:13px;font-weight:650;min-height:44px;padding:9px 10px;border-radius:9px}
+.admin-redesign .admin-simple-nav .admin-nav-heading.current,.admin-redesign .admin-simple-nav .admin-nav-heading:hover{color:#1949b8;background:#f1f5ff}
+.admin-redesign .admin-simple-nav .admin-nav-heading b{color:#6b7b92;font-size:20px}
+.admin-redesign .admin-simple-nav .admin-subnav{margin:0 0 7px 12px;padding-left:7px;border-left:1px solid #dfe6f2}
+.admin-redesign .admin-simple-nav .admin-subnav a{font-size:12px;min-height:40px;padding:8px 6px}
+.admin-redesign .admin-nav-empty{color:#64748b}
+.admin-redesign .admin-sidebar-footer{border-color:#e1e6ef;color:#203047}
+.admin-redesign .admin-profile-text small{color:#63738b}
+.admin-redesign .admin-avatar{background:#e8efff;color:#1949b8}
+.admin-redesign .admin-logout{background:#f4f6fa;color:#44546a;border-color:#e1e6ef}
+@media(max-width:860px){
+ .admin-redesign .admin-sidebar{width:min(310px,86vw);border-radius:0 16px 16px 0}
+ .admin-redesign .admin-sidebar-mobile-head{color:#33465e}
+ .admin-redesign .admin-sidebar-mobile-head button{background:#f4f6fa;color:#263659;border-color:#e1e6ef}
+ .admin-redesign .admin-brand{min-height:48px;padding:6px 5px 10px}
+ .admin-redesign .admin-simple-nav .admin-nav a,.admin-redesign .admin-simple-nav .admin-nav-heading{min-height:46px;font-size:14px}
+ .admin-redesign .admin-simple-nav .admin-subnav a{font-size:13px;min-height:44px}
+ .admin-redesign .admin-sidebar-footer{padding-top:8px}
+ .admin-redesign .admin-workspace-home{gap:12px}
+ .admin-redesign .admin-workspace-hero{background:#fff;border:1px solid #dce5f2;color:#1b2c47;box-shadow:none;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .admin-redesign .admin-workspace-hero h1{color:#1b2c47;font-size:25px;margin:0}
+ .admin-redesign .admin-workspace-hero .admin-workspace-eyebrow{display:none}
+ .admin-redesign .admin-workspace-hero p{display:none}
+ .admin-redesign .admin-workspace-hero-actions{display:none}
+ .admin-redesign .admin-workspace-home .admin-workspace-section{order:-2}
+ .admin-redesign .admin-workspace-home .admin-workspace-operations{order:-3}
+ .admin-redesign .admin-workspace-operations>.admin-workspace-panel:first-child{padding:12px}
+ .admin-redesign .admin-workspace-operations .admin-task-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .admin-redesign .admin-workspace-operations .admin-task-list>a{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:6px;padding:10px 8px;min-height:82px;border:1px solid #e1e6ef;border-radius:10px;background:#fff}
+ .admin-redesign .admin-workspace-operations .admin-task-list>a>div{grid-column:2/4}
+ .admin-redesign .admin-workspace-operations .admin-task-list>a small{font-size:10px;line-height:1.3}
+ .admin-redesign .admin-workspace-operations .admin-task-list>a b{grid-column:2/4;font-size:22px;line-height:1}
+ .admin-redesign .admin-workspace-operations .admin-task-list>a>span{display:none}
+ .admin-redesign .admin-workspace-operations .admin-task-list>a .admin-task-icon{width:29px;height:29px}
+ .admin-redesign .admin-workspace-metric{box-shadow:none;border-radius:12px}
+ .admin-redesign .admin-workspace-metric>a{color:#1949b8}
+ .admin-redesign .admin-workspace-shortcuts>a{background:#f5f8ff;color:#203047;border-color:#e2e9f6}
+ .admin-redesign .admin-workspace-shortcuts svg{color:#1949b8}
+ .admin-redesign .admin-shortcuts-extra{margin-top:10px;border-top:1px solid #edf0f5;padding-top:10px}
+ .admin-redesign .admin-shortcuts-extra summary{display:flex;justify-content:space-between;align-items:center;list-style:none;color:#1949b8;font-size:13px;font-weight:700;min-height:42px;cursor:pointer}
+ .admin-redesign .admin-shortcuts-extra summary::after{content:"+";font-size:20px}
+ .admin-redesign .admin-shortcuts-extra[open] summary::after{content:"−"}
+ .admin-redesign .admin-shortcuts-extra summary::-webkit-details-marker{display:none}
+}
+@media(min-width:861px){
+ .admin-redesign .admin-shortcuts-mobile-only{display:none}
+}
+@media(max-width:860px){
+ .admin-redesign .admin-shortcuts-desktop-only{display:none}
+}
