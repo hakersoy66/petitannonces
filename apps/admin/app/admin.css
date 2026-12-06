@@ -1143,3 +1143,11 @@ html,body{font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text
 @media(max-width:860px){
  .admin-redesign .admin-shortcuts-desktop-only{display:none}
 }
+
+.admin-redesign .admin-alert-records{display:grid;gap:8px;margin:0 0 14px;max-height:420px;overflow:auto;overscroll-behavior:contain}
+.admin-redesign .admin-alert-record{min-width:0;display:grid;gap:5px;border:1px solid #e1e6ef;background:#f8fafc;padding:11px;border-radius:10px}
+.admin-redesign .admin-alert-record>strong{font-size:13px;overflow-wrap:anywhere}
+.admin-redesign .admin-alert-record>small{font-size:11px;color:#64748b}
+.admin-redesign .admin-alert-record>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.admin-redesign .admin-alert-record .admin-btn{min-height:40px;height:auto;padding:8px 10px;text-decoration:none}
+@media(max-width:600px){.admin-redesign .admin-alert-records{max-height:none;overflow:visible}.admin-redesign .admin-alert-record>div{display:grid;grid-template-columns:1fr 1.5fr}.admin-redesign .admin-alert-record .admin-btn{min-height:44px;font-size:12px}}
