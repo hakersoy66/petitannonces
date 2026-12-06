@@ -65,21 +65,15 @@ export async function registerAccountRoutes(app: FastifyInstance) {
     const parsed = profileSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid_request", details: parsed.error.flatten() });
 
-    const currentPhoneRows = parsed.data.phone !== undefined
-      ? await prisma.$queryRawUnsafe<Array<{ phone: string | null }>>(`SELECT "phone" FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`, user.id)
-      : [];
-    const previousPhone = currentPhoneRows[0]?.phone ?? null;
-    const nextPhone = parsed.data.phone ?? null;
-    const phoneChanged = parsed.data.phone !== undefined && previousPhone !== nextPhone;
-
-    const profile = await prisma.userProfile.upsert({
-      where: { userId: user.id },
-      update: parsed.data,
-      create: { userId: user.id, ...parsed.data },
+    const {profile,phoneChanged}=await prisma.$transaction(async tx=>{
+      const currentPhoneRows=parsed.data.phone!==undefined
+        ? await tx.$queryRawUnsafe<Array<{phone:string|null}>>(`SELECT "phone" FROM "UserProfile" WHERE "userId"=$1 FOR UPDATE`,user.id)
+        : [];
+      const phoneChanged=parsed.data.phone!==undefined&&(currentPhoneRows[0]?.phone??null)!==(parsed.data.phone??null);
+      const profile=await tx.userProfile.upsert({where:{userId:user.id},update:parsed.data,create:{userId:user.id,...parsed.data}});
+      if(phoneChanged)await tx.$executeRawUnsafe(`UPDATE "UserProfile" SET "phoneVerifiedAt"=NULL,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1`,user.id);
+      return {profile,phoneChanged};
     });
-    if (phoneChanged) {
-      await prisma.$executeRawUnsafe(`UPDATE "UserProfile" SET "phoneVerifiedAt"=NULL,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1`, user.id);
-    }
 
     return reply.send({ profile, phoneVerificationReset: phoneChanged });
   });

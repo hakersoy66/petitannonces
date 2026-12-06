@@ -9,7 +9,7 @@ const SESSION_COOKIE = "pa_session";
 const OTP_TTL_MS = 10 * 60 * 1000;
 function sha256(value:string){return createHash("sha256").update(value).digest("hex")}
 function normalizePhone(value:string){const compact=value.replace(/[\s().-]/g,"");if(compact.startsWith("00"))return `+${compact.slice(2)}`;if(/^0\d{9}$/.test(compact))return `+33${compact.slice(1)}`;if(/^33\d{9}$/.test(compact))return `+${compact}`;return compact}
-async function requireUser(request:FastifyRequest,reply:FastifyReply){const token=request.cookies[SESSION_COOKIE];if(!token){reply.code(401).send({error:"unauthenticated"});return null}const session=await prisma.session.findUnique({where:{tokenHash:sha256(token)},include:{user:{include:{profile:true}}}});if(!session||session.revokedAt||session.expiresAt<=new Date()||session.user.status!=="ACTIVE"){reply.code(401).send({error:"unauthenticated"});return null}return{session,user:session.user}}
+async function requireUser(request:FastifyRequest,reply:FastifyReply){const bearer=request.headers.authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];const token=bearer??request.cookies[SESSION_COOKIE];if(!token){reply.code(401).send({error:"unauthenticated"});return null}const session=await prisma.session.findUnique({where:{tokenHash:sha256(token)},include:{user:{include:{profile:true}}}});if(!session||session.revokedAt||session.expiresAt<=new Date()||session.user.status!=="ACTIVE"){reply.code(401).send({error:"unauthenticated"});return null}return{session,user:session.user}}
 
 
 async function twilioVerifyPost(resource:"Verifications"|"VerificationCheck",fields:Record<string,string>){
@@ -36,7 +36,20 @@ async function sendViaGateway(phone:string,code:string){
 }
 
 async function consumeLocalChallenges(userId:string){await prisma.$executeRawUnsafe(`UPDATE "PhoneVerificationChallenge" SET "consumedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1 AND "consumedAt" IS NULL`,userId)}
-async function markPhoneVerified(userId:string,phone:string){await prisma.$executeRawUnsafe(`UPDATE "UserProfile" SET "phone"=$2,"phoneVerifiedAt"=CURRENT_TIMESTAMP,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1`,userId,phone)}
+async function phoneUsedByOther(userId:string,phone:string){
+  const rows=await prisma.$queryRawUnsafe<Array<{used:boolean}>>(`SELECT EXISTS(SELECT 1 FROM "UserProfile" WHERE "phone"=$2 AND "phoneVerifiedAt" IS NOT NULL AND "userId"<>$1) AS used`,userId,phone);
+  return Boolean(rows[0]?.used);
+}
+async function markPhoneVerified(userId:string,phone:string){
+  return prisma.$transaction(async tx=>{
+    await tx.$queryRawUnsafe(`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext($1))`,"phone-verified:"+phone);
+    await tx.$queryRawUnsafe(`SELECT 1 FROM "UserProfile" WHERE "userId"=$1 FOR UPDATE`,userId);
+    const rows=await tx.$queryRawUnsafe<Array<{used:boolean}>>(`SELECT EXISTS(SELECT 1 FROM "UserProfile" WHERE "phone"=$2 AND "phoneVerifiedAt" IS NOT NULL AND "userId"<>$1) AS used`,userId,phone);
+    if(rows[0]?.used)return false;
+    await tx.$executeRawUnsafe(`UPDATE "UserProfile" SET "phone"=$2,"phoneVerifiedAt"=CURRENT_TIMESTAMP,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1`,userId,phone);
+    return true;
+  });
+}
 
 export async function registerPhoneVerificationRoutes(app:FastifyInstance){
   app.get("/account/security",async(request,reply)=>{const auth=await requireUser(request,reply);if(!auth)return;const sessions=await prisma.session.findMany({where:{userId:auth.user.id,revokedAt:null,expiresAt:{gt:new Date()}},select:{id:true,userAgent:true,createdAt:true,lastSeenAt:true,expiresAt:true,tokenHash:true},orderBy:{lastSeenAt:"desc"},take:20});const profileRows=await prisma.$queryRawUnsafe<Array<{phone:string|null;phoneVerifiedAt:Date|null}>>(`SELECT "phone","phoneVerifiedAt" FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`,auth.user.id);const profile=profileRows[0]??{phone:null,phoneVerifiedAt:null};return reply.send({security:{email:auth.user.email,emailVerified:Boolean(auth.user.emailVerifiedAt),phone:profile.phone,phoneVerified:Boolean(profile.phoneVerifiedAt),phoneVerifiedAt:profile.phoneVerifiedAt,lastLoginAt:auth.user.lastLoginAt,failedLoginAttempts:auth.user.failedLoginAttempts,lockedUntil:auth.user.lockedUntil},sessions:sessions.map(({tokenHash,...s})=>({...s,current:tokenHash===auth.session.tokenHash}))})});
@@ -47,11 +60,16 @@ export async function registerPhoneVerificationRoutes(app:FastifyInstance){
     const phone=normalizePhone(body.data.phone);if(!/^\+[1-9]\d{7,14}$/.test(phone))return reply.code(400).send({error:"invalid_phone"});
     if(!(await enforceAuthRateLimit({request,reply,action:"phone_otp_request",identity:`${auth.user.id}:${phone}`,limit:3,windowMs:15*60*1000,blockMs:30*60*1000})))return;
 
+    if(await phoneUsedByOther(auth.user.id,phone))return reply.code(409).send({error:"phone_already_verified"});
+    if(!(await enforceAuthRateLimit({request,reply,action:"phone_otp_request_user",identity:auth.user.id,limit:5,windowMs:15*60*1000,blockMs:30*60*1000})))return;
     if(await getTwilioVerifyRuntime()){
       try{
         const {response,payload}=await twilioVerifyPost("Verifications",{To:phone,Channel:"sms"});
         if(!response.ok)return reply.code(response.status===429?429:502).send({error:response.status===429?"rate_limited":"sms_delivery_failed",status:response.status,twilioCode:payload.code??null,detail:String(payload.message??"").slice(0,220)});
-        await consumeLocalChallenges(auth.user.id);
+        await prisma.$transaction(async tx=>{
+          await tx.$executeRawUnsafe(`UPDATE "PhoneVerificationChallenge" SET "consumedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1 AND "consumedAt" IS NULL`,auth.user.id);
+          await tx.$executeRawUnsafe(`INSERT INTO "PhoneVerificationChallenge" ("id","userId","phone","codeHash","expiresAt") VALUES ($1,$2,$3,$4,$5)`,randomUUID(),auth.user.id,phone,"twilio:"+randomUUID(),new Date(Date.now()+OTP_TTL_MS));
+        });
         return reply.send({requested:true,expiresInSeconds:600});
       }catch{return reply.code(502).send({error:"sms_delivery_failed"})}
     }
@@ -68,16 +86,20 @@ export async function registerPhoneVerificationRoutes(app:FastifyInstance){
     const auth=await requireUser(request,reply);if(!auth)return;
     const body=z.object({phone:z.string().trim().min(8).max(24),code:z.string().regex(/^\d{6}$/)}).safeParse(request.body);if(!body.success)return reply.code(400).send({error:"invalid_request"});
     const phone=normalizePhone(body.data.phone);
+    if(!/^\+[1-9]\d{7,14}$/.test(phone))return reply.code(400).send({error:"invalid_phone"});
+    if(await phoneUsedByOther(auth.user.id,phone))return reply.code(409).send({error:"phone_already_verified"});
     if(!(await enforceAuthRateLimit({request,reply,action:"phone_otp_confirm",identity:`${auth.user.id}:${phone}`,limit:6,windowMs:15*60*1000,blockMs:30*60*1000})))return;
 
     if(await getTwilioVerifyRuntime()){
       try{
+        const pending=await prisma.$queryRawUnsafe<Array<{id:string}>>(`SELECT "id" FROM "PhoneVerificationChallenge" WHERE "userId"=$1 AND "phone"=$2 AND "consumedAt" IS NULL AND "expiresAt">CURRENT_TIMESTAMP AND "codeHash" LIKE 'twilio:%' ORDER BY "createdAt" DESC LIMIT 1`,auth.user.id,phone);
+        if(!pending.length)return reply.code(400).send({error:"invalid_or_expired_code"});
         const {response,payload}=await twilioVerifyPost("VerificationCheck",{To:phone,Code:body.data.code});
         if(response.status===404)return reply.code(400).send({error:"invalid_or_expired_code"});
         if(!response.ok)return reply.code(response.status===429?429:502).send({error:response.status===429?"too_many_code_attempts":"sms_verification_unavailable"});
         if(payload.status!=="approved")return reply.code(400).send({error:"invalid_code"});
         await consumeLocalChallenges(auth.user.id);
-        await markPhoneVerified(auth.user.id,phone);
+        if(!(await markPhoneVerified(auth.user.id,phone)))return reply.code(409).send({error:"phone_already_verified"});
         return reply.send({verified:true,phone});
       }catch{return reply.code(502).send({error:"sms_verification_unavailable"})}
     }
@@ -86,7 +108,8 @@ export async function registerPhoneVerificationRoutes(app:FastifyInstance){
     const challenge=rows[0];if(!challenge||challenge.consumedAt||new Date(challenge.expiresAt)<=new Date())return reply.code(400).send({error:"invalid_or_expired_code"});
     if(challenge.attempts>=5)return reply.code(429).send({error:"too_many_code_attempts"});
     if(challenge.codeHash!==sha256(body.data.code)){await prisma.$executeRawUnsafe(`UPDATE "PhoneVerificationChallenge" SET "attempts"="attempts"+1 WHERE "id"=$1`,challenge.id);return reply.code(400).send({error:"invalid_code"})}
-    await prisma.$transaction([prisma.$executeRawUnsafe(`UPDATE "PhoneVerificationChallenge" SET "consumedAt"=CURRENT_TIMESTAMP WHERE "id"=$1`,challenge.id),prisma.$executeRawUnsafe(`UPDATE "UserProfile" SET "phone"=$2,"phoneVerifiedAt"=CURRENT_TIMESTAMP,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=$1`,auth.user.id,phone)]);
+    if(!(await markPhoneVerified(auth.user.id,phone)))return reply.code(409).send({error:"phone_already_verified"});
+    await consumeLocalChallenges(auth.user.id);
     return reply.send({verified:true,phone});
   });
 }
