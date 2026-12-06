@@ -20,6 +20,8 @@ type UnauthorizedListener = () => void;
 let connectivityState: ConnectivityState = 'unknown';
 const connectivityListeners = new Set<ConnectivityListener>();
 const unauthorizedListeners = new Set<UnauthorizedListener>();
+const phoneVerificationListeners=new Set<()=>void>();
+export function subscribePhoneVerificationRequired(listener:()=>void){phoneVerificationListeners.add(listener);return ()=>{phoneVerificationListeners.delete(listener);};}
 
 function publishConnectivity(next: ConnectivityState) {
   if (connectivityState === next) return;
@@ -119,6 +121,7 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
       if (!response.ok) {
         const code = payload && typeof payload === 'object' && 'error' in payload ? String((payload as { error?: unknown }).error ?? `api_${response.status}`) : `api_${response.status}`;
         if (options.token && response.status === 401) publishUnauthorized();
+        if(options.token&&response.status===403&&code==='phone_verification_required')for(const listener of phoneVerificationListeners)listener();
         if (shouldRetry && attempt + 1 < maxAttempts && [502, 503, 504].includes(response.status)) {
           await wait(350 * (attempt + 1));
           continue;

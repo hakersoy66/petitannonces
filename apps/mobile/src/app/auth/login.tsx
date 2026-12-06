@@ -37,7 +37,7 @@ export default function LoginScreen() {
     setBusy(true);setError('');
     try{
       const result=await login(email.trim().toLowerCase(),password,remember);
-      router.replace(result.authenticated?'/account':'/auth/two-factor');
+      router.replace(result.authenticated?(result.phoneVerificationRequired?'/security':'/account'):'/auth/two-factor');
     }catch(e){
       if(e instanceof ApiError&&e.code==='email_verification_required'){router.replace({pathname:'/auth/verify-pending',params:{email:email.trim().toLowerCase()}});return}
       if(e instanceof ApiError&&e.code==='password_reset_required'){router.push({pathname:'/auth/forgot-password',params:{email:email.trim().toLowerCase()}});return}

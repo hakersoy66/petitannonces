@@ -14,7 +14,7 @@ export type NativeUser = {
   roles?: string[];
 };
 
-type LoginResult = { authenticated: true } | { authenticated: false; twoFactorRequired: true };
+type LoginResult = { authenticated: true; phoneVerificationRequired:boolean } | { authenticated: false; twoFactorRequired: true };
 type RegisterResult = { authenticated: boolean; verificationRequired: boolean };
 
 type AuthValue = {
@@ -23,14 +23,20 @@ type AuthValue = {
   loading: boolean;
   pendingTwoFactor: boolean;
   login(email: string, password: string, remember?: boolean): Promise<LoginResult>;
-  completeTwoFactor(code: string): Promise<void>;
+  completeTwoFactor(code: string): Promise<boolean>;
   register(input: { email: string; password: string; displayName: string; kind: 'PARTICULIER' | 'PROFESSIONNEL' }): Promise<RegisterResult>;
-  verifyEmail(verificationToken: string): Promise<void>;
+  verifyEmail(verificationToken: string): Promise<boolean>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
+async function phoneVerificationRequired(token:string){
+  try{
+    const result=await apiRequest<{security:{phoneVerificationRequired?:boolean}}>('/account/security',{token,timeoutMs:5000,retry:false});
+    return result.security.phoneVerificationRequired===true;
+  }catch{return false;}
+}
 
 type SessionPayload = { authenticated: true; sessionToken: string; expiresAt?: string; user?: NativeUser };
 type LoginPayload = SessionPayload | { authenticated: false; twoFactorRequired: true; challengeToken: string; remember: boolean; expiresInSeconds: number };
@@ -144,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     await persistSession(result.sessionToken, result.user);
     setChallenge(null);
-    return { authenticated: true };
+    return { authenticated: true, phoneVerificationRequired:await phoneVerificationRequired(result.sessionToken) };
   }, [persistSession]);
 
   const completeTwoFactor = useCallback(async (code: string) => {
@@ -152,6 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await apiRequest<SessionPayload>('/auth/mobile/2fa/complete', { method: 'POST', body: { challengeToken: challenge.token, code, remember: challenge.remember } });
     await persistSession(result.sessionToken, result.user);
     setChallenge(null);
+    return phoneVerificationRequired(result.sessionToken);
   }, [challenge, persistSession]);
 
   const register = useCallback(async (input: { email: string; password: string; displayName: string; kind: 'PARTICULIER' | 'PROFESSIONNEL' }): Promise<RegisterResult> => {
@@ -163,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyEmail = useCallback(async (verificationToken: string) => {
     const result = await apiRequest<SessionPayload & { verified: true }>('/auth/mobile/verify-email', { method: 'POST', body: { token: verificationToken } });
     await persistSession(result.sessionToken, result.user);
+    return phoneVerificationRequired(result.sessionToken);
   }, [persistSession]);
 
   const logout = useCallback(async () => {

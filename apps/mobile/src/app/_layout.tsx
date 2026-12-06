@@ -1,4 +1,6 @@
-import {Stack} from 'expo-router';
+import {Stack,router} from 'expo-router';
+import {useEffect} from 'react';
+import {subscribePhoneVerificationRequired} from '../lib/api';
 import {StatusBar} from 'expo-status-bar';
 import {View} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -9,6 +11,7 @@ import {ConnectivityProvider} from '../lib/connectivity';
 import {AppErrorBoundary} from '../components/app-error-boundary';
 
 function NativeAppStack(){
+  useEffect(()=>subscribePhoneVerificationRequired(()=>router.push('/security')),[]);
   return <View style={{flex:1,minWidth:0,overflow:'hidden',backgroundColor:'#fff'}}>
     <Stack unstable_screenErrorBoundary={AppErrorBoundary} screenOptions={{headerShown:false,contentStyle:{backgroundColor:'#fff'}}}>
       <Stack.Screen name="(tabs)"/>
