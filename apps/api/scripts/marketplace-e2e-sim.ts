@@ -16,7 +16,7 @@ type State={
   seenEvents:Set<string>;
 };
 const H=3600_000,D=24*H;
-const delivered=(s:State,at:number)=>{s.orderStatus="DELIVERED";s.deliveredAt=at;s.protectionEndsAt=at+48*H;s.payoutEligibleAt=at+21*D};
+const delivered=(s:State,at:number)=>{s.orderStatus="DELIVERED";s.deliveredAt=at;s.protectionEndsAt=at+48*H;s.payoutEligibleAt=at+10*D};
 const confirm=(s:State,at:number)=>{assert.equal(s.orderStatus,"DELIVERED");s.buyerConfirmed=true;s.orderStatus="COMPLETED";assert.ok(s.payoutEligibleAt&&s.payoutEligibleAt>=at)};
 const autoProtect=(s:State,at:number)=>{if(s.orderStatus==="DELIVERED"&&s.protectionEndsAt!<=at)s.orderStatus="COMPLETED"};
 const readiness=(s:State,now:number)=>{
@@ -36,11 +36,11 @@ const webhook=(s:State,id:string,fn:()=>void)=>{if(s.seenEvents.has(id))return f
 function base():State{return{orderStatus:"PAID",sellerReady:true,refundedMinor:0,paymentMinor:10000,seenEvents:new Set()}}
 const t0=Date.UTC(2026,8,6,12,0,0);
 
-// 1. delivery policy = 21 days after delivery; the 48h buyer protection is included inside that delay.
+// 1. Stripe delivery policy = 10 days after delivery; the 48h buyer protection is included inside that delay.
 {
-  const s=base();delivered(s,t0);assert.equal(s.protectionEndsAt,t0+2*D);assert.equal(s.payoutEligibleAt,t0+21*D);assert.equal(readiness(s,t0+2*D),"WAITING_COMPLETION");autoProtect(s,t0+2*D);assert.equal(s.orderStatus,"COMPLETED");assert.equal(readiness(s,t0+20*D),"SCHEDULED");assert.equal(readiness(s,t0+21*D),"READY");
+  const s=base();delivered(s,t0);assert.equal(s.protectionEndsAt,t0+2*D);assert.equal(s.payoutEligibleAt,t0+10*D);assert.equal(readiness(s,t0+2*D),"WAITING_COMPLETION");autoProtect(s,t0+2*D);assert.equal(s.orderStatus,"COMPLETED");assert.equal(readiness(s,t0+9*D),"SCHEDULED");assert.equal(readiness(s,t0+10*D),"READY");
 }
-// 2. early confirmation never shortens the 21-day payout date.
+// 2. early confirmation never shortens the 10-day Stripe payout date.
 {
   const s=base();delivered(s,t0);const eligible=s.payoutEligibleAt;confirm(s,t0+6*H);assert.equal(s.payoutEligibleAt,eligible);assert.equal(readiness(s,t0+2*D),"SCHEDULED");
 }
@@ -60,4 +60,4 @@ const t0=Date.UTC(2026,8,6,12,0,0);
 {
   const s=base();delivered(s,t0);autoProtect(s,t0+2*D);s.payoutStatus="PROCESSING";assert.equal(readiness(s,t0+24*D),"PAYOUT_PROCESSING");s.payoutStatus="PAID";assert.equal(readiness(s,t0+24*D),"PAID");
 }
-console.log(JSON.stringify({mode:"simulation",scenarios:6,passed:6,policy:"payout eligible on day 21 after delivery; 48h buyer protection included",financialCalls:0},null,2));
+console.log(JSON.stringify({mode:"simulation",scenarios:6,passed:6,policy:"Stripe payout eligible on day 10 after delivery; 48h buyer protection included",financialCalls:0},null,2));
