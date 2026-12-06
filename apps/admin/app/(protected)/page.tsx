@@ -51,6 +51,7 @@ export default async function AdminHome(){
   ["support","Support","/support"],
   ["list","Annonces","/listings"],
   ["users","Utilisateurs","/users"],
+  ["shield","Vérification SMS","/users#sms"],
   ["store","Professionnels","/professionals"],
   ["chart","Pilotage & performance","/performance"],
   ["chart","Analytics","/analytics"],
@@ -61,7 +62,7 @@ export default async function AdminHome(){
   ["shield","Sécurité administrative","/security"],
   ["wallet","Finance","/finance"],
  ];
- const visibleQuick=quick.filter(([, ,href])=>allowedPaths.has(href));
+ const visibleQuick=quick.filter(([, ,href])=>allowedPaths.has(href.split("#")[0]??href));
  const visiblePriorities=d?priorities.filter(item=>allowedPaths.has(item.href)&&(item.href!=="/blocked-users"||Boolean(policy))):[];
  return <div className="admin-home-simple admin-workspace-home">
   <header className="admin-workspace-hero">
@@ -79,7 +80,7 @@ export default async function AdminHome(){
     <div className="admin-workspace-heading"><div><h2>En ce moment</h2><span>Activité et commandes</span></div></div>
     <div className="admin-workspace-mini"><div><span>Visiteurs en ligne</span><strong>{d?n(k.onlineVisitors):"—"}</strong><small>{d?n(k.onlineMembers):"—"} membres connectés</small></div><div><span>Commandes actives</span><strong>{d?n(k.ordersActive):"—"}</strong><small>{d?n(k.ordersTotal):"—"} au total</small></div><div><span>Revenus sur 30 jours</span><strong>{a30&&financeAllowed?eur(s30.revenueMinor):"—"}</strong></div><div><span>Pages vues aujourd’hui</span><strong>{aggregate?n(aggregate.today.pageViews):"—"}</strong></div></div>
   </section>
-  <div className="admin-workspace-columns">
+  <div className="admin-workspace-columns admin-workspace-operations">
    <section className="admin-card admin-workspace-panel">
     <div className="admin-workspace-heading"><div><h2>À traiter</h2><span>Vos tâches prioritaires</span></div><span className="admin-badge orange">{visiblePriorities.filter(i=>i.value>0).length} rubrique(s)</span></div>
     <div className="admin-task-list">{visiblePriorities.length?visiblePriorities.map(item=><a key={item.href} href={item.href}><i className={`admin-task-icon ${item.value>0?item.tone:"green"}`}><AdminIcon name={item.icon}/></i><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>{n(item.value)}</b><span>›</span></a>):<p className="admin-empty">Aucune donnée disponible.</p>}</div>
