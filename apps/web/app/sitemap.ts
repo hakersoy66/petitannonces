@@ -69,14 +69,18 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
           const response=await fetch(apiBase()+"/public/emploi/france-travail?"+qs,{next:{revalidate:900},signal:AbortSignal.timeout(6000)});
           // Preserve already-indexed job guides during transient France Travail 5xx responses.
           // On a healthy 200 response, still omit landing pages with no matching offers.
-          if(!response.ok)return response.status===502||response.status===504;
+          if(!response.ok)return response.status>=500||response.status===429;
           const data=await response.json() as {enabled?:boolean;items?:unknown[]};
-          return data.enabled===true&&Array.isArray(data.items)&&data.items.length>0;
+          return data.enabled!==true||(Array.isArray(data.items)&&data.items.length>0);
         }catch{return true} // Network timeout: retain canonical URLs until the next healthy check.
       }));
       batch.forEach((item,index)=>{if(active[index])rows.push({url:BASE+emploiLocalHref(item),changeFrequency:"daily",priority:0.69})});
     }
   }catch{}
+  // Include only validated, editorially selected ROME occupation guides.
+  await Promise.all(["J1101","E1304"].map(async code=>{
+    try{const response=await fetch(apiBase()+"/public/emploi/rome/metiers/"+code,{next:{revalidate:3600},signal:AbortSignal.timeout(6000)});if(!response.ok)return;const role=await response.json() as {code?:string;name?:string};if(role.code===code&&role.name)rows.push({url:BASE+"/emploi/metiers/"+code,changeFrequency:"monthly",priority:0.65});}catch{}
+  }));
   // A category may appear in both the editorial/static set and the live facet set.
   // Keep exactly one canonical URL per page to avoid duplicate entries in Google's sitemap.
   return [...new Map(rows.map(entry=>[entry.url,entry] as const)).values()];

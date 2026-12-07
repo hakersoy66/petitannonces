@@ -3,7 +3,7 @@ import {AppIcon} from "../../components/app-icon";
 import {CampaignLink} from "../../components/campaign-link";
 import styles from "../campaign-landing.module.css";
 
-export const metadata:Metadata={title:{absolute:"Déposer une petite annonce gratuite | Petit Annonces"},description:"Vendez vos objets, meubles, véhicules ou biens immobiliers : déposez une petite annonce gratuite, ajoutez vos photos et trouvez des acheteurs près de chez vous.",alternates:{canonical:"https://petitannonces.fr/deposer-annonce-gratuite"},openGraph:{title:"Déposer une petite annonce gratuite | Petit Annonces",description:"Publiez gratuitement votre petite annonce partout en France avec un parcours simple et guidé.",url:"https://petitannonces.fr/deposer-annonce-gratuite",type:"website"}};
+export const metadata:Metadata={title:{absolute:"Déposer une annonce gratuite en France | Petit Annonces"},description:"Déposez une annonce gratuite en France : vendez vos objets, meubles ou véhicules. Ajoutez vos photos, votre prix et votre ville sur Petit Annonces.",alternates:{canonical:"https://petitannonces.fr/deposer-annonce-gratuite"},openGraph:{title:"Déposer une annonce gratuite en France | Petit Annonces",description:"Publiez gratuitement votre petite annonce partout en France avec un parcours simple et guidé.",url:"https://petitannonces.fr/deposer-annonce-gratuite",type:"website"}};
 type Params=Record<string,string|string[]|undefined>;type Props={searchParams:Promise<Params>};
 const TRACKING_KEYS=["utm_source","utm_medium","utm_campaign","utm_content","utm_term","fbclid","gclid","gbraid","wbraid","msclkid"] as const;
 function first(value:string|string[]|undefined){return Array.isArray(value)?value[0]:value}

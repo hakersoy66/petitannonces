@@ -148,7 +148,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const socialDescription=[listing.city,description].filter(Boolean).join(" · ").slice(0,220);
   const coverMedia=listing.media.find(m=>m.isCover)??listing.media[0]??null;
   const image=coverMedia?.id?protectedMediaAbsolute(coverMedia.id):undefined;
-  const indexable=listing.status==="PUBLISHED";
+  const indexable=listing.status==="PUBLISHED"&&!(listing.category.domain==="JOB"&&listing.expiresAt&&Date.parse(listing.expiresAt)<=Date.now());
   return{title:{absolute:`${title} | Petit Annonces`},description,alternates:{canonical:`/annonce/${slug}`},robots:{index:indexable,follow:true,...(indexable?{googleBot:{index:true,follow:true,"max-image-preview":"large","max-snippet":-1,"max-video-preview":-1}}:{})},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:`/annonce/${slug}`,title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle,...(coverMedia?.width?{width:coverMedia.width}:{}),...(coverMedia?.height?{height:coverMedia.height}:{})}]}:{})},twitter:{card:image?"summary_large_image":"summary",title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle}]}:{})}};
  }catch{return{title:"Petit Annonces"}}
 }
@@ -234,7 +234,7 @@ export default async function ListingPage({params}:Props){
  const salaryUnitText=salaryUnitRaw.includes("mois")?"MONTH":salaryUnitRaw.includes("heure")||salaryUnitRaw.includes("/h")?"HOUR":salaryUnitRaw.includes("jour")?"DAY":salaryUnitRaw.includes("semaine")?"WEEK":"YEAR";
  const streetAddress=textAttribute("streetAddress","jobStreetAddress","workplaceAddress","adresseTravail");
  const fallbackValidThrough=listing.publishedAt?new Date(new Date(listing.publishedAt).getTime()+30*24*60*60*1000).toISOString():null;
- const jobJsonLd=isJob&&isActive&&Boolean(listing.publishedAt)&&Boolean(listing.description?.trim())&&Boolean(title.trim())&&(Boolean(listing.city)||remoteOnly)?{
+ const jobJsonLd=isJob&&isActive&&!(listing.expiresAt&&Date.parse(listing.expiresAt)<=Date.now())&&Boolean(listing.publishedAt)&&Boolean(listing.description?.trim())&&Boolean(title.trim())&&(Boolean(listing.city)||remoteOnly)?{
   "@context":"https://schema.org",
   "@type":"JobPosting",
   title,

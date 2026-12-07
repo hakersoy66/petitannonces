@@ -5,13 +5,13 @@ import styles from "./page.module.css";
 import {BlackFridayProRibbon} from "../../components/black-friday-pro-ribbon";
 
 export const metadata: Metadata = {
-  title: { absolute: "Annonces professionnelles et boutiques Pro | Petit Annonces" },
+  title: { absolute: "Petites annonces pour professionnels et boutiques | Petit Annonces" },
   description: "Publiez vos annonces professionnelles en France et ouvrez votre boutique Pro : catalogue, identité vérifiée et 90 jours d’essai sans carte bancaire.",
   alternates: { canonical: "/professionnels" },
   openGraph: {
     type: "website",
     url: "/professionnels",
-    title: "Annonces professionnelles et boutiques Pro | Petit Annonces",
+    title: "Petites annonces pour professionnels et boutiques | Petit Annonces",
     description: "Découvrez les boutiques et entreprises par secteur ou diffusez vos annonces professionnelles avec 90 jours Pro offerts, sans carte bancaire.",
   },
 };
@@ -189,7 +189,7 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
             <div className={styles.heroGrid}>
               <div className={styles.copy}>
                 <span className={styles.kicker}><AppIcon name="sparkles" /> Offre de lancement · 90 jours Pro offerts</span>
-                <h1>Les professionnels <em>près de chez vous.</em></h1>
+                <h1>Petites annonces professionnelles <em>et boutiques près de chez vous.</em></h1>
                 <p>Découvrez les boutiques de France ou développez votre activité avec une vitrine professionnelle, vos annonces et vos contacts réunis au même endroit.</p>
                 <div className={styles.actions}>
                   <CampaignLink className={styles.primary} href="/inscription/pro" cta="pro_hero_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink>

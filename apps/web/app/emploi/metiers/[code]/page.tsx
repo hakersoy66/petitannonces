@@ -24,7 +24,9 @@ async function load(code:string):Promise<{role:Role|null;temporary:boolean}>{
 }
 export async function generateMetadata({params}:Props):Promise<Metadata>{
  const {code}=await params;
- return{title:"Fiche métier ROME "+code+" | Petit Annonces",description:"Consultez les compétences, les missions et les métiers du répertoire ROME 4.0 de France Travail.",robots:{index:isCode(code),follow:true},alternates:{canonical:"/emploi/metiers/"+encodeURIComponent(code)}};
+ const {role,temporary}=await load(code);
+ const summary=role?.definition?.replace(/\s+/g," ").trim();
+ return{title:role?role.name+" : fiche métier et compétences (ROME "+code+")":"Fiche métier ROME "+code,description:role?(summary?summary.slice(0,155):"Découvrez les missions, les compétences et les offres liées au métier "+role.name+"."):"Consultez le répertoire des métiers France Travail.",robots:{index:isCode(code)&&(!!role||temporary),follow:true},alternates:{canonical:"/emploi/metiers/"+encodeURIComponent(code)}};
 }
 export default async function Page({params}:Props){
  const{code}=await params;
@@ -56,6 +58,7 @@ export default async function Page({params}:Props){
     {role.knowledge.length>0&&<section className={styles.card}><span className={styles.kicker}>CONNAISSANCES</span><h2>Savoirs utiles</h2><ul>{role.knowledge.map((s,i)=><li key={i}>{s}</li>)}</ul></section>}
     {role.appellations.length>0&&<section className={styles.card}><span className={styles.kicker}>AUTRES INTITULÉS</span><h2>Appellations proches</h2><div className={styles.tags}>{role.appellations.map((name,i)=><span key={i}>{name}</span>)}</div></section>}
    </div>
+   <section className={styles.card}><h2>Offres d’emploi et recherche locale</h2><p>Consultez les offres en France et les recherches par ville et secteur. Vérifiez le lieu de travail, le contrat et les qualifications demandées.</p><Link href="/categorie/emploi">Voir les offres France Travail et les annonces locales</Link></section>
    <p className={styles.source}>Source : France Travail · Répertoire ROME 4.0. Informations métier de référence, distinctes des annonces d'emploi. Les données peuvent évoluer.</p>
   </>}
  </main>

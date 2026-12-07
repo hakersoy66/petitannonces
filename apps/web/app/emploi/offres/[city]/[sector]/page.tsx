@@ -16,10 +16,10 @@ async function jobs(city:string,sector:string){
  try{
   const q=new URLSearchParams({motsCles:config.term,departement:config.department});
   const response=await fetch(apiBase()+"/public/emploi/france-travail?"+q,{next:{revalidate:1200}});
-  if(!response.ok)return{config,offers:[] as Job[],available:false,preserveIndex:response.status===502||response.status===504};
+  if(!response.ok)return{config,offers:[] as Job[],available:false,preserveIndex:response.status>=500||response.status===429};
   const payload=await response.json() as JobResult;
   const offers=payload.enabled&&Array.isArray(payload.items)?payload.items.filter(x=>x.id&&x.title):[];
-  return{config,offers,available:true,preserveIndex:false};
+  return{config,offers,available:payload.enabled===true,preserveIndex:payload.enabled!==true};
  }catch{return{config,offers:[] as Job[],available:false,preserveIndex:true}}
 }
 export function generateStaticParams(){return EMPLOI_LOCAL_LANDINGS.map(x=>({city:x.city,sector:x.sector}))}
