@@ -23,7 +23,7 @@ const supportedReferenceSources = new Set(["leboncoin"]);
 function extractPublicUrl(raw:string){const match=raw.match(/https?:\/\/[^\s<>"']+/i);return(match?.[0]??"").replace(/[\]),.;!?]+$/g,"")}
 function isFacebookHost(host:string){const h=host.toLowerCase();return h==="facebook.com"||h.endsWith(".facebook.com")||h==="fb.com"||h.endsWith(".fb.com")}
 function isVintedHost(host:string){const h=host.toLowerCase();return h==="vinted.fr"||h.endsWith(".vinted.fr")}
-function importSourceType(raw:string){try{const h=new URL(raw).hostname.toLowerCase();if(h==="leboncoin.fr"||h.endsWith(".leboncoin.fr"))return "LEBONCOIN";if(isVintedHost(h))return "VINTED";return "LINK"}catch{return "LINK"}}
+function importSourceType(raw:string){try{const h=new URL(raw).hostname.toLowerCase();if(h==="leboncoin.fr"||h.endsWith(".leboncoin.fr"))return "LEBONCOIN";if(isVintedHost(h))return "VINTED";if(facebookMarketplaceId(raw))return "FACEBOOK_MARKETPLACE";return "LINK"}catch{return "LINK"}}
 function isFacebookImageHost(host:string){const h=host.toLowerCase();return h.endsWith(".fbcdn.net")||h.endsWith(".fbsbx.com")||isFacebookHost(h)}
 function isVintedImageHost(host:string){const h=host.toLowerCase();return /^images\d*\.vinted\.net$/.test(h)||h==="images.vinted.net"}
 function relatedImportHosts(a:string,b:string){
@@ -872,6 +872,85 @@ function previewAuthorizedLeboncoinRow(row:Record<string,unknown>,sourceUrl:stri
   if(![row.price,row.price_cents,row.priceCents].some(value=>value!==null&&value!==undefined&&value!==""))preview.priceMinor=null;
   return preview;
 }
+function facebookMarketplaceId(value: string) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.port || url.username || url.password ||
+        !["facebook.com", "www.facebook.com", "m.facebook.com"].includes(url.hostname)) return null;
+    return url.pathname.match(/^\/marketplace\/item\/(\d{6,25})\/?$/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function previewFacebookMarketplaceRow(rows: Record<string, unknown>[], id: string, sourceUrl: string) {
+  const shape = z.object({
+    id: z.string().or(z.number().int().safe()),
+    custom_title: z.string().nullish(),
+    marketplace_listing_title: z.string().nullish(),
+    redacted_description: z.object({ text: z.string().nullish() }).nullish(),
+    listing_price: z.object({ currency: z.string().nullish(), amount: z.union([z.string(), z.number()]).nullish() }).nullish(),
+    location: z.object({
+      reverse_geocode: z.object({ city: z.string().nullish() }).nullish(),
+      reverse_geocode_detailed: z.object({ postal_code_trimmed: z.string().nullish() }).nullish(),
+    }).nullish(),
+    location_text: z.object({ text: z.string().nullish() }).nullish(),
+    condition: z.string().nullish(),
+    listing_photos: z.array(z.object({ image: z.object({ uri: z.string().nullish() }).nullish() }).nullable()).nullish(),
+    primary_listing_photo_url: z.string().nullish(),
+    is_hidden: z.boolean().nullish(),
+    is_live: z.boolean().nullish(),
+    is_pending: z.boolean().nullish(),
+    is_sold: z.boolean().nullish(),
+    is_draft: z.boolean().nullish(),
+    listing_is_rejected: z.boolean().nullish(),
+    attribute_data: z.unknown().optional(),
+    energy_efficiency_class_eu: z.unknown().optional(),
+    co2_emission_rating: z.unknown().optional(),
+  });
+  const matches = rows.filter(row => String(row.id ?? "") === id);
+  if (matches.length !== 1) return null;
+  const parsed = shape.safeParse(matches[0]);
+  if (!parsed.success) return null;
+  const row = parsed.data;
+  if (row.is_hidden || row.is_live === false || row.is_pending || row.is_sold || row.is_draft || row.listing_is_rejected) return null;
+  const title = cleanFacebookTitle(row.custom_title?.trim() || row.marketplace_listing_title?.trim() || "");
+  // The documented major-unit amount matches the EUR price displayed on Marketplace.
+  const rawPrice = String(row.listing_price?.amount ?? "");
+  const cents = row.listing_price?.currency === "EUR" && /^\d+(?:\.\d{1,2})?$/.test(rawPrice)
+    ? Math.round(Number(rawPrice) * 100)
+    : NaN;
+  const priceMinor = Number.isSafeInteger(cents) && cents <= 2147483647 ? cents : null;
+  const candidates = [...(row.listing_photos ?? []).map(photo => photo?.image?.uri), row.primary_listing_photo_url];
+  const imageUrls = [...new Set(candidates.flatMap(candidate => {
+    if (!candidate) return [];
+    try {
+      const photo = new URL(candidate);
+      return photo.protocol === "https:" && !photo.port && !photo.username && !photo.password &&
+        photo.hostname.endsWith(".fbcdn.net") ? [photo.toString()] : [];
+    } catch {
+      return [];
+    }
+  }))].slice(0, 20);
+  const city = (row.location?.reverse_geocode?.city ?? row.location_text?.text?.split(",")[0])?.trim().slice(0, 120) || null;
+  const postal = row.location?.reverse_geocode_detailed?.postal_code_trimmed?.trim() ?? "";
+  const postalCode = /^\d{5}$/.test(postal) ? postal : null;
+  const actorAttributes = z.array(z.object({ attribute_name: z.string(), value: z.unknown(), label: z.string().optional() })).safeParse(row.attribute_data);
+  const sourceFields = adStructuredFields({
+    attributes: actorAttributes.success ? actorAttributes.data.map(({ attribute_name, value, label }) => ({ key: attribute_name, value, label })) : undefined,
+  });
+  if (row.condition && !sourceFields.condition) sourceFields.condition = row.condition;
+  const dpe = readImportedEnergyGrade(row.energy_efficiency_class_eu);
+  const ges = readImportedEnergyGrade(row.co2_emission_rating);
+  if (dpe) sourceFields.dpe = dpe;
+  if (ges) sourceFields.ges = ges;
+  const preview = sanitizedPreview({
+    sourceUrl, title, description: row.redacted_description?.text ?? null, priceMinor,
+    imageUrl: imageUrls[0] ?? null, imageUrls, city, postalCode, sourceFields,
+    source: "facebook-marketplace", providedDataOnly: true,
+  });
+  return usableImportPreview(preview) ? preview : null;
+}
 export async function registerListingImportRoutes(app:FastifyInstance){
   await ensureImportLogTable();
   // User-provided export only: no shared dataset access, token disclosure or Actor run.
@@ -981,6 +1060,29 @@ export async function registerListingImportRoutes(app:FastifyInstance){
         }
         request.log.warn({source:"LEBONCOIN",attempts},"listing_import_preview_manual_fallback");
         return reply.send({preview:manualImportPreview(url),fallback:true,provider:"manual-leboncoin"});
+      }
+
+      const facebookId = facebookMarketplaceId(url);
+      if (facebookId) {
+        const apify = await getRuntimeIntegration("apify");
+        const token = apify?.secrets.apiToken?.trim();
+        if (apify?.enabled && token) {
+          const canonicalUrl = `https://www.facebook.com/marketplace/item/${facebookId}/`;
+          try {
+            const preview = await lookupApifyListingPreview({
+              source: "facebook", url: canonicalUrl, adId: facebookId, userId: user.id, token,
+              parse: rows => previewFacebookMarketplaceRow(rows, facebookId, canonicalUrl),
+            });
+            if (preview) {
+              request.log.info({ source: "FACEBOOK_MARKETPLACE", imageCount: preview.imageUrls.length }, "listing_import_preview");
+              reply.header("Cache-Control", "no-store");
+              return respond(preview);
+            }
+          } catch {
+            request.log.warn({ source: "FACEBOOK_MARKETPLACE" }, "listing_import_preview_manual_fallback");
+          }
+        }
+        return reply.send({ preview: manualImportPreview(url), fallback: true });
       }
 
       if(isVinted){

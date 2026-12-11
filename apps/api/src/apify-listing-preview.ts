@@ -1,6 +1,17 @@
 import { prisma } from "@pa/database";
 
-const ACTOR_ID = "X0CLvyRjAOievM7oh";
+const actors = {
+  leboncoin: {
+    id: "X0CLvyRjAOievM7oh",
+    fields: "url,title,description,price,priceCents,location,images,attributes,status",
+    input: (url: string) => ({ adUrls: [url], maxItems: 1, enrichSeller: false, enrichSellerPhone: false, enrichEmails: false }),
+  },
+  facebook: {
+    id: "Y0QGH7cuqgKtNbEgt",
+    fields: "id,custom_title,marketplace_listing_title,redacted_description,listing_price,location,location_text,condition,listing_photos,primary_listing_photo_url,is_hidden,is_live,is_pending,is_sold,is_draft,listing_is_rejected,attribute_data,energy_efficiency_class_eu,co2_emission_rating",
+    input: (url: string) => ({ urls: [url], getListingDetails: true, getAllListingPhotos: true }),
+  },
+};
 const MAX_CHARGE_USD = "0.02";
 const DAILY_LIMIT = 20;
 const DAILY_USER_LIMIT = 3;
@@ -43,9 +54,9 @@ async function claimLookup<T>(adId: string, userId: string): Promise<Claim<T>> {
   });
 }
 
-async function fetchApifyListingRows(token: string, url: string): Promise<Record<string, unknown>[]> {
+async function fetchApifyListingRows(token: string, url: string, actor: typeof actors[keyof typeof actors]): Promise<Record<string, unknown>[]> {
   const headers = { authorization: `Bearer ${token}`, accept: "application/json" };
-  const runUrl = new URL(`https://api.apify.com/v2/actors/${ACTOR_ID}/runs`);
+  const runUrl = new URL(`https://api.apify.com/v2/actors/${actor.id}/runs`);
   runUrl.search = new URLSearchParams({
     waitForFinish: "22",
     timeout: "18",
@@ -56,7 +67,7 @@ async function fetchApifyListingRows(token: string, url: string): Promise<Record
   const response = await fetch(runUrl, {
     method: "POST",
     headers: { ...headers, "content-type": "application/json" },
-    body: JSON.stringify({ adUrls: [url], maxItems: 1, enrichSeller: false, enrichSellerPhone: false, enrichEmails: false }),
+    body: JSON.stringify(actor.input(url)),
     redirect: "error",
     signal: AbortSignal.timeout(24000),
   });
@@ -69,7 +80,7 @@ async function fetchApifyListingRows(token: string, url: string): Promise<Record
   const datasetUrl = new URL(`https://api.apify.com/v2/datasets/${data.defaultDatasetId}/items`);
   datasetUrl.search = new URLSearchParams({
     limit: "2",
-    fields: "url,title,description,price,priceCents,location,images,attributes,status",
+    fields: actor.fields,
   }).toString();
   const dataset = await fetch(datasetUrl, { headers, redirect: "error", signal: AbortSignal.timeout(4000) });
   if (!dataset.ok) throw new Error("apify_import_failed");
@@ -81,11 +92,14 @@ async function fetchApifyListingRows(token: string, url: string): Promise<Record
 export async function lookupApifyListingPreview<T>(options: {
   url: string;
   adId: string;
+  source?: keyof typeof actors;
   userId: string;
   token: string;
   parse: (rows: Record<string, unknown>[]) => T | null;
 }): Promise<T | null> {
-  const { adId, userId, token, url, parse } = options;
+  const { source = "leboncoin", userId, token, url, parse } = options;
+  // Preserve existing Leboncoin cache keys and avoid collisions across marketplaces.
+  const adId = source === "facebook" ? `facebook:${options.adId}` : options.adId;
   const pending = inFlight.get(adId);
   if (pending) return pending as Promise<T | null>;
 
@@ -93,7 +107,7 @@ export async function lookupApifyListingPreview<T>(options: {
     const claim = await claimLookup<T>(adId, userId);
     if (!claim.start) return claim.preview;
     // A failed or timed-out request retains its reservation. The provider may already have billed it.
-    const preview = parse(await fetchApifyListingRows(token, url));
+    const preview = parse(await fetchApifyListingRows(token, url, actors[source]));
     if (preview) await prisma.$executeRaw`
       UPDATE "ApifyListingLookup" SET "preview" = ${JSON.stringify(preview)}::jsonb WHERE "adId" = ${adId}`;
     return preview;
