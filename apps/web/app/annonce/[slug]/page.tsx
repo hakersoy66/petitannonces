@@ -22,6 +22,7 @@ import { VehicleWarrantyCard } from "../../../components/vehicle-warranty-card";
 import { attributeToText, fetchPublicListing, fetchSimilarListings, formatMoney } from "../../../lib/public-listing";
 import { formatListingPrice, listingPriceCopy } from "../../../lib/listing-price";
 import { listingSeoCopy, truncateSeoText } from "../../../lib/seo-metadata";
+import { listingGalleryImage } from "../../../lib/listing-card-image";
 import { promotionClass, promotionLabel } from "../../../lib/listing-promotions";
 import styles from "./page.module.css";
 
@@ -29,24 +30,10 @@ export const revalidate=0;
 
 type Props={params:Promise<{slug:string}>};
 type Spec={label:string;value:string;icon:AppIconName};
-type HeaderCategory={id:string;name:string;slug:string;domain:string;children?:HeaderCategory[]};
-type HeaderBrand={siteName:string;tagline:string;logoUrl:string|null;mobileLogoUrl:string|null;accentColor:string;navigationCategorySlugs?:string[]};
-const FALLBACK_BRAND:HeaderBrand={siteName:"Petit Annonces",tagline:"",logoUrl:null,mobileLogoUrl:null,accentColor:"#2563eb"};
 const apiBase=()=> (process.env.API_INTERNAL_URL??process.env.NEXT_PUBLIC_API_URL??"http://127.0.0.1:4000").replace(/\/$/,"");
 const protectedMediaPath=(mediaId:string)=>`/api/media/watermark/${encodeURIComponent(mediaId)}`;
 const protectedMediaAbsolute=(mediaId:string)=>`https://petitannonces.fr${protectedMediaPath(mediaId)}`;
 
-async function headerData(){
- const safe=(promise:Promise<Response>)=>promise.catch(()=>null);
- const [brandRes,categoryRes]=await Promise.all([
-  safe(fetch(`${apiBase()}/public/site-config`,{next:{revalidate:300}})),
-  safe(fetch(`${apiBase()}/categories/tree`,{next:{revalidate:300}})),
- ]);
- let brand=FALLBACK_BRAND,categories:HeaderCategory[]=[];
- if(brandRes?.ok){const payload=await brandRes.json() as {site?:Partial<HeaderBrand>};brand={...FALLBACK_BRAND,...(payload.site??{})}}
- if(categoryRes?.ok){const payload=await categoryRes.json() as {categories?:HeaderCategory[]};categories=(payload.categories??[]).map(({id,name,slug,domain})=>({id,name,slug,domain}))}
- return{brand,categories};
-}
 
 function vehicleSpecs(vehicle:Record<string,unknown>|null,attributes:Array<{key:string;label:string;value:unknown;unit:string|null}>):Spec[]{
  const pairs:Array<[string,unknown,AppIconName,string?]>=[
@@ -147,7 +134,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const socialDescription=truncateSeoText(description,220);
   const coverMedia=listing.media.find(m=>m.isCover)??listing.media[0]??null;
   const image=coverMedia?.id?protectedMediaAbsolute(coverMedia.id):undefined;
-  const indexable=listing.status==="PUBLISHED"&&!(listing.category.domain==="JOB"&&listing.expiresAt&&Date.parse(listing.expiresAt)<=Date.now());
+  const indexable=listing.status==="PUBLISHED"&&!(listing.expiresAt&&Date.parse(listing.expiresAt)<=Date.now());
   return{title:{absolute:title},description,alternates:{canonical:`/annonce/${listing.slug??slug}`},robots:{index:indexable,follow:true,...(indexable?{googleBot:{index:true,follow:true,"max-image-preview":"large","max-snippet":-1,"max-video-preview":-1}}:{})},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:`/annonce/${slug}`,title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle,...(coverMedia?.width?{width:coverMedia.width}:{}),...(coverMedia?.height?{height:coverMedia.height}:{})}]}:{})},twitter:{card:image?"summary_large_image":"summary",title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle}]}:{})}};
  }catch{return{title:"Petit Annonces"}}
 }
@@ -159,7 +146,7 @@ function citySlug(value:string){return value.normalize("NFD").replace(/[\u0300-\
 
 export default async function ListingPage({params}:Props){
  const{slug}=await params;
- const [listingResult,header]=await Promise.all([fetchPublicListing(slug).catch(()=>null),headerData()]);
+ const listingResult=await fetchPublicListing(slug);
  const listing=listingResult;if(!listing)notFound();
  const isVehicle=listing.category.domain==="VEHICLE",isProperty=listing.category.domain==="REAL_ESTATE",isJob=listing.category.domain==="JOB";
  const isVacation=listing.breadcrumb.some(item=>item.slug==="vacances")||listing.category.slug==="vacances";
@@ -170,9 +157,9 @@ export default async function ListingPage({params}:Props){
  const showHandover=isActive&&!isVacation&&listing.category.domain==="GENERAL";
  const checkoutHref=`/checkout?listingId=${encodeURIComponent(listing.id)}`;
  const title=listing.title??listing.category.name;
- const canonical=`https://petitannonces.fr/annonce/${slug}`;
+ const canonical=`https://petitannonces.fr/annonce/${listing.slug??slug}`;
  const coverMedia=listing.media.find((m:any)=>m.isCover)??listing.media[0]??null;
- const cover=coverMedia?.id?protectedMediaPath(coverMedia.id):null;
+ const cover=coverMedia?.id?listingGalleryImage(protectedMediaPath(coverMedia.id),960):null;
  if(cover)preload(cover,{as:"image",fetchPriority:"high"});
  const breadcrumbJsonLd={"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{ "@type":"ListItem",position:1,name:"Accueil",item:"https://petitannonces.fr/"},...listing.breadcrumb.map((b:any,i:number)=>({"@type":"ListItem",position:i+2,name:b.name,item:`https://petitannonces.fr/categorie/${b.slug}`})),{"@type":"ListItem",position:listing.breadcrumb.length+2,name:title,item:canonical}]};
  const attributeValue=(...keys:string[])=>listing.attributes.find(attribute=>keys.includes(attribute.key))?.value;

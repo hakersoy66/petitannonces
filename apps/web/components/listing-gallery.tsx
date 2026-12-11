@@ -2,18 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AppIcon } from "./app-icon";
 import { ListingCategoryPlaceholder } from "./listing-category-placeholder";
-import { listingCardImage } from "../lib/listing-card-image";
+import { listingGalleryImage as galleryPhotoUrl } from "../lib/listing-card-image";
 
 type Media={id:string;url:string;altText:string|null;isCover:boolean;width?:number|null;height?:number|null};
 type Classes=Record<string,string>;
 type Category={name?:string|null;slug?:string|null;domain?:string|null};
 
-function galleryPhotoUrl(url:string,size?:640|960){
- const thumb=listingCardImage(url);
- if(!thumb.startsWith("/api/media/watermark/")||!thumb.endsWith("?size=640"))return url;
- // Use a new cache key for the corner watermark and keep the original dimensions in the lightbox.
- return thumb.replace(/\?size=640$/,size?`?size=${size}&render=corner`:"?render=corner");
-}
 
 export function ListingGallery({media,title,classes,category}:{media:Media[];title:string;classes:Classes;category:Category}){
  const initial=Math.max(0,media.findIndex(item=>item.isCover));
