@@ -608,6 +608,20 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     }catch{return reply.code(502).send({error:"apify_connection_failed"})}
   });
 
+  app.get("/admin/integrations/apify/usage", {preHandler:requireAdminRoles([...INTEGRATION_ADMIN])}, async (_request,reply)=>{
+    const token=(await getRuntimeIntegration("apify"))?.secrets.apiToken?.trim();
+    if(!token)return reply.code(409).send({error:"apify_token_required"});
+    try{
+      const response=await fetch("https://api.apify.com/v2/users/me/limits",{headers:{authorization:`Bearer ${token}`,accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(10000)});
+      if(!response.ok)return reply.code(502).send({error:"apify_usage_failed",status:response.status});
+      const {data}=await response.json() as {data?:{limits?:{maxMonthlyUsageUsd?:number};current?:{monthlyUsageUsd?:number};monthlyUsageCycle?:{endAt?:string}}};
+      const used=data?.current?.monthlyUsageUsd,limit=data?.limits?.maxMonthlyUsageUsd;
+      if(typeof used!=="number"||typeof limit!=="number"||!Number.isFinite(used)||!Number.isFinite(limit)||used<0||limit<0)return reply.code(502).send({error:"apify_invalid_response"});
+      reply.header("Cache-Control","no-store");
+      return reply.send({usedUsd:used,limitUsd:limit,cycleEnd:data?.monthlyUsageCycle?.endAt??null});
+    }catch{return reply.code(502).send({error:"apify_usage_failed"})}
+  });
+
   app.post("/admin/integrations/paypal-checkout/test", { preHandler: requireAdminRoles([...INTEGRATION_ADMIN]) }, async (_request, reply) => {
     const configured=await getRuntimeIntegration("paypal-checkout");
     if(!configured?.enabled)return reply.code(409).send({error:"paypal_not_configured"});

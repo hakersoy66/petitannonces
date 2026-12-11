@@ -10,6 +10,7 @@ import { z } from "zod";
 import sharp from "sharp";
 import { requireListingUser } from "./listing-auth.js";
 import { getRuntimeIntegration } from "./admin-control.js";
+import { requireAdminRoles } from "./rbac.js";
 import { ensureImportLogTable, existingImport, importFingerprint, importHistory, recordImport } from "./import-log.js";
 import { detectLeboncoinVehicleWarranty } from "./vehicle-warranty-import.js";
 import { publicObjectUrl, storageConfigured, uploadStoredObject } from "./storage.js";
@@ -826,8 +827,47 @@ function importIssueLabel(code:string){
   return "Information obligatoire à compléter";
 }
 
+// Inspect existing, authorized data only. This endpoint never starts an Actor,
+ // accesses the source website, creates a listing, or stores its data.
+function authorizedLeboncoinId(raw:unknown):string|null{
+  if(typeof raw!=="string")return null;
+  try{
+    const url=new URL(raw);
+    if(url.protocol!=="https:"||!["leboncoin.fr","www.leboncoin.fr"].includes(url.hostname.toLowerCase())||url.username||url.password)return null;
+    return url.pathname.match(/^\/ad\/[^/]+\/(\d{6,20})\/?$/i)?.[1]??null;
+  }catch{return null}
+}
 export async function registerListingImportRoutes(app:FastifyInstance){
   await ensureImportLogTable();
+  app.post("/admin/integrations/apify/preview-dataset",{preHandler:requireAdminRoles(["SUPER_ADMIN","ADMIN"])},async(request,reply)=>{
+    const body=z.object({datasetId:z.string().trim().regex(/^[A-Za-z0-9]{10,40}$/),sourceUrl:z.string().url().max(1000),rightsConfirmed:z.literal(true)}).safeParse(request.body);
+    if(!body.success)return reply.code(400).send({error:"invalid_dataset_request"});
+    const adId=authorizedLeboncoinId(body.data.sourceUrl);
+    if(!adId)return reply.code(400).send({error:"invalid_listing_url"});
+    const token=(await getRuntimeIntegration("apify"))?.secrets.apiToken?.trim();
+    if(!token)return reply.code(409).send({error:"apify_token_required"});
+    try{
+      const endpoint=new URL(`https://api.apify.com/v2/datasets/${body.data.datasetId}/items`);
+      endpoint.searchParams.set("limit","20");
+      endpoint.searchParams.set("format","json");
+      const response=await fetch(endpoint,{headers:{authorization:`Bearer ${token}`,accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(15000)});
+      if(!response.ok)return reply.code(502).send({error:"apify_dataset_failed",status:response.status});
+      if(!response.body)return reply.code(502).send({error:"apify_invalid_response"});
+      const reader=response.body.getReader(),chunks:Uint8Array[]=[];let size=0;
+      try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_HTML_BYTES){await reader.cancel();return reply.code(422).send({error:"apify_dataset_too_large"})}chunks.push(value)}}finally{reader.releaseLock()}
+      const rows:unknown=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if(!Array.isArray(rows))return reply.code(502).send({error:"apify_invalid_response"});
+      const matches=rows.filter(row=>row&&typeof row==="object"&&[row.url,row.adUrl,row.sourceUrl,row.link].some(value=>authorizedLeboncoinId(value)===adId));
+      if(matches.length!==1)return reply.code(422).send({error:matches.length?"apify_ambiguous_listing":"apify_listing_not_found"});
+      const row=matches[0];
+      // Accept common explicit fields; never infer a price from a missing value.
+      const photoUrls=Array.isArray(row.images)?row.images.filter((v:unknown)=>typeof v==="string"):Array.isArray(row.imageUrls)?row.imageUrls.filter((v:unknown)=>typeof v==="string"):[];
+      const preview=sanitizedPreview(summarizeLeboncoinAdObject({...row,images:photoUrls.length?{urls:photoUrls}:row.images,location:typeof row.location==="object"&&row.location?row.location:{city:row.city,postalCode:row.postalCode}},body.data.sourceUrl,"apify-authorized-dataset"));
+      const hasPriceValue=[row.price,row.price_cents,row.priceCents].some(value=>value!==null&&value!==undefined&&value!=="");
+      reply.header("Cache-Control","no-store");
+      return reply.send({ok:true,hasTitle:Boolean(preview.title),hasDescription:Boolean(preview.description),hasPrice:hasPriceValue&&preview.priceMinor!==null,hasCity:Boolean(preview.city),hasPostalCode:Boolean(preview.postalCode),imageCount:preview.imageUrls.length,category:suggestCategorySlug(body.data.sourceUrl,preview.title,preview.description),importsEnabled:false});
+    }catch{return reply.code(502).send({error:"apify_dataset_failed"})}
+  });
   app.get("/listing-import/image-preview",async(request,reply)=>{
     const user=await requireListingUser(request,reply);if(!user)return;
     const q=z.object({sourceUrl:z.string().url(),imageUrl:z.string().url()}).safeParse(request.query);if(!q.success)return reply.code(400).send({error:"invalid_request"});
