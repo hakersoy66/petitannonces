@@ -98,7 +98,7 @@ export async function registerSeoPublicRoutes(app: FastifyInstance) {
     ]);
     const listingIds=listings.map(x=>x.slug).filter((slug):slug is string=>Boolean(slug));
     const imageRows=listingIds.length?await prisma.$queryRawUnsafe<Array<{slug:string;images:string[]}>>(
-      `SELECT l."slug",ARRAY_AGG(lm."publicUrl" ORDER BY lm."isCover" DESC,lm."sortOrder" ASC,lm."createdAt" ASC) AS "images"
+      `SELECT l."slug",ARRAY_AGG('https://petitannonces.fr/api/media/watermark/' || lm."id"::text ORDER BY lm."isCover" DESC,lm."sortOrder" ASC,lm."createdAt" ASC) AS "images"
        FROM "Listing" l JOIN "ListingMedia" lm ON lm."listingId"=l."id"
        WHERE l."status"='PUBLISHED' AND l."slug"=ANY($1::text[]) AND lm."status"='READY' AND lm."publicUrl" IS NOT NULL
        GROUP BY l."slug"`,listingIds

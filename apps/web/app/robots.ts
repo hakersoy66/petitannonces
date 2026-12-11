@@ -4,7 +4,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      // Public, watermarked listing photos only; the remaining API stays excluded.
+      allow: ["/", "/api/media/watermark/"],
       disallow: [
         "/api/", "/mon-compte", "/espace-pro", "/commandes", "/messages",
         "/notifications", "/checkout", "/connexion", "/inscription", "/mot-de-passe-oublie",
