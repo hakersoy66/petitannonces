@@ -589,8 +589,24 @@ export async function registerListingRoutes(app: FastifyInstance) {
         energyConsumptionKwhM2Year: energy.energyConsumptionKwhM2Year, ghgKgCo2M2Year: energy.ghgKgCo2M2Year, annualCostMinMinor: energy.annualCostMinMinor,
         annualCostMaxMinor: energy.annualCostMaxMinor, energyPriceReferenceYears: energy.energyPriceReferenceYears, excessiveConsumption: energy.energyClass === "F" || energy.energyClass === "G",
       };
-      const savedEnergy = energyData ? await tx.propertyEnergyPerformance.upsert({ where: { listingId: draft.id }, create: { listingId: draft.id, ...energyData }, update: energyData }) : null;
-      if (!energyData) await tx.propertyEnergyPerformance.deleteMany({ where: { listingId: draft.id } });
+      let savedEnergy = energyData ? await tx.propertyEnergyPerformance.upsert({ where: { listingId: draft.id }, create: { listingId: draft.id, ...energyData }, update: energyData }) : null;
+      if (!energyData) {
+        const keepImportedClasses = !["Terrain", "Parking", "Garage"].includes(property.propertyType);
+        await tx.propertyEnergyPerformance.deleteMany({
+          where: {
+            listingId: draft.id,
+            ...(keepImportedClasses ? {
+              NOT: {
+                isExempt: false,
+                dpeNumber: null,
+                dpeDate: null,
+                OR: [{ energyClass: { not: null } }, { climateClass: { not: null } }],
+              },
+            } : {}),
+          },
+        });
+        if (keepImportedClasses) savedEnergy = await tx.propertyEnergyPerformance.findUnique({ where: { listingId: draft.id } });
+      }
       await tx.listing.update({ where: { id: draft.id }, data: { city: geo?.city ?? property.city ?? null, postalCode: geo?.postalCode ?? property.postalCode ?? null, region: geo?.region ?? null, latitude: geo?.latitude ?? null, longitude: geo?.longitude ?? null } });
       return { property: savedProperty, energy: savedEnergy };
     });

@@ -304,6 +304,11 @@ async function fetchLeboncoinReader(raw:string){
   throw new Error(lastStatus?`reader_http_${lastStatus}`:"reader_unavailable");
 }
 function numberFromSource(value:unknown){const m=String(value??"").replace(/\u00a0|\u202f/g," ").match(/-?[0-9][0-9 .]*(?:[.,][0-9]+)?/);if(!m)return null;const n=Number(m[0].replace(/ /g,"").replace(",","."));return Number.isFinite(n)?n:null}
+const importedEnergyGrade = z.enum(["A", "B", "C", "D", "E", "F", "G"]);
+function readImportedEnergyGrade(value: unknown) {
+  const match = typeof value === "string" ? value.trim().match(/^(?:(?:classe(?: énergie| climat| ges)?|dpe|ges)\s*[:–-]?\s*)?([A-G])$/i) : null;
+  return match ? importedEnergyGrade.parse(match[1]!.toUpperCase()) : null;
+}
 export function readerKeyFields(markdown:string){
   const section=markdown.match(/##\s*(?:Les informations clés|Caractéristiques(?: du (?:bien|véhicule))?|Informations principales|Détails du bien|Informations sur le bien|Détails du véhicule)\s*\n([\s\S]*?)(?=\n## |$)/i)?.[1]??markdown.slice(0,20000);
   const lines=section.split(/\r?\n/).map(x=>x.replace(/^\s*[-*•]\s*/,"").replace(/\*\*/g,"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").trim()).filter(Boolean).filter(x=>!/^!\[/.test(x));
@@ -316,7 +321,7 @@ export function readerKeyFields(markdown:string){
   }
   const out:Record<string,string|number|boolean>={};const get=(...names:string[])=>{for(const name of names){const v=raw[normalizeMatch(name)];if(v)return v}return null};
   const boolFrom=(value:string|null)=>{if(!value)return null;const v=normalizeMatch(value);if(/^(oui|yes|true|present|avec|1)\b/.test(v))return true;if(/^(non|no|false|sans|aucun|aucune|0)\b/.test(v))return false;return null};
-  const grade=(value:string|null)=>value?.trim().match(/^[A-G]/i)?.[0]?.toUpperCase()??null;
+  const grade=readImportedEnergyGrade;
   const brand=get("Marque");if(brand)out.brand=brand;
   const model=get("Modèle");if(model)out.model=model;
   const version=get("Finition Constructeur","Version Constructeur");if(version)out.version=version;
@@ -357,9 +362,20 @@ function adStructuredFields(ad:any){
   const addOutdoor=(value:string)=>{const current=String(out.outdoor??"").split(",").map(x=>x.trim()).filter(Boolean);if(!current.includes(value))current.push(value);out.outdoor=current.join(",")};
   const boolish=(raw:unknown)=>{const v=normalizeMatch(String(raw??""));if(/^(oui|yes|true|present|avec|1)\b/.test(v))return true;if(/^(non|no|false|sans|aucun|aucune|0)\b/.test(v))return false;return null};
   for(const attr of attrs){const key=normalizeMatch(String(attr?.key??attr?.key_label??attr?.label??""));const label=normalizeMatch(String(attr?.key_label??attr?.label??attr?.key??""));const raw=attr?.value_label??attr?.value??(Array.isArray(attr?.values)?attr.values[0]:undefined);if(raw===undefined||raw===null||raw==="")continue;const match=(...terms:string[])=>terms.some(t=>key===normalizeMatch(t)||label===normalizeMatch(t)||key.includes(normalizeMatch(t))||label.includes(normalizeMatch(t)));
+    // These are exact source fields. For example, "charges" is not a GES grade.
+    if ([key,label].some(name=>/^(?:energy rate|classe energie|dpe)$/.test(name))) {
+      const grade = readImportedEnergyGrade(raw);
+      if (grade) out.dpe = grade;
+      continue;
+    }
+    if ([key,label].some(name=>/^(?:ges|classe climat)$/.test(name))) {
+      const grade = readImportedEnergyGrade(raw);
+      if (grade) out.ges = grade;
+      continue;
+    }
     if(match("brand","marque"))out.brand=String(raw);else if(match("model","modele"))out.model=String(raw);else if(match("version","finition","vehicle_version"))out.version=String(raw);else if(match("first_registration_date","date de premiere mise en circulation","regdate")){const s=String(raw).trim();const d=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);const m=s.match(/^(\d{1,2})[\/-](\d{4})$/);out.firstRegistration=d?`${d[3]}-${String(Number(d[2])).padStart(2,"0")}-${String(Number(d[1])).padStart(2,"0")}`:m?`${m[2]}-${String(Number(m[1])).padStart(2,"0")}-01`:s}
     else if(match("model_year","annee modele","annee")){const n=numberFromSource(raw);if(n)out.modelYear=Math.round(n)}else if(match("mileage","kilometrage")){const n=numberFromSource(raw);if(n!=null)out.mileage=Math.round(n)}else if(match("fuel","energie"))out.fuel=String(raw);else if(match("gearbox","boite de vitesse","transmission"))out.gearbox=String(raw);else if(match("doors","nombre de portes")){const n=numberFromSource(raw);if(n!=null)out.doors=Math.round(n)}else if(match("seats","places","nombre de places")){const n=numberFromSource(raw);if(n!=null)out.seats=Math.round(n)}else if(match("horsepower","puissance fiscale")){const n=numberFromSource(raw);if(n!=null)out.fiscalPower=Math.round(n)}else if(match("power_din","puissance din")){const n=numberFromSource(raw);if(n!=null){out.powerDinHp=Math.round(n);out.powerKw=Math.round(n*.735499)}}else if(match("critair","crit air")){const n=numberFromSource(raw);if(n!=null)out.critAir=Math.round(n)}else if(match("vehicle_type","type de vehicule","body_type","carrosserie"))out.bodyStyle=String(raw);else if(match("color","couleur"))out.color=String(raw);else if(match("vehicle_condition","condition","etat du vehicule"))out.condition=String(raw);else if(match("warranty","garantie")){const b=boolish(raw);out.warranty=b??!/aucune|sans garantie|non/i.test(String(raw))}
-    else if(match("real_estate_type","type de bien"))out.propertyType=String(raw);else if(match("square","surface habitable","surface")){const n=numberFromSource(raw);if(n!=null)out.surface=n}else if([key,label].some(name=>/^(?:rooms|nb rooms|room count|nombre de pieces)$/.test(name))){const n=numberFromSource(raw);if(n!=null)out.rooms=Math.round(n)}else if([key,label].some(name=>/^(?:bedrooms|nb bedrooms|bedroom count|nombre de chambres)$/.test(name))){const n=numberFromSource(raw);if(n!=null)out.bedrooms=Math.round(n)}else if(match("floor_number","etage")){const n=numberFromSource(raw);if(n!=null)out.floor=Math.round(n)}else if(match("building_floors","total_floors","nb_floors_building","nombre d etages")){const n=numberFromSource(raw);if(n!=null)out.totalFloors=Math.round(n)}else if(match("land_plot_surface","surface du terrain")){const n=numberFromSource(raw);if(n!=null)out.landM2=n}else if(match("furnished","meuble")){const b=boolish(raw);if(b!=null)out.furnished=b}else if(match("elevator","ascenseur")){const b=boolish(raw);if(b!=null)out.elevator=b}else if(match("parking","garage")){const b=boolish(raw);out.parking=b??true}else if(match("balcony","balcon")){const b=boolish(raw);if(b!==false)addOutdoor("Balcon")}else if(match("terrace","terrasse")){const b=boolish(raw);if(b!==false)addOutdoor("Terrasse")}else if(match("garden","jardin")){const b=boolish(raw);if(b!==false)addOutdoor("Jardin")}else if(match("pool","piscine")){const b=boolish(raw);if(b!==false)addOutdoor("Piscine")}else if(match("heating","chauffage"))out.heating=String(raw);else if(match("charges","charges de copropriete")){const n=numberFromSource(raw);if(n!=null)out.charges=n}else if(match("deposit","depot de garantie")){const n=numberFromSource(raw);if(n!=null)out.deposit=n}else if(match("energy_rate","classe energie","dpe")){const s=String(raw).trim().toUpperCase().match(/^[A-G]/)?.[0];if(s)out.dpe=s}else if(match("ges","classe climat")){const s=String(raw).trim().toUpperCase().match(/^[A-G]/)?.[0];if(s)out.ges=s}}
+    else if(match("real_estate_type","type de bien"))out.propertyType=String(raw);else if(match("square","surface habitable","surface")){const n=numberFromSource(raw);if(n!=null)out.surface=n}else if([key,label].some(name=>/^(?:rooms|nb rooms|room count|nombre de pieces)$/.test(name))){const n=numberFromSource(raw);if(n!=null)out.rooms=Math.round(n)}else if([key,label].some(name=>/^(?:bedrooms|nb bedrooms|bedroom count|nombre de chambres)$/.test(name))){const n=numberFromSource(raw);if(n!=null)out.bedrooms=Math.round(n)}else if(match("floor_number","etage")){const n=numberFromSource(raw);if(n!=null)out.floor=Math.round(n)}else if(match("building_floors","total_floors","nb_floors_building","nombre d etages")){const n=numberFromSource(raw);if(n!=null)out.totalFloors=Math.round(n)}else if(match("land_plot_surface","surface du terrain")){const n=numberFromSource(raw);if(n!=null)out.landM2=n}else if(match("furnished","meuble")){const b=boolish(raw);if(b!=null)out.furnished=b}else if(match("elevator","ascenseur")){const b=boolish(raw);if(b!=null)out.elevator=b}else if(match("parking","garage")){const b=boolish(raw);out.parking=b??true}else if(match("balcony","balcon")){const b=boolish(raw);if(b!==false)addOutdoor("Balcon")}else if(match("terrace","terrasse")){const b=boolish(raw);if(b!==false)addOutdoor("Terrasse")}else if(match("garden","jardin")){const b=boolish(raw);if(b!==false)addOutdoor("Jardin")}else if(match("pool","piscine")){const b=boolish(raw);if(b!==false)addOutdoor("Piscine")}else if(match("heating","chauffage"))out.heating=String(raw);else if(match("charges","charges de copropriete")){const n=numberFromSource(raw);if(n!=null)out.charges=n}else if(match("deposit","depot de garantie")){const n=numberFromSource(raw);if(n!=null)out.deposit=n}}
   return out;
 }
 function normalizeLeboncoinImageUrl(raw:string){
@@ -404,8 +420,8 @@ export function readerSummaryFields(markdown:string){
   const floor=markdown.match(/(?:^|\s)Étage\s*(\d{1,2})(?:\s*\/\s*(\d{1,2}))?/im);if(floor?.[1])out.floor=Number(floor[1]);if(floor?.[2])out.totalFloors=Number(floor[2]);
   const rdc=markdown.match(/(?:^|\s)RDC(?:\s*\/\s*(\d{1,2}))?/im);if(rdc){out.floor=0;if(rdc[1])out.totalFloors=Number(rdc[1])}
   const land=markdown.match(/(?:Surface du terrain|Terrain)\s*[:·-]?\s*(\d{1,6}(?:[.,]\d+)?)\s*m(?:²|2)(?![a-z0-9])/i)?.[1];if(land)out.landM2=Number(land.replace(",","."));
-  const dpe=markdown.match(/Classe énergie\s*([A-G])/i)?.[1];if(dpe)out.dpe=dpe.toUpperCase();
-  const ges=markdown.match(/(?:Classe climat|GES)\s*([A-G])/i)?.[1];if(ges)out.ges=ges.toUpperCase();
+  const dpe=markdown.match(/Classe énergie\s*[:–-]?\s*([A-G])(?![\p{L}\p{N}.,])/iu)?.[1];if(dpe)out.dpe=dpe.toUpperCase();
+  const ges=markdown.match(/(?:Classe climat|GES)\s*[:–-]?\s*([A-G])(?![\p{L}\p{N}.,])/iu)?.[1];if(ges)out.ges=ges.toUpperCase();
   const outdoor=["Balcon","Terrasse","Jardin","Piscine"].filter(label=>new RegExp(`(?:^|\\n)\\s*${label}\\s*(?:\\n|$)`,"i").test(markdown));if(outdoor.length)out.outdoor=outdoor.join(",");
   if(/(?:^|\n)\s*(?:Parking|Garage)\s*(?:\n|$)/i.test(markdown))out.parking=true;
   if(/(?:^|\n)\s*Ascenseur\s*(?:\n|$)/i.test(markdown))out.elevator=true;
@@ -794,14 +810,26 @@ function inferRealEstateImportedValues(title:string|null,description:string|null
   if(sourceHints.propertyType)propertyType=String(sourceHints.propertyType);
   const rental=categorySlug==="location-immobilier"||categorySlug==="locations-saisonnieres"||categorySlug==="colocation"||/\b(?:location|louer|loyer)\b/i.test(raw);
   const furnished=sourceHints.furnished!==undefined?Boolean(sourceHints.furnished):/\bmeubl[ée]\b/i.test(raw);const transactionType:"SALE"|"RENTAL"=rental?"RENTAL":"SALE";const num=(key:string,fallback:number|null)=>{const n=Number(sourceHints[key]);return Number.isFinite(n)&&n>=0?n:fallback};
-  return {transactionType,propertyType,surfaceM2:num("surface",surface?Number((surface[1]??"").replace(",",".")):null),rooms:num("rooms",rooms?Number(rooms[1]):null),bedrooms:num("bedrooms",bedrooms?Number(bedrooms[1]):null),floor:num("floor",null),totalFloors:num("totalFloors",null),landM2:num("landM2",null),furnished,postalCode:postalCode||null,city:city||null,countryCode:"FR",dpe:sourceHints.dpe?String(sourceHints.dpe):null,ges:sourceHints.ges?String(sourceHints.ges):null};
+  return {transactionType,propertyType,surfaceM2:num("surface",surface?Number((surface[1]??"").replace(",",".")):null),rooms:num("rooms",rooms?Number(rooms[1]):null),bedrooms:num("bedrooms",bedrooms?Number(bedrooms[1]):null),floor:num("floor",null),totalFloors:num("totalFloors",null),landM2:num("landM2",null),furnished,postalCode:postalCode||null,city:city||null,countryCode:"FR",dpe:readImportedEnergyGrade(sourceHints.dpe),ges:readImportedEnergyGrade(sourceHints.ges)};
 }
 async function applyImportedRealEstate(listingId:string,category:{slug:string;domain:string},title:string|null,description:string|null,city:string|null,postalCode:string|null,sourceHints:Record<string,string|number|boolean>={}){
   if(category.domain!=="REAL_ESTATE")return null;
   const v=inferRealEstateImportedValues(title,description,category.slug,city,postalCode,sourceHints);
-  if(!v.surfaceM2||v.surfaceM2<=0)return v;
-  const data={transactionType:v.transactionType,propertyType:v.propertyType,surfaceM2:v.surfaceM2,rooms:v.rooms,bedrooms:v.bedrooms,furnished:v.furnished,floor:v.floor,totalFloors:v.totalFloors,landM2:v.landM2,postalCode:v.postalCode,city:v.city,countryCode:v.countryCode};
-  await prisma.propertyDetails.upsert({where:{listingId},create:{listingId,...data},update:data});
+  const surfaceM2 = v.surfaceM2;
+  const energy = (v.dpe || v.ges) && !["Terrain", "Parking", "Garage"].includes(v.propertyType)
+    ? { energyClass: v.dpe, climateClass: v.ges }
+    : null;
+  if ((!surfaceM2 || surfaceM2 <= 0) && !energy) return v;
+  await prisma.$transaction(async tx => {
+    if (surfaceM2 && surfaceM2 > 0) {
+      const data = {transactionType:v.transactionType,propertyType:v.propertyType,surfaceM2,rooms:v.rooms,bedrooms:v.bedrooms,furnished:v.furnished,floor:v.floor,totalFloors:v.totalFloors,landM2:v.landM2,postalCode:v.postalCode,city:v.city,countryCode:v.countryCode};
+      await tx.propertyDetails.upsert({where:{listingId},create:{listingId,...data},update:data});
+    }
+    if (energy) {
+      // A class from the source is a draft suggestion, not a completed diagnostic.
+      await tx.propertyEnergyPerformance.upsert({where:{listingId},create:{listingId,...energy},update:{}});
+    }
+  });
   return v;
 }
 function importResumeStep(errors:string[]){
