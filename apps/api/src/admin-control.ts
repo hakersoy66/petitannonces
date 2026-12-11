@@ -10,7 +10,7 @@ import {aiSettingsSchema,loadAiSettings,visionUsage} from "./ai-settings.js";
 import { requireAdminRoles } from "./rbac.js";
 import { createPresignedUpload, makeStoredObjectPublic, publicObjectUrl, readStoredObjectBuffer, readStoredObjectText, storageConfigured, uploadStoredObject, verifyStoredObject } from "./storage.js";
 
-export type IntegrationProvider = "marketplace-payment" | "paypal-checkout" | "stripe-billing" | "sendcloud" | "hostinger-mail" | "twilio-verify" | "openai" | "vehicle-data" | "web-extraction" | "meta-ads" | "google-ads" | "hbx-hotels" | "cj-dropshipping" | "france-travail" | "cda-uat" | "cda-production";
+export type IntegrationProvider = "marketplace-payment" | "paypal-checkout" | "stripe-billing" | "sendcloud" | "hostinger-mail" | "twilio-verify" | "openai" | "vehicle-data" | "web-extraction" | "apify" | "meta-ads" | "google-ads" | "hbx-hotels" | "cj-dropshipping" | "france-travail" | "cda-uat" | "cda-production";
 export type RuntimeIntegration = { enabled: boolean; config: Record<string, unknown>; secrets: Record<string, string> };
 
 const execFileAsync=promisify(execFile);
@@ -20,7 +20,7 @@ const INTEGRATION_ADMIN = ["SUPER_ADMIN", "ADMIN"] as const;
 const MAX_BRANDING_BYTES = 5 * 1024 * 1024;
 const BRAND_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/x-icon", "image/vnd.microsoft.icon", "image/svg+xml"]);
 const RASTER_BRAND_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/x-icon", "image/vnd.microsoft.icon"]);
-const PROVIDERS: IntegrationProvider[] = ["marketplace-payment", "paypal-checkout", "stripe-billing", "sendcloud", "hostinger-mail", "twilio-verify", "openai", "vehicle-data", "web-extraction", "meta-ads", "google-ads", "hbx-hotels", "cj-dropshipping", "france-travail", "cda-uat", "cda-production"];
+const PROVIDERS: IntegrationProvider[] = ["marketplace-payment", "paypal-checkout", "stripe-billing", "sendcloud", "hostinger-mail", "twilio-verify", "openai", "vehicle-data", "web-extraction", "apify", "meta-ads", "google-ads", "hbx-hotels", "cj-dropshipping", "france-travail", "cda-uat", "cda-production"];
 
 const DEFAULT_SITE = {
   siteName: "Petit Annonces",
@@ -112,7 +112,7 @@ const siteSchema = z.object({
   })).length(6).refine(items=>new Set(items.map(item=>item.key)).size===6,{message:"duplicate_home_section"}),
 });
 
-const providerSchema = z.enum(["marketplace-payment", "paypal-checkout", "stripe-billing", "sendcloud", "hostinger-mail", "twilio-verify", "openai", "vehicle-data", "web-extraction", "meta-ads", "google-ads", "hbx-hotels", "cj-dropshipping", "france-travail", "cda-uat", "cda-production"]);
+const providerSchema = z.enum(["marketplace-payment", "paypal-checkout", "stripe-billing", "sendcloud", "hostinger-mail", "twilio-verify", "openai", "vehicle-data", "web-extraction", "apify", "meta-ads", "google-ads", "hbx-hotels", "cj-dropshipping", "france-travail", "cda-uat", "cda-production"]);
 const updateIntegrationSchema = z.object({
   enabled: z.boolean(),
   config: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
@@ -529,6 +529,11 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
       if (mergedSecrets.apiToken && mergedSecrets.apiToken.length < 8) return reply.code(422).send({ error: "invalid_cda_api_token" });
       if (body.data.enabled && (!mergedSecrets.secret || !mergedSecrets.apiToken)) return reply.code(422).send({ error: "cda_production_credentials_required" });
     }
+    if(params.data.provider==="apify"){
+      if(Object.keys(mergedSecrets).some(key=>key!=="apiToken"))return reply.code(422).send({error:"invalid_apify_secret_keys"});
+      if(mergedSecrets.apiToken&&!/^apify_api_[A-Za-z0-9_-]+$/.test(mergedSecrets.apiToken))return reply.code(422).send({error:"invalid_apify_token"});
+      if(body.data.enabled&&!mergedSecrets.apiToken)return reply.code(422).send({error:"apify_token_required"});
+    }
     const cipher = Object.keys(mergedSecrets).length ? encryptSecrets(mergedSecrets) : null;
     const actor = await currentAdminId(request);
     await prisma.$executeRawUnsafe(
@@ -587,6 +592,20 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     }catch(error){
       return reply.code(502).send({error:"hbx_connection_failed",environment:runtime.environment,detail:String(error instanceof Error?error.message:error).slice(0,220)});
     }
+  });
+
+  // Read-only authentication test: never launches an Actor or spends execution credits.
+  app.post("/admin/integrations/apify/test", {preHandler:requireAdminRoles([...INTEGRATION_ADMIN])}, async (_request,reply)=>{
+    const configured=await getRuntimeIntegration("apify");
+    const token=configured?.secrets.apiToken?.trim();
+    if(!token)return reply.code(409).send({error:"apify_token_required"});
+    try{
+      const response=await fetch("https://api.apify.com/v2/users/me",{headers:{authorization:`Bearer ${token}`,accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(10000)});
+      if(!response.ok)return reply.code(502).send({error:"apify_connection_failed",status:response.status});
+      const payload=await response.json() as {data?:{id?:string}};
+      if(!payload.data?.id)return reply.code(502).send({error:"apify_invalid_response"});
+      return reply.send({ok:true,importsEnabled:false});
+    }catch{return reply.code(502).send({error:"apify_connection_failed"})}
   });
 
   app.post("/admin/integrations/paypal-checkout/test", { preHandler: requireAdminRoles([...INTEGRATION_ADMIN]) }, async (_request, reply) => {
