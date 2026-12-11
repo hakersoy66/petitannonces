@@ -837,8 +837,28 @@ function authorizedLeboncoinId(raw:unknown):string|null{
     return url.pathname.match(/^\/ad\/[^/]+\/(\d{6,20})\/?$/i)?.[1]??null;
   }catch{return null}
 }
+function previewAuthorizedLeboncoinRow(row:Record<string,unknown>,sourceUrl:string){
+  const photoUrls=Array.isArray(row.images)?row.images.filter((v:unknown)=>typeof v==="string"):Array.isArray(row.imageUrls)?row.imageUrls.filter((v:unknown)=>typeof v==="string"):[];
+  const preview=sanitizedPreview(summarizeLeboncoinAdObject({...row,images:photoUrls.length?{urls:photoUrls}:row.images,location:typeof row.location==="object"&&row.location?row.location:{city:row.city,postalCode:row.postalCode}},sourceUrl,"apify-authorized-dataset"));
+  if(![row.price,row.price_cents,row.priceCents].some(value=>value!==null&&value!==undefined&&value!==""))preview.priceMinor=null;
+  return preview;
+}
 export async function registerListingImportRoutes(app:FastifyInstance){
   await ensureImportLogTable();
+  // User-provided export only: no shared dataset access, token disclosure or Actor run.
+  app.post("/listing-import/preview-export", {bodyLimit:1024*1024}, async(request,reply)=>{
+    const user=await requireListingUser(request,reply);if(!user)return;
+    if(!await enforceAdminUserPermission(user.id,"importBlocked",reply))return;
+    const body=z.object({sourceUrl:z.string().url().max(1000),record:z.record(z.string(),z.unknown()),rightsConfirmed:z.literal(true)}).safeParse(request.body);
+    if(!body.success)return reply.code(400).send({error:"invalid_export"});
+    const sourceUrl=body.data.sourceUrl,adId=authorizedLeboncoinId(sourceUrl),row=body.data.record;
+    if(!adId||![row.url,row.adUrl,row.sourceUrl,row.link].some(value=>authorizedLeboncoinId(value)===adId))return reply.code(422).send({error:"export_listing_mismatch"});
+    const preview=previewAuthorizedLeboncoinRow(row,sourceUrl);
+    if(!usableImportPreview(preview))return reply.code(422).send({error:"export_incomplete"});
+    const suggestedCategorySlug=suggestCategorySlug(sourceUrl,preview.title,preview.description);
+    reply.header("Cache-Control","no-store");
+    return reply.send({preview:{...preview,providedDataOnly:true,suggestedCategorySlug,suggestionReason:categorySuggestionReason(suggestedCategorySlug,sourceUrl,preview.title,preview.description),detectedFields:{...inferCommonImportedValues(preview.title,preview.description),...preview.sourceFields},warrantyHint:user.kind==="PROFESSIONNEL"?preview.warrantyHint:null}});
+  });
   app.post("/admin/integrations/apify/preview-dataset",{preHandler:requireAdminRoles(["SUPER_ADMIN","ADMIN"])},async(request,reply)=>{
     const body=z.object({datasetId:z.string().trim().regex(/^[A-Za-z0-9]{10,40}$/),sourceUrl:z.string().url().max(1000),rightsConfirmed:z.literal(true)}).safeParse(request.body);
     if(!body.success)return reply.code(400).send({error:"invalid_dataset_request"});
@@ -860,9 +880,7 @@ export async function registerListingImportRoutes(app:FastifyInstance){
       const matches=rows.filter(row=>row&&typeof row==="object"&&[row.url,row.adUrl,row.sourceUrl,row.link].some(value=>authorizedLeboncoinId(value)===adId));
       if(matches.length!==1)return reply.code(422).send({error:matches.length?"apify_ambiguous_listing":"apify_listing_not_found"});
       const row=matches[0];
-      // Accept common explicit fields; never infer a price from a missing value.
-      const photoUrls=Array.isArray(row.images)?row.images.filter((v:unknown)=>typeof v==="string"):Array.isArray(row.imageUrls)?row.imageUrls.filter((v:unknown)=>typeof v==="string"):[];
-      const preview=sanitizedPreview(summarizeLeboncoinAdObject({...row,images:photoUrls.length?{urls:photoUrls}:row.images,location:typeof row.location==="object"&&row.location?row.location:{city:row.city,postalCode:row.postalCode}},body.data.sourceUrl,"apify-authorized-dataset"));
+      const preview=previewAuthorizedLeboncoinRow(row,body.data.sourceUrl);
       const hasPriceValue=[row.price,row.price_cents,row.priceCents].some(value=>value!==null&&value!==undefined&&value!=="");
       reply.header("Cache-Control","no-store");
       return reply.send({ok:true,hasTitle:Boolean(preview.title),hasDescription:Boolean(preview.description),hasPrice:hasPriceValue&&preview.priceMinor!==null,hasCity:Boolean(preview.city),hasPostalCode:Boolean(preview.postalCode),imageCount:preview.imageUrls.length,category:suggestCategorySlug(body.data.sourceUrl,preview.title,preview.description),importsEnabled:false});
@@ -928,12 +946,12 @@ export async function registerListingImportRoutes(app:FastifyInstance){
   app.post("/listing-import/create-draft",async(request,reply)=>{
     const user=await requireListingUser(request,reply);if(!user)return;
     if(!await enforceAdminUserPermission(user.id,"importBlocked",reply))return;
-    const body=z.object({categoryId:z.string().min(1),sourceUrl:z.string().url(),title:z.string().trim().min(5).max(120).nullable().optional(),description:z.string().trim().max(12000).nullable().optional(),priceMinor:z.number().int().nonnegative().nullable().optional(),city:z.string().trim().max(120).nullable().optional(),postalCode:z.string().trim().max(12).nullable().optional(),histovecUrl:z.string().url().nullable().optional(),imageUrls:z.array(z.string().url()).max(20).optional(),detectedFields:z.record(z.string(),z.union([z.string(),z.number(),z.boolean()])).optional(),warrantyHint:z.object({commercialMonths:z.number().int().min(1).max(60),commercialCoverage:z.string().trim().max(1000).nullable(),commercialProvider:z.string().trim().max(120).nullable(),evidence:z.string().trim().min(8).max(350)}).nullable().optional(),rightsConfirmed:z.literal(true),allowSimilarDuplicate:z.boolean().optional().default(false)}).safeParse(request.body);
+    const body=z.object({categoryId:z.string().min(1),sourceUrl:z.string().url(),title:z.string().trim().min(5).max(120).nullable().optional(),description:z.string().trim().max(12000).nullable().optional(),priceMinor:z.number().int().nonnegative().nullable().optional(),city:z.string().trim().max(120).nullable().optional(),postalCode:z.string().trim().max(12).nullable().optional(),histovecUrl:z.string().url().nullable().optional(),imageUrls:z.array(z.string().url()).max(20).optional(),detectedFields:z.record(z.string(),z.union([z.string(),z.number(),z.boolean()])).optional(),warrantyHint:z.object({commercialMonths:z.number().int().min(1).max(60),commercialCoverage:z.string().trim().max(1000).nullable(),commercialProvider:z.string().trim().max(120).nullable(),evidence:z.string().trim().min(8).max(350)}).nullable().optional(),rightsConfirmed:z.literal(true),providedDataOnly:z.boolean().optional().default(false),allowSimilarDuplicate:z.boolean().optional().default(false)}).safeParse(request.body);
     if(!body.success)return reply.code(400).send({error:"invalid_request"});
     const category=await prisma.category.findUnique({where:{id:body.data.categoryId}});if(!category||!category.isActive)return reply.code(404).send({error:"category_not_found"});
     const d=body.data;if(d.sourceUrl)try{await safeUrl(d.sourceUrl)}catch{return reply.code(400).send({error:"invalid_source_url"})}
     const sourceType=importSourceType(d.sourceUrl);let effectiveCity=d.city??null,effectivePostalCode=d.postalCode??null;
-    if(sourceType==="LEBONCOIN"&&(!effectiveCity||!effectivePostalCode)){
+    if(!d.providedDataOnly&&sourceType==="LEBONCOIN"&&(!effectiveCity||!effectivePostalCode)){
       try{
         const fresh=summarizeLeboncoinAdObject(await fetchLeboncoinApiAd(d.sourceUrl),d.sourceUrl,"leboncoin-api-create");
         const filledCity=!effectiveCity&&Boolean(fresh.city),filledPostal=!effectivePostalCode&&Boolean(fresh.postalCode);
@@ -955,7 +973,7 @@ export async function registerListingImportRoutes(app:FastifyInstance){
       const existing=await prisma.listing.findFirst({where:{id:prior.listingId,sellerId:user.id},select:{id:true,title:true,status:true}});
       if(existing){
         let recoveredMedia=0;
-        if(sourceType==="VINTED"||sourceType==="LEBONCOIN"){
+        if(!d.providedDataOnly&&(sourceType==="VINTED"||sourceType==="LEBONCOIN")){
           const count=await prisma.$queryRawUnsafe<Array<{count:bigint}>>(`SELECT COUNT(*)::bigint AS count FROM "ListingMedia" WHERE "listingId"=$1 AND "status"='READY'`,existing.id).catch(()=>[]);
           if(Number(count[0]?.count??0n)===0){
             try{
@@ -991,14 +1009,14 @@ export async function registerListingImportRoutes(app:FastifyInstance){
     const importedAttributes=await applyImportedCommonAttributes(listing.id,category.id,d.title??null,cleanDescription,sourceHints);
     const propertyHints=await applyImportedRealEstate(listing.id,category,d.title??null,cleanDescription,effectiveCity,effectivePostalCode,sourceHints);
     let effectiveImageUrls=d.imageUrls??[];
-    if(sourceType==="VINTED"&&effectiveImageUrls.length===0){
+    if(!d.providedDataOnly&&sourceType==="VINTED"&&effectiveImageUrls.length===0){
       try{
         const fresh=summarizeVintedReader(await fetchVintedReader(d.sourceUrl),d.sourceUrl);
         effectiveImageUrls=(fresh.imageUrls??[]).slice(0,20);
         if(effectiveImageUrls.length)request.log.info({listingId:listing.id,source:"VINTED",imageCount:effectiveImageUrls.length},"listing_import_media_recovered");
       }catch(e){request.log.warn({listingId:listing.id,source:"VINTED",reason:e instanceof Error?e.message:"vinted_media_recovery_failed"},"listing_import_media_recovery_failed");}
     }
-    if(sourceType==="LEBONCOIN"&&effectiveImageUrls.length===0){
+    if(!d.providedDataOnly&&sourceType==="LEBONCOIN"&&effectiveImageUrls.length===0){
       try{
         const fresh=summarizeLeboncoinAdObject(await fetchLeboncoinApiAd(d.sourceUrl),d.sourceUrl,"leboncoin-api-media-recovery");
         effectiveImageUrls=(fresh.imageUrls??[]).slice(0,20);
