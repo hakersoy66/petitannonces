@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { prisma } from "@pa/database";
 import type { FastifyInstance } from "fastify";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 import { z } from "zod";
 import { requireListingUser } from "./listing-auth.js";
 import { getSiteSettings } from "./admin-control.js";
@@ -63,6 +63,21 @@ function extensionForMime(mimeType: string) {
   return "webp";
 }
 
+function listingWatermarkOverlays(width: number, height: number, opacity: number, reinforced: boolean): OverlayOptions[] {
+  const edge = Math.min(width, height);
+  if (width < 96 || edge < 45) return [];
+  const font = Math.max(9, Math.min(18, Math.round(edge * 0.016)));
+  const inset = Math.max(5, Math.round(font * 0.75));
+  const badgeWidth = Math.min(width - inset * 2, Math.ceil(font * 9.5));
+  const badgeHeight = Math.round(font * 1.8);
+  const badge = (alpha: number) => Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}"><g opacity="${alpha.toFixed(2)}"><rect width="${badgeWidth}" height="${badgeHeight}" rx="${Math.round(font * 0.45)}" fill="#171522" fill-opacity="0.48"/><text x="${Math.round(badgeWidth / 2)}" y="${badgeHeight / 2}" dominant-baseline="central" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${font}" font-weight="700" fill="#fff">petitannonces.fr</text></g></svg>`,
+  );
+  const overlays: OverlayOptions[] = [{ input: badge(opacity), left: inset, top: height - inset - badgeHeight }];
+  if (reinforced) overlays.push({ input: badge(opacity * 0.5), left: width - inset - badgeWidth, top: inset });
+  return overlays;
+}
+
 export async function registerMediaRoutes(app: FastifyInstance) {
   app.get("/media/watermark/:mediaId", async (request, reply) => {
     const parsed=z.object({mediaId:z.string().uuid()}).safeParse(request.params);
@@ -73,7 +88,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     );
     const row=rows[0];if(!row)return reply.code(404).send({error:"image_not_found"});
     const input=await readStoredObjectBuffer(row.objectKey,MAX_IMAGE_BYTES).catch(()=>null);if(!input)return reply.code(404).send({error:"image_unavailable"});
-    const settings=await getSiteSettings().catch(()=>({watermarkEnabled:true,watermarkReinforced:true,watermarkOpacity:.88,fingerprintEnabled:true,fingerprintStrength:2,fingerprintVersion:1} as any));
+    const settings=await getSiteSettings().catch(()=>({watermarkEnabled:true,watermarkReinforced:false,watermarkOpacity:.88,fingerprintEnabled:false,fingerprintStrength:2,fingerprintVersion:1} as any));
     const secret=imageFingerprintSecret();
     const fingerprintEnabled=settings.fingerprintEnabled!==false&&Boolean(secret);
     if(!size&&!settings.watermarkEnabled&&!fingerprintEnabled){reply.header("Cache-Control","public, max-age=3600, s-maxage=3600");return reply.type(row.mimeType).send(input);}
@@ -85,16 +100,13 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     const width=pixels.info.width,height=pixels.info.height;
     const image=sharp(pixels.data,{raw:{width,height,channels:pixels.info.channels}});
     const opacity=Math.max(.35,Math.min(1,Number(settings.watermarkOpacity??.88)));
-    const unit=Math.max(10,Math.round(Math.min(width,height)*.018)),pad=Math.max(14,Math.round(unit*.9));
-    const badgeW=Math.min(Math.round(width*.34),unit*17),badgeH=Math.round(unit*3.15),x=pad,y=height-pad-badgeH;
-    const ghost=settings.watermarkReinforced?`<text x="${width/2}" y="${height/2}" text-anchor="middle" dominant-baseline="middle" transform="rotate(-14 ${width/2} ${height/2})" font-family="Arial,Helvetica,sans-serif" font-size="${Math.round(Math.min(width,height)*.085)}" font-weight="800" fill="white" fill-opacity="${(0.09*opacity).toFixed(3)}">petitannonces.fr</text>`:"";
-    const overlay=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${ghost}<g opacity="${opacity.toFixed(2)}"><rect x="${x}" y="${y}" width="${badgeW}" height="${badgeH}" rx="${badgeH/2}" fill="#171522" fill-opacity=".42" stroke="white" stroke-opacity=".28"/><rect x="${x+unit*.55}" y="${y+unit*.55}" width="${unit*2.05}" height="${unit*2.05}" rx="${unit*.62}" fill="white" fill-opacity=".18"/><text x="${x+unit*1.58}" y="${y+badgeH/2}" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="${unit*.82}" font-weight="900" fill="white">PA</text><text x="${x+unit*3.25}" y="${y+badgeH/2}" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="${unit}" font-weight="800" fill="white">petitannonces.fr</text></g></svg>`);
-    let protectedImage=settings.watermarkEnabled?image.composite([{input:overlay,top:0,left:0}]):image;
-    const raw=await protectedImage.removeAlpha().raw().toBuffer({resolveWithObject:true});
+    const overlays=settings.watermarkEnabled?listingWatermarkOverlays(width,height,opacity,!size&&settings.watermarkReinforced):[];
+    if(overlays.length)image.composite(overlays);
+    const raw=await image.removeAlpha().raw().toBuffer({resolveWithObject:true});
     if(fingerprintEnabled&&secret){
       embedInvisibleFingerprint({data:raw.data,width:raw.info.width,height:raw.info.height,channels:raw.info.channels,mediaId:parsed.data.mediaId,listingId:row.listingId,secret,strength:Number(settings.fingerprintStrength??2),version:Math.max(MIN_DISPLAY_FINGERPRINT_VERSION,Number(settings.fingerprintVersion??2))});
     }
-    const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp({quality:size?LISTING_THUMBNAIL_QUALITY:LISTING_IMAGE_QUALITY,effort:3}).toBuffer();
+    const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp(size?{quality:size===960?LISTING_IMAGE_QUALITY:LISTING_THUMBNAIL_QUALITY,effort:3}:{lossless:true,effort:2}).toBuffer();
     reply.header("Cache-Control","public, max-age=300, s-maxage=3600, stale-while-revalidate=3600");
     reply.header("X-Content-Type-Options","nosniff");
     return reply.type("image/webp").send(output);
