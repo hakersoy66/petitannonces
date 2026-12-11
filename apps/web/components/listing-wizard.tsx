@@ -68,7 +68,13 @@ export function ListingWizard({initialListingId,initialResumeStep,initialCategor
  const contactWarning=descriptionContactMessage(contactIssues);
  function scrollToValidationError(){window.setTimeout(()=>document.querySelector<HTMLElement>("[data-validation-error='true']")?.scrollIntoView({behavior:"smooth",block:"center"}),40)}
  useEffect(()=>{(async()=>{
-  const [me,catRes]=await Promise.all([fetch(`${api()}/auth/me`,{credentials:"include"}),fetch(`${api()}/categories/tree`)]);if(me.ok){const mePayload=await me.json().catch(()=>({})) as {user?:{kind?:string}};setIsProfessional(mePayload.user?.kind==="PROFESSIONNEL");}if(me.status===401){navigateApp(router,`/connexion?next=${encodeURIComponent(location.pathname+location.search)}`,{replace:true});return}
+  const [me,catRes]=await Promise.all([fetch(`${api()}/auth/me`,{credentials:"include"}),fetch(`${api()}/categories/tree`)]);if(me.ok){const mePayload=await me.json().catch(()=>({})) as {user?:{kind?:string}};setIsProfessional(mePayload.user?.kind==="PROFESSIONNEL");}if(me.status===401){
+   const resumeUrl=new URL(location.href);
+   resumeUrl.searchParams.set("mode","manual");
+   const next=resumeUrl.pathname+resumeUrl.search;
+   navigateApp(router,`/connexion?next=${encodeURIComponent(next)}`,{replace:true});
+   return;
+  }
   const cats=catRes.ok?((await catRes.json()).categories??[]):[];setCategories(cats);
   if(!initialListingId&&initialCategorySlug){const requestedRoot=cats.find((category:Category)=>category.slug===initialCategorySlug);if(requestedRoot)setRootId(requestedRoot.id)}
   if(initialListingId){
