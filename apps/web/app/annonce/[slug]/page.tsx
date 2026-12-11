@@ -21,6 +21,7 @@ import { PayPalPayLaterBadge } from "../../../components/paypal-pay-later-badge"
 import { VehicleWarrantyCard } from "../../../components/vehicle-warranty-card";
 import { attributeToText, fetchPublicListing, fetchSimilarListings, formatMoney } from "../../../lib/public-listing";
 import { formatListingPrice, listingPriceCopy } from "../../../lib/listing-price";
+import { listingSeoCopy, truncateSeoText } from "../../../lib/seo-metadata";
 import { promotionClass, promotionLabel } from "../../../lib/listing-promotions";
 import styles from "./page.module.css";
 
@@ -137,19 +138,17 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const listing=await fetchPublicListing(slug);
   if(!listing)return{title:"Annonce introuvable | Petit Annonces"};
   const rawTitle=listing.title??listing.category.name;
-  const title=rawTitle.length>62?`${rawTitle.slice(0,42).trim()}… ${rawTitle.slice(-15).trim()}`:rawTitle;
-  const baseDescription=listing.description?.replace(/\s+/g," ").trim()??"";
-  const context=[listing.category.name,listing.city].filter(Boolean).join(" à ");
-  const description=(baseDescription.length>=105?baseDescription:`${baseDescription}${baseDescription?" ":""}Découvrez cette annonce ${context?context.toLowerCase():listing.category.name.toLowerCase()} sur Petit Annonces et contactez le vendeur en toute simplicité.`).slice(0,155);
   const socialTransactionType=typeof listing.property?.transactionType==="string"?listing.property.transactionType:null;
-  const socialPrice=listing.priceMinor!=null?formatListingPrice(listing.priceMinor,listing.currency,{domain:listing.category.domain,transactionType:socialTransactionType},""):"";
+  const isVacation=listing.breadcrumb.some(item=>item.slug==="vacances")||listing.category.slug==="vacances";
+  const socialPrice=listing.priceMinor!=null?formatListingPrice(listing.priceMinor,listing.currency,{domain:listing.category.domain,transactionType:socialTransactionType,isVacation},""):"";
+  const {title,description}=listingSeoCopy(listing,socialPrice);
   const titleBudget=Math.max(24,120-(socialPrice?socialPrice.length+3:0));
   const socialTitle=[rawTitle.length>titleBudget?rawTitle.slice(0,titleBudget-1).trimEnd()+"…":rawTitle,socialPrice].filter(Boolean).join(" · ");
-  const socialDescription=[listing.city,description].filter(Boolean).join(" · ").slice(0,220);
+  const socialDescription=truncateSeoText(description,220);
   const coverMedia=listing.media.find(m=>m.isCover)??listing.media[0]??null;
   const image=coverMedia?.id?protectedMediaAbsolute(coverMedia.id):undefined;
   const indexable=listing.status==="PUBLISHED"&&!(listing.category.domain==="JOB"&&listing.expiresAt&&Date.parse(listing.expiresAt)<=Date.now());
-  return{title:{absolute:`${title} | Petit Annonces`},description,alternates:{canonical:`/annonce/${slug}`},robots:{index:indexable,follow:true,...(indexable?{googleBot:{index:true,follow:true,"max-image-preview":"large","max-snippet":-1,"max-video-preview":-1}}:{})},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:`/annonce/${slug}`,title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle,...(coverMedia?.width?{width:coverMedia.width}:{}),...(coverMedia?.height?{height:coverMedia.height}:{})}]}:{})},twitter:{card:image?"summary_large_image":"summary",title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle}]}:{})}};
+  return{title:{absolute:title},description,alternates:{canonical:`/annonce/${listing.slug??slug}`},robots:{index:indexable,follow:true,...(indexable?{googleBot:{index:true,follow:true,"max-image-preview":"large","max-snippet":-1,"max-video-preview":-1}}:{})},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:`/annonce/${slug}`,title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle,...(coverMedia?.width?{width:coverMedia.width}:{}),...(coverMedia?.height?{height:coverMedia.height}:{})}]}:{})},twitter:{card:image?"summary_large_image":"summary",title:socialTitle,description:socialDescription,...(image?{images:[{url:image,alt:coverMedia?.altText??rawTitle}]}:{})}};
  }catch{return{title:"Petit Annonces"}}
 }
 
@@ -254,7 +253,7 @@ export default async function ListingPage({params}:Props){
  const location=[listing.city,listing.postalCode].filter(Boolean).join(" ")||listing.region||"France";
  const hasLocation=Boolean(listing.city&&listing.postalCode);
  const [similar,fallbackGeo]=await Promise.all([
-  fetchSimilarListings(listing.category.slug,listing.id),
+  fetchSimilarListings(listing.category.slug,listing.id,[...listing.breadcrumb].reverse().find(item=>item.slug!==listing.category.slug)?.slug),
   listing.latitude==null||listing.longitude==null?geocodeForMap(listing.city,listing.postalCode):Promise.resolve(null),
  ]);
  const mapLatitude=listing.latitude??fallbackGeo?.latitude??null;
@@ -324,7 +323,7 @@ export default async function ListingPage({params}:Props){
     {vehicleHistoryCard&&<div className={styles.desktopVehicleHistory}>{vehicleHistoryCard}</div>}
    {isVacation&&isActive&&<VacationListingReviews listingId={listing.id}/>}
    {isProperty&&listing.energy&&<section className={`${styles.detailsCard} ${styles.energyCard}`}><div className={styles.energyCardHead}><span className={styles.energyCardIcon}><AppIcon name="bolt"/></span><div><h2>Performance énergétique</h2><p>Classe énergétique du logement et niveau d’émissions de gaz à effet de serre.</p></div></div><div className={styles.energyRow}><EnergyScale value={listing.energy.energyClass} label="DPE"/><EnergyScale value={listing.energy.climateClass} label="GES"/></div></section>}
-   {similar.length>0&&<section className={styles.similarSection}><div className={styles.sectionTitle}><div><span>À découvrir aussi</span><h2>Annonces similaires</h2>{similar.some(x=>x.recommendationReason==="visual")&&<small>Les articles visuellement proches sont proposés en priorité.</small>}</div><a href={`/recherche?category=${encodeURIComponent(listing.category.slug)}`}>Voir toutes <AppIcon name="arrow-right"/></a></div><div className={styles.similarGrid}>{similar.map(item=><MarketplaceListingCard key={item.id} variant="similar" item={{...item,category:item.category??listing.category}}/>)}</div></section>}
+   {similar.length>0&&<section className={styles.similarSection}><div className={styles.sectionTitle}><div><span>À découvrir aussi</span><h2>Annonces similaires</h2>{similar.some(x=>x.recommendationReason==="visual")&&<small>Les articles visuellement proches sont proposés en priorité.</small>}</div><a href={`/categorie/${encodeURIComponent(listing.category.slug)}`}>Voir toutes <AppIcon name="arrow-right"/></a></div><div className={styles.similarGrid}>{similar.map(item=><MarketplaceListingCard key={item.id} variant="similar" item={{...item,category:item.category??listing.category}}/>)}</div></section>}
   </section>
   <aside className={styles.sidebar}>
    <section className={styles.priceCard} id="contact-actions">{!showHandover&&<h2 className={styles.actionHeading}>Contacter le vendeur</h2>}<div className={styles.priceTop}><div><strong>{price}</strong><span>{priceCopy.label}</span></div>{isActive&&listing.priceMinor!=null&&<em><AppIcon name="circle-check"/>Annonce active</em>}</div>{canCheckout&&listing.priceMinor!=null&&<PayPalPayLaterBadge priceMinor={listing.priceMinor} currency={listing.currency} className={styles.desktopPaymentOptions}/>} {showHandover?<ListingDeliverySelector key={listing.id} listingId={listing.id} city={listing.city} handAvailable={!isSupplierProduct&&listing.commerce.handDeliveryEnabled} shippingAvailable={isSupplierProduct?listing.supplierProduct?.status==="LIVE"&&listing.supplierProduct?.stockStatus==="IN_STOCK":listing.commerce.shippingEnabled} canCheckout={canCheckout} checkoutHref={checkoutHref} acceptsOffers={listing.commerce.acceptsOffers}/>:<>{canCheckout&&<ListingCheckoutLink className={styles.buyButton} href={checkoutHref}><AppIcon name="shield"/>Acheter en toute sécurité</ListingCheckoutLink>}{isActive?<><ListingContactActions listingId={listing.id} acceptsOffers={!isProperty&&!isVacation&&listing.commerce.acceptsOffers} classNameMessage={styles.contactButton} classNameOffer={styles.offerButton}/>{canBookAppointment&&<ListingAppointmentButton listingId={listing.id} domain={listing.category.domain}/>}</>:<a className={styles.contactButton} href={isVacation?"/vacances":`/categorie/${listing.category.slug}`}><AppIcon name="search"/>Voir des annonces similaires</a>}</>}<a href={`/signaler-contenu-illicite?type=LISTING&id=${encodeURIComponent(listing.id)}&url=${encodeURIComponent(`https://petitannonces.fr/annonce/${listing.slug}`)}`} className={styles.reportLink}>Signaler cette annonce</a><div className={styles.safePurchase}><span><AppIcon name={isVacation?"calendar":"shield"}/></span><div><strong>{isVacation?"Séjour à vérifier":canCheckout?"Achat protégé":"Échangez en toute sécurité"}</strong><small>{isVacation?"Contrôlez vos dates avant de contacter l’hôte":canCheckout?"Paiement et livraison disponibles":"Utilisez la messagerie Petit Annonces"}</small></div></div></section>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { truncateSeoText } from "../../../../lib/seo-metadata";
 import { notFound, redirect } from "next/navigation";
 import { AppIcon } from "../../../../components/app-icon";
 import { MarketplaceListingCard } from "../../../../components/marketplace-listing-card";
@@ -43,7 +44,7 @@ async function listings(category:string,city:string,page=1):Promise<Payload>{try
 async function categoryCities(category:string){try{const r=await fetch(`${apiBase()}/seo/category/${encodeURIComponent(category)}/cities`,{next:{revalidate:300}});if(!r.ok)return[];const d=await r.json() as{cities?:Array<{city:string;count:number}>};return d.cities??[]}catch{return[]}}
 async function cityHub(city:string):Promise<CityHub|null>{try{const r=await fetch(`${apiBase()}/seo/city/${encodeURIComponent(citySlug(city))}`,{next:{revalidate:60}});if(!r.ok)return null;return r.json()}catch{return null}}
 
-export async function generateMetadata({params,searchParams}:Props):Promise<Metadata>{const{category,city}=await params;const page=parseLocalPage((await searchParams).page);const cityName=pretty(city);const seo=await localSeo(category,cityName);if(!seo)return{title:{absolute:"Annonces locales | Petit Annonces"},robots:{index:false,follow:true}};const canonical=localPagePath(seo.canonicalPath,page),title=page>1?`${seo.title} - Page ${page}`:seo.title;return{title:{absolute:title},description:seo.description,alternates:{canonical},robots:{index:seo.total>=3&&page<=Math.max(1,Math.ceil(seo.total/LOCAL_PAGE_SIZE)),follow:true},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:canonical,title,description:seo.description}}}
+export async function generateMetadata({params,searchParams}:Props):Promise<Metadata>{const{category,city}=await params;const page=parseLocalPage((await searchParams).page);const cityName=pretty(city);const seo=await localSeo(category,cityName);if(!seo)return{title:{absolute:"Annonces locales | Petit Annonces"},robots:{index:false,follow:true}};const canonical=localPagePath(seo.canonicalPath,page),title=page>1?`${seo.title} - Page ${page}`:seo.title;const description=truncateSeoText(seo.description,160);return{title:{absolute:title},description,alternates:{canonical},robots:{index:seo.total>=3&&page<=Math.max(1,Math.ceil(seo.total/LOCAL_PAGE_SIZE)),follow:true},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:canonical,title,description}}}
 
 export default async function CategoryCityPage({params,searchParams}:Props){
   const{category,city}=await params;const page=parseLocalPage((await searchParams).page);

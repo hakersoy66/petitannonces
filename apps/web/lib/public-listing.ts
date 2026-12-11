@@ -103,13 +103,31 @@ export type SimilarListing = {
   sellerReputation?: { verified?:boolean;kind?:string;hasStore?:boolean;paymentReady?:boolean;avatarUrl?:string|null;sellerName?:string|null;reviewCount?:number;reviewAverage?:number|null;trust?:{reliableSeller?:boolean};cardBadges?:Array<{code:string;label:string;shortLabel:string;description:string;icon:"shield"|"bolt"|"circle-check"|"truck"|"star"}> };
 };
 
-export async function fetchSimilarListings(categorySlug: string, excludeId: string): Promise<SimilarListing[]> {
-  const baseUrl = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:4000";
-  try {const response=await fetch(`${baseUrl.replace(/\/$/, "")}/public/recommendations/${encodeURIComponent(excludeId)}`,{next:{revalidate:120},signal:AbortSignal.timeout(2500)});if(response.ok){const payload=await response.json() as {items?:SimilarListing[]};if(payload.items?.length)return payload.items.filter(item=>item.id!==excludeId&&item.slug&&item.status==="PUBLISHED").slice(0,4)}}catch{}
-  try {
-    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/search?category=${encodeURIComponent(categorySlug)}&limit=8`, { next: { revalidate: 120 } });
-    if (!response.ok) return [];
-    const payload = await response.json() as { items?: SimilarListing[] };
-    return (payload.items ?? []).filter((item) => item.id !== excludeId && item.slug).slice(0, 3);
-  } catch { return []; }
+export async function fetchSimilarListings(categorySlug: string, excludeId: string, parentSlug?: string): Promise<SimilarListing[]> {
+  const baseUrl = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
+  const limit=6;
+  const seen=new Set<string>([excludeId]);
+  const result:SimilarListing[]=[];
+  const append=(items:SimilarListing[])=>{
+    for(const item of items){
+      if(result.length>=limit)break;
+      if(!item.slug||item.status!=="PUBLISHED"||seen.has(item.id))continue;
+      seen.add(item.id);result.push(item);
+    }
+  };
+  const load=async(path:string)=>{
+    try{
+      const response=await fetch(baseUrl+path,{next:{revalidate:120},signal:AbortSignal.timeout(2500)});
+      if(!response.ok)return [];
+      const payload=await response.json() as {items?:SimilarListing[]};
+      return payload.items??[];
+    }catch{return [];}
+  };
+  append(await load("/public/recommendations/"+encodeURIComponent(excludeId)));
+  if(result.length<limit){
+    const slugs=[categorySlug,...(parentSlug&&parentSlug!==categorySlug?[parentSlug]:[])];
+    const alternatives=await Promise.all(slugs.map(slug=>load("/search?category="+encodeURIComponent(slug)+"&limit=12")));
+    alternatives.forEach(append);
+  }
+  return result;
 }

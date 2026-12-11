@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { truncateSeoText } from "../../../lib/seo-metadata";
 import "./city-publish.css";
 import { notFound, redirect } from "next/navigation";
 import { CampaignLink } from "../../../components/campaign-link";
@@ -26,7 +27,7 @@ export async function generateMetadata({params,searchParams}:Props):Promise<Meta
   const title=`Petites annonces gratuites à ${d.city}${page>1?` - Page ${page}`:""} | Petit Annonces`;const canonical=localPagePath(`/ville/${d.slug}`,page);
   const categoryNames=(d.primaryCategories?.length?d.primaryCategories:d.categories).slice(0,4).map(x=>x.name.toLowerCase());
   const categoryCopy=categoryNames.length?categoryNames.join(", "):"véhicules, maison, high-tech et services";
-  const description=`Découvrez ${d.total} petite${d.total>1?"s":""} annonce${d.total>1?"s":""} à ${d.city} : ${categoryCopy}. Achetez et vendez entre particuliers ou professionnels, et publiez gratuitement près de chez vous.`;
+  const description=truncateSeoText(d.total>0?`${d.total} annonce${d.total>1?"s":""} à ${d.city} : ${categoryCopy}. Achetez, vendez ou publiez gratuitement votre annonce près de chez vous.`:`Publiez gratuitement une petite annonce à ${d.city}. Retrouvez les offres locales dès leur mise en ligne.`,160);
   return{title:{absolute:title},description,alternates:{canonical},robots:{index:d.indexable&&page<=Math.max(1,Math.ceil(d.total/LOCAL_PAGE_SIZE)),follow:true},openGraph:{type:"website",siteName:"Petit Annonces",locale:"fr_FR",url:canonical,title,description}}
 }
 export default async function CityPage({params,searchParams}:Props){
