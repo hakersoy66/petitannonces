@@ -165,3 +165,8 @@ body .mobile-bottom-nav :is(a,button).is-post.is-active{box-shadow:0 5px 14px #1
 html[data-pa-home-theme=dark] body .mobile-bottom-nav :is(a,button).is-post{background:#1949b8!important;color:#fff!important}
 
 .pa-common-header .ai-preview-search .photo-search-trigger{display:grid;place-items:center;width:34px;height:36px;border-radius:9px;background:#edf4ff;color:#1949b8;flex:0 0 34px;text-decoration:none}.photo-search-trigger svg{width:18px;height:18px}.photo-search-results-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #dce5f2;background:#edf4ff;color:#1949b8;border-radius:11px;font-size:13px;font-weight:700;text-decoration:none;margin-top:7px}.photo-search-results-link svg{width:16px;height:16px}html[data-pa-home-theme=dark] .pa-common-header .ai-preview-search .photo-search-trigger,html[data-pa-home-theme=dark] .photo-search-results-link{background:#243958;color:#b9d6ff;border-color:#496b9d}
+
+/* Header account actions: match the logo blue in the light theme, retain contrast in dark mode. */
+html:not([data-pa-home-theme=dark]) .pa-common-header .nav a.nav-icon {color:#1949b8!important;}
+html:not([data-pa-home-theme=dark]) .pa-common-header .nav a.nav-icon:hover {color:#1949b8!important;}
+.pa-common-header .nav a.nav-icon svg {color:inherit!important;}
