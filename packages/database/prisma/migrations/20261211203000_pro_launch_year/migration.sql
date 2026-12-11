@@ -1,7 +1,7 @@
 -- Extend the local launch offer without modifying externally billed subscriptions.
 DO $$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM "ProfessionalPlan" WHERE code='PROFESSIONNEL' AND "isActive"=TRUE) THEN
+ IF EXISTS (SELECT 1 FROM "User" WHERE kind='PROFESSIONNEL' AND status IN ('ACTIVE','PENDING_VERIFICATION')) AND NOT EXISTS (SELECT 1 FROM "ProfessionalPlan" WHERE code='PROFESSIONNEL' AND "isActive"=TRUE) THEN
    RAISE EXCEPTION 'Active PROFESSIONNEL plan required for one-year launch offer';
  END IF;
 END $$;
