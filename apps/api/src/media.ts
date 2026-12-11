@@ -11,7 +11,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { requireListingUser } from "./listing-auth.js";
 import { getSiteSettings } from "./admin-control.js";
-import { compareFingerprintBits, embedInvisibleFingerprint, expectedFingerprintBits, imageFingerprintSecret, observeInvisibleFingerprint } from "./image-fingerprint.js";
+import { MIN_DISPLAY_FINGERPRINT_VERSION, compareFingerprintBits, embedInvisibleFingerprint, expectedFingerprintBits, imageFingerprintSecret, observeInvisibleFingerprint } from "./image-fingerprint.js";
 import { requireAdminRoles } from "./rbac.js";
 import { createPresignedUpload, deleteStoredObject, makeStoredObjectPublic, publicObjectUrl, readStoredObjectBuffer, storageConfigured, uploadStoredObject, verifyStoredObject } from "./storage.js";
 
@@ -92,7 +92,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     let protectedImage=settings.watermarkEnabled?image.composite([{input:overlay,top:0,left:0}]):image;
     const raw=await protectedImage.removeAlpha().raw().toBuffer({resolveWithObject:true});
     if(fingerprintEnabled&&secret){
-      embedInvisibleFingerprint({data:raw.data,width:raw.info.width,height:raw.info.height,channels:raw.info.channels,mediaId:parsed.data.mediaId,listingId:row.listingId,secret,strength:Number(settings.fingerprintStrength??2),version:Math.max(2,Number(settings.fingerprintVersion??2))});
+      embedInvisibleFingerprint({data:raw.data,width:raw.info.width,height:raw.info.height,channels:raw.info.channels,mediaId:parsed.data.mediaId,listingId:row.listingId,secret,strength:Number(settings.fingerprintStrength??2),version:Math.max(MIN_DISPLAY_FINGERPRINT_VERSION,Number(settings.fingerprintVersion??2))});
     }
     const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp({quality:size?LISTING_THUMBNAIL_QUALITY:LISTING_IMAGE_QUALITY,effort:3}).toBuffer();
     reply.header("Cache-Control","public, max-age=300, s-maxage=3600, stale-while-revalidate=3600");
@@ -179,7 +179,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     try{raw=await sharp(decodable,{failOn:"none",limitInputPixels:80_000_000}).rotate().removeAlpha().raw().toBuffer({resolveWithObject:true})}
     catch{return reply.code(422).send({error:"image_processing_failed"})}
     const settings=await getSiteSettings().catch(()=>({fingerprintVersion:2} as any));
-    const currentVersion=Math.max(2,Number(settings.fingerprintVersion??2));
+    const currentVersion=Math.max(MIN_DISPLAY_FINGERPRINT_VERSION,Number(settings.fingerprintVersion??2));
     const versions=Array.from({length:Math.min(3,currentVersion-1)},(_,i)=>currentVersion-i).filter(v=>v>=2);
     const observations=versions.map(version=>({version,...observeInvisibleFingerprint({data:raw.data,width:raw.info.width,height:raw.info.height,channels:raw.info.channels,secret,version})}));
     const candidates=await prisma.$queryRawUnsafe<Array<{mediaId:string;listingId:string;title:string|null;slug:string|null;status:string;createdAt:Date}>>(
