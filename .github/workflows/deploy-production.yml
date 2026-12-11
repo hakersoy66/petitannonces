@@ -7,15 +7,47 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: petitannonces-production
-  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
 
 jobs:
-  deploy:
+  current-main:
     if: >-
       vars.PRODUCTION_DEPLOY_ENABLED == 'true' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Verify the release is current and CI passed
+        id: check
+        shell: bash
+        run: |
+          echo "deploy=false" >> "$GITHUB_OUTPUT"
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$current" != "$DEPLOY_SHA" ]]; then
+            echo "Ignoring superseded release $DEPLOY_SHA; main is $current"
+            exit 0
+          fi
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$DEPLOY_SHA&event=push&status=success&per_page=1" --jq .total_count)"
+          if [[ "$passed" =~ ^[1-9][0-9]*$ ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No successful push CI for this release" >&2
+            exit 1
+          fi
+  deploy:
+    needs: current-main
+    if: needs.current-main.outputs.deploy == 'true'
+    concurrency:
+      group: petitannonces-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -39,9 +71,20 @@ jobs:
             > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
       - name: Deploy release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          echo "deployed=false" >> "$GITHUB_OUTPUT"
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$current" != "$DEPLOY_SHA" ]]; then
+            echo "Ignoring stale release $DEPLOY_SHA; main is $current"
+            exit 0
+          fi
           test -n "$PRODUCTION_HOST"
           test -n "$PRODUCTION_USER"
           ssh -o BatchMode=yes "$PRODUCTION_USER@$PRODUCTION_HOST" "deploy $DEPLOY_SHA"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
       - name: Verify public health
+        if: steps.release.outputs.deployed == 'true'
         run: curl --fail --silent --show-error --retry 5 --retry-delay 3 https://petitannonces.fr/healthz
