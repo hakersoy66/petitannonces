@@ -273,7 +273,18 @@ async function fetchLeboncoinApiAd(raw:string){
   try{
     const {stdout}=await execFileAsync(python,[script,adId],{encoding:"utf8",maxBuffer:MAX_HTML_BYTES+200_000,timeout:25_000});
     const parsed=JSON.parse(stdout);if(!parsed||typeof parsed!=="object"||parsed.error)throw new Error(String(parsed?.error??"leboncoin_api_invalid_response"));return parsed;
-  }catch(e:any){const msg=String(e?.message??"");if(msg.includes("leboncoin_api_http_"))throw e;throw new Error("leboncoin_api_unavailable")}
+  }catch(e:any){
+    // The helper reports a JSON error on stdout, including when it exits nonzero.
+    // Do not log stdout, stderr, URLs, credentials or command arguments.
+    let reported="";
+    if(typeof e?.stdout==="string"){try{reported=String(JSON.parse(e.stdout)?.error??"")}catch{}}
+    const msg=reported||String(e?.message??"");
+    const http=msg.match(/^leboncoin_api_http_([1-5][0-9]{2})$/);
+    if(http)throw new Error(http[0]);
+    if(e?.code==="ENOENT"||e?.code==="EACCES")throw new Error("leboncoin_helper_unavailable");
+    if(e?.killed||e?.code==="ETIMEDOUT")throw new Error("leboncoin_helper_timeout");
+    throw new Error("leboncoin_api_unavailable");
+  }
 }
 async function fetchLeboncoinReader(raw:string){
   const u=await safeUrl(raw);const host=u.hostname.toLowerCase();if(!(host==="leboncoin.fr"||host.endsWith(".leboncoin.fr")))throw new Error("reader_source_unsupported");
@@ -514,11 +525,27 @@ function mergeImportPreview(base:any|null,supplement:any|null){
     sourceFields:{...(supplement.sourceFields??{}),...(base.sourceFields??{})},manualRequired:false,
   };
 }
-async function enrichedLeboncoinPreview(url:string,base:any|null){
+type LeboncoinImportAttempt={provider:"direct"|"api"|"web-extraction"|"reader";outcome:"usable"|"incomplete"|"unconfigured"|"failed";reason?:string;durationMs:number};
+function leboncoinImportError(error:unknown):string{
+  const reason=error instanceof Error?error.message:"";
+  return /^(?:source_http_[1-5][0-9]{2}|leboncoin_api_http_[1-5][0-9]{2}|reader_http_[1-5][0-9]{2}|web_extraction_http_[1-5][0-9]{2}|source_network_error|source_not_html|source_anti_bot_challenge|unsafe_url|unsupported_url|unexpected_redirect_host|too_many_redirects|leboncoin_ad_id_missing|leboncoin_api_unavailable|leboncoin_helper_unavailable|leboncoin_helper_timeout|reader_unavailable|web_extraction_unavailable)$/.test(reason)?reason:"provider_error";
+}
+async function trackedLeboncoinAttempt(provider:LeboncoinImportAttempt["provider"],attempts:LeboncoinImportAttempt[],fn:()=>Promise<any|null>){
+  const started=Date.now();
+  try{
+    const preview=await fn();
+    attempts.push({provider,outcome:preview==null?"unconfigured":usableImportPreview(preview)?"usable":"incomplete",durationMs:Date.now()-started});
+    return preview;
+  }catch(error){attempts.push({provider,outcome:"failed",reason:leboncoinImportError(error),durationMs:Date.now()-started});return null}
+}
+async function enrichedLeboncoinPreview(url:string,base:any|null,attempts:LeboncoinImportAttempt[]){
   let merged=base;
-  try{const ad=await fetchLeboncoinApiAd(url);merged=mergeImportPreview(sanitizedPreview(summarizeLeboncoinAdObject(ad,url,"leboncoin-api")),merged);}catch{}
-  try{const extracted=await fetchViaWebExtraction(url);if(extracted)merged=mergeImportPreview(merged,sanitizedPreview(summarize(extracted,url)));}catch{}
-  try{const markdown=await fetchLeboncoinReader(url);merged=mergeImportPreview(merged,sanitizedPreview(summarizeReader(markdown,url)));}catch{}
+  const ad=await trackedLeboncoinAttempt("api",attempts,async()=>sanitizedPreview(summarizeLeboncoinAdObject(await fetchLeboncoinApiAd(url),url,"leboncoin-api")));
+  if(ad)merged=mergeImportPreview(ad,merged);
+  const extracted=await trackedLeboncoinAttempt("web-extraction",attempts,async()=>{const html=await fetchViaWebExtraction(url);return html?sanitizedPreview(summarize(html,url)):null});
+  if(extracted)merged=mergeImportPreview(merged,extracted);
+  const reader=await trackedLeboncoinAttempt("reader",attempts,async()=>sanitizedPreview(summarizeReader(await fetchLeboncoinReader(url),url)));
+  if(reader)merged=mergeImportPreview(merged,reader);
   return merged;
 }
 
@@ -829,14 +856,14 @@ export async function registerListingImportRoutes(app:FastifyInstance){
       };
 
       if(isLeboncoin){
-        let direct:any|null=null;
-        try{direct=sanitizedPreview(summarize(await fetchHtml(url),url));}catch{}
-        const preview=await enrichedLeboncoinPreview(url,direct);
+        const attempts:LeboncoinImportAttempt[]=[];
+        const direct=await trackedLeboncoinAttempt("direct",attempts,async()=>sanitizedPreview(summarize(await fetchHtml(url),url)));
+        const preview=await enrichedLeboncoinPreview(url,direct,attempts);
         if(preview&&usableImportPreview(preview)){
-          request.log.info({source:"LEBONCOIN",fallback:Boolean(!direct),hasTitle:Boolean(preview.title),hasDescription:Boolean(preview.description),hasPrice:preview.priceMinor!==null,hasCity:Boolean(preview.city),hasPostalCode:Boolean(preview.postalCode),imageCount:(preview.imageUrls??[]).length},"listing_import_preview");
+          request.log.info({source:"LEBONCOIN",attempts,fallback:Boolean(!direct),hasTitle:Boolean(preview.title),hasDescription:Boolean(preview.description),hasPrice:preview.priceMinor!==null,hasCity:Boolean(preview.city),hasPostalCode:Boolean(preview.postalCode),imageCount:(preview.imageUrls??[]).length},"listing_import_preview");
           return respond(preview,{fallback:Boolean(!direct),provider:"leboncoin-public-combined"});
         }
-        request.log.warn({source:"LEBONCOIN"},"listing_import_preview_manual_fallback");
+        request.log.warn({source:"LEBONCOIN",attempts},"listing_import_preview_manual_fallback");
         return reply.send({preview:manualImportPreview(url),fallback:true,provider:"manual-leboncoin"});
       }
 
