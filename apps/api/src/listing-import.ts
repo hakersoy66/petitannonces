@@ -872,12 +872,39 @@ function previewAuthorizedLeboncoinRow(row:Record<string,unknown>,sourceUrl:stri
   if(![row.price,row.price_cents,row.priceCents].some(value=>value!==null&&value!==undefined&&value!==""))preview.priceMinor=null;
   return preview;
 }
-function facebookMarketplaceId(value: string) {
+function officialFacebookMarketplaceUrl(value: string) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.port || url.username || url.password ||
         !["facebook.com", "www.facebook.com", "m.facebook.com"].includes(url.hostname)) return null;
-    return url.pathname.match(/^\/marketplace\/item\/(\d{6,25})\/?$/)?.[1] ?? null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function facebookMarketplaceId(value: string) {
+  return officialFacebookMarketplaceUrl(value)?.pathname.match(/^\/marketplace\/item\/(\d{6,25})\/?$/)?.[1] ?? null;
+}
+
+function facebookMarketplaceShareUrl(value: string) {
+  const url = officialFacebookMarketplaceUrl(value);
+  if (!url || !/^\/share\/(?:marketplace\/)?[A-Za-z0-9]{6,80}\/?$/.test(url.pathname)) return null;
+  url.search = "";
+  url.hash = "";
+  return url;
+}
+
+async function resolveFacebookMarketplaceShareId(url: URL) {
+  try {
+    const response = await fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(4500),
+    });
+    if (response.body) void response.body.cancel().catch(() => undefined);
+    const location = response.headers.get("location");
+    if (response.status < 300 || response.status >= 400 || !location) return null;
+    return facebookMarketplaceId(new URL(location, url).toString());
   } catch {
     return null;
   }
@@ -1062,12 +1089,17 @@ export async function registerListingImportRoutes(app:FastifyInstance){
         return reply.send({preview:manualImportPreview(url),fallback:true,provider:"manual-leboncoin"});
       }
 
-      const facebookId = facebookMarketplaceId(url);
+      const facebookShareUrl = facebookMarketplaceShareUrl(url);
+      const facebookId = facebookMarketplaceId(url) ??
+        (facebookShareUrl ? await resolveFacebookMarketplaceShareId(facebookShareUrl) : null);
+      if (facebookShareUrl && !facebookId) {
+        return reply.send({ preview: manualImportPreview(url), fallback: true });
+      }
       if (facebookId) {
+        const canonicalUrl = `https://www.facebook.com/marketplace/item/${facebookId}/`;
         const apify = await getRuntimeIntegration("apify");
         const token = apify?.secrets.apiToken?.trim();
         if (apify?.enabled && token) {
-          const canonicalUrl = `https://www.facebook.com/marketplace/item/${facebookId}/`;
           try {
             const preview = await lookupApifyListingPreview({
               source: "facebook", url: canonicalUrl, adId: facebookId, userId: user.id, token,
@@ -1082,7 +1114,7 @@ export async function registerListingImportRoutes(app:FastifyInstance){
             request.log.warn({ source: "FACEBOOK_MARKETPLACE" }, "listing_import_preview_manual_fallback");
           }
         }
-        return reply.send({ preview: manualImportPreview(url), fallback: true });
+        return reply.send({ preview: manualImportPreview(canonicalUrl), fallback: true });
       }
 
       if(isVinted){
