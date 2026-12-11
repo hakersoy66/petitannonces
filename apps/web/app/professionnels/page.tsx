@@ -6,13 +6,13 @@ import {BlackFridayProRibbon} from "../../components/black-friday-pro-ribbon";
 
 export const metadata: Metadata = {
   title: { absolute: "Petites annonces pour professionnels et boutiques | Petit Annonces" },
-  description: "Publiez vos annonces professionnelles en France et ouvrez votre boutique Pro : catalogue, identité vérifiée et 90 jours d’essai sans carte bancaire.",
+  description: "Publiez vos annonces professionnelles en France et ouvrez votre boutique Pro : catalogue, identité vérifiée et 365 jours d’essai sans carte bancaire.",
   alternates: { canonical: "/professionnels" },
   openGraph: {
     type: "website",
     url: "/professionnels",
     title: "Petites annonces pour professionnels et boutiques | Petit Annonces",
-    description: "Découvrez les boutiques et entreprises par secteur ou diffusez vos annonces professionnelles avec 90 jours Pro offerts, sans carte bancaire.",
+    description: "Découvrez les boutiques et entreprises par secteur ou diffusez vos annonces professionnelles avec 365 jours Pro offerts, sans carte bancaire.",
   },
 };
 
@@ -188,14 +188,14 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
           <div className={styles.shell}>
             <div className={styles.heroGrid}>
               <div className={styles.copy}>
-                <span className={styles.kicker}><AppIcon name="sparkles" /> Offre de lancement · 90 jours Pro offerts</span>
+                <span className={styles.kicker}><AppIcon name="sparkles" /> Offre de lancement · 365 jours Pro offerts</span>
                 <h1>Petites annonces professionnelles <em>et boutiques près de chez vous.</em></h1>
                 <p>Découvrez les boutiques de France ou développez votre activité avec une vitrine professionnelle, vos annonces et vos contacts réunis au même endroit.</p>
                 <div className={styles.actions}>
                   <CampaignLink className={styles.primary} href="/inscription/pro" cta="pro_hero_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink>
                   <a className={styles.secondary} href="#annuaire">Voir les professionnels</a>
                 </div>
-                <div className={styles.heroMicro}><AppIcon name="shield" /><span><strong>90 jours offerts</strong> · sans carte bancaire · aucun prélèvement automatique à la fin de l’essai.</span></div>
+                <div className={styles.heroMicro}><AppIcon name="shield" /><span><strong>365 jours offerts</strong> · sans carte bancaire · aucun prélèvement automatique à la fin de l’essai.</span></div>
                 <div className={styles.proofs}>
                   <span><AppIcon name="user-shield" /> SIRET vérifié</span>
                   <span><AppIcon name="store" /> Boutique publique</span>
@@ -265,7 +265,7 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
               {page < pageCount && <a href={directoryUrl({ q, city, sector, page: page + 1 })}>Suivant →</a>}
             </nav>}
 
-            <div className={styles.directoryCta}><div><span>Vous êtes professionnel ?</span><h3>Déposez vos annonces et ouvrez votre boutique Pro.</h3><p>Créez votre vitrine professionnelle, publiez vos annonces en France et profitez de l’offre de lancement avec 90 jours Pro offerts.</p></div><CampaignLink href="/inscription/pro" cta="pro_directory_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink></div>
+            <div className={styles.directoryCta}><div><span>Vous êtes professionnel ?</span><h3>Déposez vos annonces et ouvrez votre boutique Pro.</h3><p>Créez votre vitrine professionnelle, publiez vos annonces en France et profitez de l’offre de lancement avec 365 jours Pro offerts.</p></div><CampaignLink href="/inscription/pro" cta="pro_directory_signup" landing="/professionnels" campaign="internal_navigation">Créer ma boutique Pro <AppIcon name="arrow-right" /></CampaignLink></div>
           </div>
         </section>
 
@@ -311,7 +311,7 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
 
         <section className={styles.value}>
           <div className={styles.shell}>
-            <div className={styles.sectionHead}><span>Solutions par métier</span><h2>Commencez avec une page pensée pour votre secteur.</h2><p>Chaque parcours conserve l’offre de lancement de 90 jours et l’import en masse, avec un message adapté à votre activité.</p></div>
+            <div className={styles.sectionHead}><span>Solutions par métier</span><h2>Commencez avec une page pensée pour votre secteur.</h2><p>Chaque parcours conserve l’offre de lancement de 365 jours et l’import en masse, avec un message adapté à votre activité.</p></div>
             <div className={styles.valueGrid}>
               <article><i><AppIcon name="car" /></i><h3>Garages & concessions</h3><p>Importez votre parc automobile et regroupez vos véhicules dans une vitrine vérifiée.</p><a href="/pro/automobile">Découvrir l’offre automobile →</a></article>
               <article><i><AppIcon name="home" /></i><h3>Agences immobilières</h3><p>Diffusez ventes et locations depuis une identité professionnelle unique.</p><a href="/pro/immobilier">Découvrir l’offre immobilier →</a></article>
@@ -334,7 +334,7 @@ export default async function ProfessionalsPage({ searchParams }: { searchParams
             <div className={styles.sectionHead}><span>Vos questions</span><h2 id="faq-pro-petitannonces">Publier des annonces en tant que professionnel</h2><p>Une boutique Pro permet de présenter votre entreprise et de regrouper vos petites annonces dans un espace dédié.</p></div>
             <div className={styles.valueGrid}>
               <article><h3>Qui peut ouvrir une boutique professionnelle ?</h3><p>Un commerçant, un artisan, une agence ou une entreprise peut demander un compte professionnel. L’identité de l’entreprise est vérifiée pendant la validation du compte.</p></article>
-              <article><h3>Peut-on essayer l’offre avant de s’abonner ?</h3><p>L’offre de lancement propose 90 jours d’essai Pro sans carte bancaire. Les formules et conditions sont indiquées dans la section tarifs.</p></article>
+              <article><h3>Peut-on essayer l’offre avant de s’abonner ?</h3><p>L’offre de lancement propose 365 jours d’essai Pro sans carte bancaire. Les formules et conditions sont indiquées dans la section tarifs.</p></article>
               <article><h3>Où apparaissent les annonces d’une entreprise ?</h3><p>Les annonces publiées sont visibles dans leurs catégories et sur la page de la boutique, lorsque leur statut permet leur diffusion.</p></article>
               <article><h3>Je vends en tant que particulier, que choisir ?</h3><p>Les particuliers peuvent <a href="/deposer-annonce-gratuite">déposer une petite annonce gratuite</a>, sans ouvrir de boutique professionnelle.</p></article>
             </div>

@@ -16,7 +16,7 @@ import { recordRegistrationAcquisition } from "./registration-acquisition.js";
 const EMAIL_TOKEN_TTL_MS=1000*60*60*24;
 const EMAIL_VERIFICATION_REQUIRED=process.env.AUTH_EMAIL_VERIFICATION_REQUIRED!=="false";
 const PRO_GROWTH_TRIAL_ENABLED=process.env.PRO_GROWTH_TRIAL_ENABLED!=="false";
-const PRO_GROWTH_TRIAL_DAYS=Math.max(1,Math.min(365,Number(process.env.PRO_GROWTH_TRIAL_DAYS??90)||90));
+const PRO_GROWTH_TRIAL_DAYS=365;
 function isoDate(value:Date|null){return value?value.toISOString():null}
 
 function sha256(v:string){return createHash("sha256").update(v).digest("hex")}function newOpaqueToken(bytes=32){return randomBytes(bytes).toString("base64url")}function onlyDigits(v:string){return v.replace(/\D/g,"")}

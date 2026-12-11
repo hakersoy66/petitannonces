@@ -98,13 +98,13 @@ export default async function BlackFridayPage(){
           </div>
           <div className={styles.proTrial}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M12 7v14M3 12h18M12 7c-7 0-7-5-4-5 2 0 4 3 4 5Zm0 0c7 0 7-5 4-5-2 0-4 3-4 5Z"/></svg>
-            <p><strong>Nouveau professionnel ? Vos 90 premiers jours Pro sont offerts !</strong><br/>Essai gratuit sans carte bancaire pour les nouveaux comptes éligibles. Si vous achetez un abonnement Black Friday pendant l’essai, ses mois payés et offerts commenceront après ces 90 jours : votre essai est conservé.</p>
+            <p><strong>Nouveau professionnel ? Vos 365 premiers jours Pro sont offerts !</strong><br/>Essai gratuit sans carte bancaire pour les comptes éligibles. Si vous achetez un abonnement Black Friday pendant l’essai, ses mois payés et offerts commenceront après ces 365 jours : votre essai est conservé.</p>
           </div>
-          <small>Paiement unique du forfait Black Friday, sans renouvellement mensuel automatique. Offre valable du {from} au {to}. L’essai de 90 jours est soumis aux conditions d’éligibilité des nouveaux comptes Pro.</small>
+          <small>Paiement unique du forfait Black Friday, sans renouvellement mensuel automatique. Offre valable du {from} au {to}. L’essai de 365 jours est soumis aux conditions d’éligibilité des comptes Pro.</small>
         </div>
         <div className={styles.proOfferActions}>
           <a href="#forfaits-pro">Comparer les abonnements Pro <span aria-hidden="true">→</span></a>
-          <a className={styles.proTrialLink} href="/ouvrir-boutique-pro">Découvrir les 90 jours offerts <span aria-hidden="true">→</span></a>
+          <a className={styles.proTrialLink} href="/ouvrir-boutique-pro">Découvrir les 365 jours offerts <span aria-hidden="true">→</span></a>
         </div>
       </section>}
       {data.giftMonthsMultiplier>0&&<section className={styles.proPlansPublic} id="forfaits-pro" aria-labelledby="forfaits-pro-title">
@@ -130,7 +130,7 @@ export default async function BlackFridayPage(){
         <div className={styles.publicPlanFoot}><div><strong>Vous possédez déjà un compte Pro ?</strong><p>Accédez aux abonnements pour choisir la durée et consulter vos droits existants.</p></div>
           <a href="/espace-pro/abonnement#offre-black-friday">Accéder à mes abonnements →</a>
         </div>
-        <p className={styles.publicPlanConditions}>Les 90 jours d’essai gratuits sont réservés aux nouveaux comptes éligibles. Les mois achetés ou offerts ne remplacent pas les jours d’essai. Les paiements Black Friday ne commencent que le {from}.</p>
+        <p className={styles.publicPlanConditions}>Les 365 jours d’essai gratuits sont réservés aux comptes éligibles. Les mois achetés ou offerts ne remplacent pas les jours d’essai. Les paiements Black Friday ne commencent que le {from}.</p>
       </section>}
       <section className={styles.seller}><div><span>VOUS VENDEZ SUR PETIT ANNONCES ?</span><h2>Faites découvrir vos annonces pendant le Black Friday.</h2><p>La participation à cette sélection est gratuite. Seules les annonces actives éligibles sont présentées, et aucune réduction de prix n’est inventée.</p></div><a href="/mon-compte/annonces">Gérer mes participations →</a></section>
       <p className={styles.legal}>La participation à la sélection Black Friday ne garantit pas une réduction de prix. Les prix affichés restent fixés par les vendeurs. Pour toute annonce de réduction de prix, les professionnels doivent respecter notamment la règle du prix le plus bas des 30 jours précédents (<a href="https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/annonces-de-reduction-de-prix-ce-que-vous-devez-savoir">DGCCRF</a>). Les ventes restent soumises aux conditions habituelles de Petit Annonces.</p>
