@@ -15,6 +15,7 @@ import { ensureImportLogTable, existingImport, importFingerprint, importHistory,
 import { detectLeboncoinVehicleWarranty } from "./vehicle-warranty-import.js";
 import { publicObjectUrl, storageConfigured, uploadStoredObject } from "./storage.js";
 import { evaluateListing } from "./publication.js";
+import { lookupApifyListingPreview } from "./apify-listing-preview.js";
 
 const MAX_HTML_BYTES = 1_500_000;
 const allowedProtocols = new Set(["http:", "https:"]);
@@ -358,7 +359,7 @@ function adStructuredFields(ad:any){
   for(const attr of attrs){const key=normalizeMatch(String(attr?.key??attr?.key_label??attr?.label??""));const label=normalizeMatch(String(attr?.key_label??attr?.label??attr?.key??""));const raw=attr?.value_label??attr?.value??(Array.isArray(attr?.values)?attr.values[0]:undefined);if(raw===undefined||raw===null||raw==="")continue;const match=(...terms:string[])=>terms.some(t=>key===normalizeMatch(t)||label===normalizeMatch(t)||key.includes(normalizeMatch(t))||label.includes(normalizeMatch(t)));
     if(match("brand","marque"))out.brand=String(raw);else if(match("model","modele"))out.model=String(raw);else if(match("version","finition","vehicle_version"))out.version=String(raw);else if(match("first_registration_date","date de premiere mise en circulation","regdate")){const s=String(raw).trim();const d=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);const m=s.match(/^(\d{1,2})[\/-](\d{4})$/);out.firstRegistration=d?`${d[3]}-${String(Number(d[2])).padStart(2,"0")}-${String(Number(d[1])).padStart(2,"0")}`:m?`${m[2]}-${String(Number(m[1])).padStart(2,"0")}-01`:s}
     else if(match("model_year","annee modele","annee")){const n=numberFromSource(raw);if(n)out.modelYear=Math.round(n)}else if(match("mileage","kilometrage")){const n=numberFromSource(raw);if(n!=null)out.mileage=Math.round(n)}else if(match("fuel","energie"))out.fuel=String(raw);else if(match("gearbox","boite de vitesse","transmission"))out.gearbox=String(raw);else if(match("doors","nombre de portes")){const n=numberFromSource(raw);if(n!=null)out.doors=Math.round(n)}else if(match("seats","places","nombre de places")){const n=numberFromSource(raw);if(n!=null)out.seats=Math.round(n)}else if(match("horsepower","puissance fiscale")){const n=numberFromSource(raw);if(n!=null)out.fiscalPower=Math.round(n)}else if(match("power_din","puissance din")){const n=numberFromSource(raw);if(n!=null){out.powerDinHp=Math.round(n);out.powerKw=Math.round(n*.735499)}}else if(match("critair","crit air")){const n=numberFromSource(raw);if(n!=null)out.critAir=Math.round(n)}else if(match("vehicle_type","type de vehicule","body_type","carrosserie"))out.bodyStyle=String(raw);else if(match("color","couleur"))out.color=String(raw);else if(match("vehicle_condition","condition","etat du vehicule"))out.condition=String(raw);else if(match("warranty","garantie")){const b=boolish(raw);out.warranty=b??!/aucune|sans garantie|non/i.test(String(raw))}
-    else if(match("real_estate_type","type de bien"))out.propertyType=String(raw);else if(match("square","surface habitable","surface")){const n=numberFromSource(raw);if(n!=null)out.surface=n}else if(match("rooms","nombre de pieces")){const n=numberFromSource(raw);if(n!=null)out.rooms=Math.round(n)}else if(match("bedrooms","nombre de chambres")){const n=numberFromSource(raw);if(n!=null)out.bedrooms=Math.round(n)}else if(match("floor_number","etage")){const n=numberFromSource(raw);if(n!=null)out.floor=Math.round(n)}else if(match("building_floors","total_floors","nombre d etages")){const n=numberFromSource(raw);if(n!=null)out.totalFloors=Math.round(n)}else if(match("land_plot_surface","surface du terrain")){const n=numberFromSource(raw);if(n!=null)out.landM2=n}else if(match("furnished","meuble")){const b=boolish(raw);if(b!=null)out.furnished=b}else if(match("elevator","ascenseur")){const b=boolish(raw);if(b!=null)out.elevator=b}else if(match("parking","garage")){const b=boolish(raw);out.parking=b??true}else if(match("balcony","balcon")){const b=boolish(raw);if(b!==false)addOutdoor("Balcon")}else if(match("terrace","terrasse")){const b=boolish(raw);if(b!==false)addOutdoor("Terrasse")}else if(match("garden","jardin")){const b=boolish(raw);if(b!==false)addOutdoor("Jardin")}else if(match("pool","piscine")){const b=boolish(raw);if(b!==false)addOutdoor("Piscine")}else if(match("heating","chauffage"))out.heating=String(raw);else if(match("charges","charges de copropriete")){const n=numberFromSource(raw);if(n!=null)out.charges=n}else if(match("deposit","depot de garantie")){const n=numberFromSource(raw);if(n!=null)out.deposit=n}else if(match("energy_rate","classe energie","dpe")){const s=String(raw).trim().toUpperCase().match(/^[A-G]/)?.[0];if(s)out.dpe=s}else if(match("ges","classe climat")){const s=String(raw).trim().toUpperCase().match(/^[A-G]/)?.[0];if(s)out.ges=s}}
+    else if(match("real_estate_type","type de bien"))out.propertyType=String(raw);else if(match("square","surface habitable","surface")){const n=numberFromSource(raw);if(n!=null)out.surface=n}else if([key,label].some(name=>/^(?:rooms|nb rooms|room count|nombre de pieces)$/.test(name))){const n=numberFromSource(raw);if(n!=null)out.rooms=Math.round(n)}else if([key,label].some(name=>/^(?:bedrooms|nb bedrooms|bedroom count|nombre de chambres)$/.test(name))){const n=numberFromSource(raw);if(n!=null)out.bedrooms=Math.round(n)}else if(match("floor_number","etage")){const n=numberFromSource(raw);if(n!=null)out.floor=Math.round(n)}else if(match("building_floors","total_floors","nb_floors_building","nombre d etages")){const n=numberFromSource(raw);if(n!=null)out.totalFloors=Math.round(n)}else if(match("land_plot_surface","surface du terrain")){const n=numberFromSource(raw);if(n!=null)out.landM2=n}else if(match("furnished","meuble")){const b=boolish(raw);if(b!=null)out.furnished=b}else if(match("elevator","ascenseur")){const b=boolish(raw);if(b!=null)out.elevator=b}else if(match("parking","garage")){const b=boolish(raw);out.parking=b??true}else if(match("balcony","balcon")){const b=boolish(raw);if(b!==false)addOutdoor("Balcon")}else if(match("terrace","terrasse")){const b=boolish(raw);if(b!==false)addOutdoor("Terrasse")}else if(match("garden","jardin")){const b=boolish(raw);if(b!==false)addOutdoor("Jardin")}else if(match("pool","piscine")){const b=boolish(raw);if(b!==false)addOutdoor("Piscine")}else if(match("heating","chauffage"))out.heating=String(raw);else if(match("charges","charges de copropriete")){const n=numberFromSource(raw);if(n!=null)out.charges=n}else if(match("deposit","depot de garantie")){const n=numberFromSource(raw);if(n!=null)out.deposit=n}else if(match("energy_rate","classe energie","dpe")){const s=String(raw).trim().toUpperCase().match(/^[A-G]/)?.[0];if(s)out.dpe=s}else if(match("ges","classe climat")){const s=String(raw).trim().toUpperCase().match(/^[A-G]/)?.[0];if(s)out.ges=s}}
   return out;
 }
 function normalizeLeboncoinImageUrl(raw:string){
@@ -526,10 +527,10 @@ function mergeImportPreview(base:any|null,supplement:any|null){
     sourceFields:{...(supplement.sourceFields??{}),...(base.sourceFields??{})},manualRequired:false,
   };
 }
-type LeboncoinImportAttempt={provider:"direct"|"api"|"web-extraction"|"reader";outcome:"usable"|"incomplete"|"unconfigured"|"failed";reason?:string;durationMs:number};
+type LeboncoinImportAttempt={provider:"direct"|"api"|"web-extraction"|"reader"|"apify";outcome:"usable"|"incomplete"|"unconfigured"|"failed";reason?:string;durationMs:number};
 function leboncoinImportError(error:unknown):string{
   const reason=error instanceof Error?error.message:"";
-  return /^(?:source_http_[1-5][0-9]{2}|leboncoin_api_http_[1-5][0-9]{2}|reader_http_[1-5][0-9]{2}|web_extraction_http_[1-5][0-9]{2}|source_network_error|source_not_html|source_anti_bot_challenge|unsafe_url|unsupported_url|unexpected_redirect_host|too_many_redirects|leboncoin_ad_id_missing|leboncoin_api_unavailable|leboncoin_helper_unavailable|leboncoin_helper_timeout|reader_unavailable|web_extraction_unavailable)$/.test(reason)?reason:"provider_error";
+  return /^(?:source_http_[1-5][0-9]{2}|leboncoin_api_http_[1-5][0-9]{2}|reader_http_[1-5][0-9]{2}|web_extraction_http_[1-5][0-9]{2}|source_network_error|source_not_html|source_anti_bot_challenge|unsafe_url|unsupported_url|unexpected_redirect_host|too_many_redirects|leboncoin_ad_id_missing|leboncoin_api_unavailable|leboncoin_helper_unavailable|leboncoin_helper_timeout|reader_unavailable|web_extraction_unavailable|apify_import_failed)$/.test(reason)?reason:"provider_error";
 }
 async function trackedLeboncoinAttempt(provider:LeboncoinImportAttempt["provider"],attempts:LeboncoinImportAttempt[],fn:()=>Promise<any|null>){
   const started=Date.now();
@@ -833,7 +834,7 @@ function authorizedLeboncoinId(raw:unknown):string|null{
   if(typeof raw!=="string")return null;
   try{
     const url=new URL(raw);
-    if(url.protocol!=="https:"||!["leboncoin.fr","www.leboncoin.fr"].includes(url.hostname.toLowerCase())||url.username||url.password)return null;
+    if(url.protocol!=="https:"||!["leboncoin.fr","www.leboncoin.fr"].includes(url.hostname.toLowerCase())||url.port||url.username||url.password)return null;
     return url.pathname.match(/^\/ad\/[^/]+\/(\d{6,20})\/?$/i)?.[1]??null;
   }catch{return null}
 }
@@ -915,6 +916,35 @@ export async function registerListingImportRoutes(app:FastifyInstance){
 
       if(isLeboncoin){
         const attempts:LeboncoinImportAttempt[]=[];
+        const adId = authorizedLeboncoinId(url);
+        if (adId) {
+          const apify = await getRuntimeIntegration("apify");
+          const token = apify?.secrets.apiToken?.trim();
+          if (apify?.enabled && token) {
+            const canonicalUrl = new URL(url);
+            canonicalUrl.hostname = "www.leboncoin.fr";
+            canonicalUrl.search = "";
+            canonicalUrl.hash = "";
+            const apifyPreview = await trackedLeboncoinAttempt("apify", attempts, () => lookupApifyListingPreview({
+              url: canonicalUrl.toString(),
+              adId,
+              userId: user.id,
+              token,
+              parse: rows => {
+                const matches = rows.filter(row => authorizedLeboncoinId(row.url) === adId &&
+                  (!row.status || row.status === "active"));
+                if (matches.length !== 1) return null;
+                const preview = previewAuthorizedLeboncoinRow(matches[0]!, canonicalUrl.toString());
+                return usableImportPreview(preview) ? preview : null;
+              },
+            }));
+            if (apifyPreview) {
+              request.log.info({ source: "LEBONCOIN", attempts }, "listing_import_preview");
+              reply.header("Cache-Control", "no-store");
+              return respond(apifyPreview, { provider: "leboncoin-public-combined" });
+            }
+          }
+        }
         const direct=await trackedLeboncoinAttempt("direct",attempts,async()=>sanitizedPreview(summarize(await fetchHtml(url),url)));
         const preview=await enrichedLeboncoinPreview(url,direct,attempts);
         if(preview&&usableImportPreview(preview)){
