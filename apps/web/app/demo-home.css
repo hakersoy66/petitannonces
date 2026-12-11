@@ -104,10 +104,8 @@ body:has(.pa-demo-home) .pa-demo-home .tiles .mobile-category-extra{display:none
 }
 @media(max-width:360px){body:has(.pa-demo-home) .pa-demo-home .tiles{gap:5px}body:has(.pa-demo-home) .pa-demo-home .tiles .tile{padding:9px 2px;font-size:10px}body:has(.pa-demo-home) .pa-demo-home .tiles .tile svg{width:36px;height:36px;padding:8px}}
 
-/* Home: keep desktop action cards, omit them on mobile and installed PWA. */
-@media (max-width:760px), (display-mode:standalone), (display-mode:fullscreen) {
-  body:has(.pa-demo-home) .pa-demo-home .home-actions {display:none!important;}
-}
+/* Home: hide the action cards on desktop as well as mobile and installed PWA. */
+body:has(.pa-demo-home) .pa-demo-home .home-actions {display:none!important;}
 
 /* SEO-first hero: clear text, real navigation and lightweight decorative map. */
 body:has(.pa-demo-home) .pa-demo-home .hero{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;min-height:290px;padding:35px 44px;background:radial-gradient(ellipse at 86% 25%,#398cf1 0%,transparent 48%),linear-gradient(115deg,#102b60 3%,#174bb4 65%,#2563eb);border-radius:20px}
