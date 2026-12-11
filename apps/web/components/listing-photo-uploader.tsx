@@ -34,8 +34,8 @@ const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/
 const MAX_FILES = 20;
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 30 * 1024 * 1024;
-const OPTIMIZE_ABOVE_BYTES = 1400 * 1024;
-const MAX_IMAGE_EDGE = 2560;
+const OPTIMIZE_ABOVE_BYTES = 3 * 1024 * 1024;
+const MAX_IMAGE_EDGE = 3200;
 
 function normalizedMime(file: File) {
   if (ACCEPTED.includes(file.type)) return file.type;
@@ -81,10 +81,11 @@ async function prepareImageForUpload(file: File, mimeType: string): Promise<{ fi
     canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) { URL.revokeObjectURL(url); return { file, mimeType }; }
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, width, height);
     URL.revokeObjectURL(url);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.84));
-    if (!blob) return { file, mimeType };
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.92));
+    if (!blob || blob.type !== "image/webp") return { file, mimeType };
     if (scale === 1 && blob.size >= file.size) return { file, mimeType };
     const base = file.name.replace(/\.[^.]+$/, "") || "photo";
     return { file: new File([blob], `${base}.webp`, { type: "image/webp", lastModified: file.lastModified }), mimeType: "image/webp" };

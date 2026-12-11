@@ -19,6 +19,9 @@ const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "imag
 const HEIC_MIME_TYPES = new Set(["image/heic", "image/heif"]);
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_IMAGES_PER_LISTING = 20;
+const MAX_LISTING_IMAGE_EDGE = 3200;
+const LISTING_IMAGE_QUALITY = 90;
+const LISTING_THUMBNAIL_QUALITY = 82;
 const execFileAsync = promisify(execFile);
 
 async function decodeHeicToJpeg(input: Buffer) {
@@ -27,7 +30,7 @@ async function decodeHeicToJpeg(input: Buffer) {
   const output = join(dir, "decoded.jpg");
   try {
     await writeFile(source, input);
-    await execFileAsync("/usr/bin/heif-convert", ["-q", "90", source, output], { timeout: 15_000, maxBuffer: 1024 * 1024 });
+    await execFileAsync("/usr/bin/heif-convert", ["-q", "95", source, output], { timeout: 15_000, maxBuffer: 1024 * 1024 });
     return await readFile(output);
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -40,8 +43,8 @@ async function normalizeListingImage(input: Buffer, mimeType: string) {
   try {
     const body = await sharp(decodable, { failOn: "none", limitInputPixels: 80_000_000 })
       .rotate()
-      .resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 84, effort: 4 })
+      .resize({ width: MAX_LISTING_IMAGE_EDGE, height: MAX_LISTING_IMAGE_EDGE, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: LISTING_IMAGE_QUALITY, effort: 4 })
       .toBuffer();
     if (!body.length) throw new Error("empty_normalized_image");
     return { body, mimeType: "image/webp" };
@@ -75,7 +78,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     const fingerprintEnabled=settings.fingerprintEnabled!==false&&Boolean(secret);
     if(!size&&!settings.watermarkEnabled&&!fingerprintEnabled){reply.header("Cache-Control","public, max-age=3600, s-maxage=3600");return reply.type(row.mimeType).send(input);}
     // Resize before watermarking/fingerprinting, never resize the protected output.
-    // Keep the full-size variant unchanged in quality and preserve very narrow image fingerprints.
+    // Keep full-size dimensions and preserve very narrow image fingerprints.
     const source=sharp(input,{failOn:"none",limitInputPixels:80_000_000}).rotate().toColourspace("srgb");
     const candidate=size?await source.clone().resize({width:size,height:size,fit:"inside",withoutEnlargement:true}).removeAlpha().raw().toBuffer({resolveWithObject:true}):null;
     const pixels=candidate&&(!fingerprintEnabled||(candidate.info.width>=220&&candidate.info.height>=180))?candidate:await source.removeAlpha().raw().toBuffer({resolveWithObject:true});
@@ -91,7 +94,7 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     if(fingerprintEnabled&&secret){
       embedInvisibleFingerprint({data:raw.data,width:raw.info.width,height:raw.info.height,channels:raw.info.channels,mediaId:parsed.data.mediaId,listingId:row.listingId,secret,strength:Number(settings.fingerprintStrength??2),version:Math.max(2,Number(settings.fingerprintVersion??2))});
     }
-    const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp({quality:size?78:84,effort:3}).toBuffer();
+    const output=await sharp(raw.data,{raw:{width:raw.info.width,height:raw.info.height,channels:raw.info.channels}}).webp({quality:size?LISTING_THUMBNAIL_QUALITY:LISTING_IMAGE_QUALITY,effort:3}).toBuffer();
     reply.header("Cache-Control","public, max-age=300, s-maxage=3600, stale-while-revalidate=3600");
     reply.header("X-Content-Type-Options","nosniff");
     return reply.type("image/webp").send(output);

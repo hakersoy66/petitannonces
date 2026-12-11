@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AppIcon } from "./app-icon";
 import { ListingCategoryPlaceholder } from "./listing-category-placeholder";
+import { listingCardImage } from "../lib/listing-card-image";
 
 type Media={id:string;url:string;altText:string|null;isCover:boolean;width?:number|null;height?:number|null};
 type Classes=Record<string,string>;
@@ -41,7 +42,7 @@ export function ListingGallery({media,title,classes,category}:{media:Media[];tit
    <span className={classes.photoBadge}><AppIcon name="camera"/> {active+1} / {media.length}</span>
   </div>
   <div className={classes.thumbs}>
-   {visible.map((item,index)=><button type="button" key={item.id} className={`${classes.thumb} ${index===active?classes.thumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`} aria-pressed={index===active}><img src={item.url} alt={item.altText??`${title} — miniature ${index+1}`} loading="lazy" decoding="async"/></button>)}
+   {visible.map((item,index)=><button type="button" key={item.id} className={`${classes.thumb} ${index===active?classes.thumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`} aria-pressed={index===active}><img src={listingCardImage(item.url)} alt={item.altText??`${title} — miniature ${index+1}`} loading="lazy" decoding="async"/></button>)}
    {media.length>5&&<button type="button" className={`${classes.thumb} ${classes.moreThumb}`} onClick={()=>{setActive(5);setLightboxOpen(true)}}>+{media.length-5}</button>}
   </div>
   {lightboxOpen&&<div className={classes.lightbox} role="dialog" aria-modal="true" aria-label={`Galerie photo de ${title}`} onClick={()=>setLightboxOpen(false)}>
@@ -51,7 +52,7 @@ export function ListingGallery({media,title,classes,category}:{media:Media[];tit
     <img className={classes.lightboxImage} src={current.url} alt={current.altText??`${title} — photo ${active+1}`}/>
     {media.length>1&&<><button type="button" className={`${classes.lightboxArrow} ${classes.lightboxPrev}`} onClick={previous} aria-label="Photo précédente"><AppIcon name="chevron-left"/></button><button type="button" className={`${classes.lightboxArrow} ${classes.lightboxNext}`} onClick={next} aria-label="Photo suivante"><AppIcon name="chevron-right"/></button></>}
    </div>
-   {media.length>1&&<div className={classes.lightboxThumbs} onClick={e=>e.stopPropagation()}>{media.map((item,index)=><button type="button" key={item.id} className={`${classes.lightboxThumb} ${index===active?classes.lightboxThumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`} aria-pressed={index===active}><img src={item.url} alt="" loading="lazy"/></button>)}</div>}
+   {media.length>1&&<div className={classes.lightboxThumbs} onClick={e=>e.stopPropagation()}>{media.map((item,index)=><button type="button" key={item.id} className={`${classes.lightboxThumb} ${index===active?classes.lightboxThumbActive:""}`} onClick={()=>setActive(index)} aria-label={`Afficher la photo ${index+1}`} aria-pressed={index===active}><img src={listingCardImage(item.url)} alt="" loading="lazy"/></button>)}</div>}
   </div>}
  </div>;
 }
