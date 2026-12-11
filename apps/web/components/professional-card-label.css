@@ -1,0 +1,4 @@
+/* Home and mobile announcement cards: replace boutique icon visually with PRO. */
+.desktop-card-icon-badge.pro>svg{display:none!important}
+.desktop-card-icon-badge.pro::before{content:"PRO";font-size:9px;font-weight:950;letter-spacing:-.025em;line-height:1}
+@media(max-width:720px),(display-mode:standalone){.desktop-card-icon-badge.pro::before{font-size:8px}}
