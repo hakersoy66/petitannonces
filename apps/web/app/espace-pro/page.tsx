@@ -15,12 +15,41 @@ function money(n:number,c="EUR"){return new Intl.NumberFormat("fr-FR",{style:"cu
 const statusLabel:Record<string,string>={DRAFT:"Brouillon",PENDING:"En validation",PUBLISHED:"En ligne",SUSPENDED:"Suspendue",SOLD:"Vendue",EXPIRED:"Expirée"};
 const orderStatusLabel:Record<string,string>={PENDING:"En attente",PAID:"Payée",PROCESSING:"En préparation",SHIPPED:"Expédiée",DELIVERED:"Livrée",COMPLETED:"Terminée",CANCELED:"Annulée",REFUNDED:"Remboursée",DISPUTED:"Litige"};
 export default function ProDashboard(){
- const[data,setData]=useState<Data|null>(null),[analytics,setAnalytics]=useState<AnalyticsMini|null>(null),[suite,setSuite]=useState<SuiteOverview|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
- useEffect(()=>{Promise.all([fetchWithRetry(`${api()}/pro/dashboard`,{credentials:"include",cache:"no-store"},{timeoutMs:7000,retries:1}),fetchWithRetry(`${api()}/pro/analytics?days=30`,{credentials:"include",cache:"no-store"},{timeoutMs:7000,retries:1}),fetchWithRetry(`${api()}/pro/suite/overview`,{credentials:"include",cache:"no-store"},{timeoutMs:7000,retries:1})]).then(async([r,a,s])=>{if(r.status===401){location.href="/connexion?next=%2Fespace-pro";return null}if(r.status===403){location.href="/professionnels";return null}if(!r.ok)throw new Error();return{dashboard:await r.json() as Data,analytics:a.ok?await a.json() as AnalyticsMini:null,suite:s.ok?await s.json() as SuiteOverview:null}}).then(p=>{if(p){setData(p.dashboard);setAnalytics(p.analytics);setSuite(p.suite)}}).catch(()=>setError("Impossible de charger votre espace professionnel.")).finally(()=>setLoading(false))},[]);
+ const[data,setData]=useState<Data|null>(null),[analytics,setAnalytics]=useState<AnalyticsMini|null>(null),[suite,setSuite]=useState<SuiteOverview|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[attempt,setAttempt]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  const load=(path:string)=>fetchWithRetry(`${api()}${path}`,{credentials:"include",cache:"no-store"},{timeoutMs:7000,retries:1});
+  async function loadDashboard(){
+   setLoading(true);
+   setError("");
+   try{
+    const response=await load("/pro/dashboard");
+    if(!active)return;
+    if(response.status===401){location.href="/connexion?next=%2Fespace-pro";return}
+    if(response.status===403){location.href="/professionnels";return}
+    if(!response.ok)throw new Error("dashboard_unavailable");
+    const dashboard=await response.json() as Data;
+    if(active)setData(dashboard);
+   }catch{if(active)setError("Impossible de charger votre espace professionnel.")}
+   finally{if(active)setLoading(false)}
+  }
+  async function loadOptional<T>(path:string,update:(value:T)=>void){
+   try{
+    const response=await load(path);
+    if(!response.ok)return;
+    const value=await response.json() as T;
+    if(active)update(value);
+   }catch{}
+  }
+  void loadDashboard();
+  void loadOptional<AnalyticsMini>("/pro/analytics?days=30",setAnalytics);
+  void loadOptional<SuiteOverview>("/pro/suite/overview",setSuite);
+  return()=>{active=false};
+ },[attempt]);
  const priorities=useMemo(()=>{if(!data)return[] as Array<{title:string;text:string;href:string;icon:"user-shield"|"store"|"plus"|"comments"|"handshake"}>;const p:Array<{title:string;text:string;href:string;icon:"user-shield"|"store"|"plus"|"comments"|"handshake"}>=[];if(data.business?.verificationStatus!=="VERIFIED")p.push({title:"Vérifier mon entreprise",text:"Complétez votre SIRET pour renforcer la confiance.",href:"/espace-pro/entreprise",icon:"user-shield"});if(!data.stores.length)p.push({title:"Créer ma boutique",text:"Ajoutez une vitrine professionnelle à vos annonces.",href:"/espace-pro/boutiques",icon:"store"});if(data.stats.activeListings===0)p.push({title:"Publier une annonce",text:"Votre catalogue n’a aucune annonce active.",href:"/deposer-une-annonce",icon:"plus"});if(data.stats.unreadConversations>0)p.push({title:"Répondre aux messages",text:`${data.stats.unreadConversations} conversation(s) attendent une réponse.`,href:"/espace-pro/messages",icon:"comments"});if(data.stats.pendingOffers>0)p.push({title:"Traiter les offres",text:`${data.stats.pendingOffers} offre(s) sont en attente.`,href:"/espace-pro/messages",icon:"handshake"});return p.slice(0,4)},[data]);
- return <ProfessionalWorkspace summary={data}><div className={styles.shell}>
-  {error?<div className={styles.error}>{error}</div>:loading?<div className={styles.loading}><i/><i/><i/><i/><i/></div>:data&&<>
-   <header className={styles.hero}><div><span className={styles.kicker}>Petit Annonces Business</span><h1>Bonjour {data.user.name?.split(" ")[0]||"Pro"}</h1><p>Voici l’essentiel de votre activité, sans les informations secondaires.</p><div className={styles.heroMeta}><span>{data.business?.verificationStatus==="VERIFIED"?"✓ Entreprise vérifiée":"Vérification à compléter"}</span><span>{data.subscription?.plan?.name??"Compte Pro"}</span></div></div><div className={styles.heroActions}><a className={styles.secondary} href="/espace-pro/compte"><AppIcon name="user"/> Mon compte Pro</a><a className={styles.primary} href="/deposer-une-annonce"><AppIcon name="plus"/> Nouvelle annonce</a></div></header>
+ return <ProfessionalWorkspace summary={data} suiteProfile={suite}><div className={styles.shell}>
+  {error?<div className={styles.error} role="alert"><p>{error}</p><button className={styles.secondary} type="button" onClick={()=>setAttempt(value=>value+1)}>Réessayer</button></div>:loading?<div className={styles.loading}><i/><i/><i/><i/><i/></div>:data&&<>
+   <header className={styles.hero}><div><span className={styles.kicker}>Petit Annonces Business</span><h1>Bonjour {data.user.name?.split(" ")[0]||"Pro"}</h1><div className={styles.heroMeta}><span>{data.business?.verificationStatus==="VERIFIED"?"✓ Entreprise vérifiée":"Vérification à compléter"}</span><span>{data.subscription?.plan?.name??"Compte Pro"}</span></div></div><div className={styles.heroActions}><a className={styles.secondary} href="/importer-une-annonce"><AppIcon name="arrow-right"/> Importer une annonce</a><a className={styles.primary} href="/deposer-une-annonce"><AppIcon name="plus"/> Nouvelle annonce</a></div></header>
 
    <section className={styles.kpis}>
     <a href="/espace-pro/annonces"><i><AppIcon name="list"/></i><div><small>Annonces actives</small><strong>{data.stats.activeListings}</strong><span>{data.stats.pendingListings} en validation · {data.stats.draftListings} brouillon(s)</span></div></a>
@@ -29,7 +58,7 @@ export default function ProDashboard(){
     <a href="/espace-pro/analytics"><i><AppIcon name="wallet"/></i><div><small>Net vendeur estimé</small><strong>{money(data.stats.sellerRevenueMinor)}</strong><span>Montant net initial des commandes retenues, pas un versement</span></div></a>
    </section>
 
-   <section className={styles.quick}><a href="/espace-pro/messages"><AppIcon name="comments"/><span>Messages</span></a><a href="/espace-pro/annonces"><AppIcon name="list"/><span>Annonces</span></a><a href="/espace-pro/boutiques"><AppIcon name="store"/><span>Boutique</span></a><a href="/espace-pro/analytics"><AppIcon name="gauge"/><span>Statistiques</span></a>{suite?.features.crm&&<a href="/espace-pro/crm"><AppIcon name="handshake"/><span>CRM</span></a>}{suite?.features.appointments&&<a href="/espace-pro/rendez-vous"><AppIcon name="calendar"/><span>Rendez-vous</span></a>}<a href="/espace-pro/visibilite"><AppIcon name="sparkles"/><span>Visibilité</span></a></section>
+   <section className={styles.quick} aria-label="Accès rapides professionnels"><a href="/espace-pro/compte"><AppIcon name="user"/><span>Mon compte Pro</span></a><a href="/espace-pro/boutiques"><AppIcon name="store"/><span>Boutique</span></a><a href="/espace-pro/analytics"><AppIcon name="gauge"/><span>Statistiques</span></a>{suite?.features.crm&&<a href="/espace-pro/crm"><AppIcon name="handshake"/><span>CRM</span></a>}{suite?.features.appointments&&<a href="/espace-pro/rendez-vous"><AppIcon name="calendar"/><span>Rendez-vous</span></a>}<a href="/espace-pro/visibilite"><AppIcon name="sparkles"/><span>Visibilité</span></a></section>
 
    <CatalogSummaryPanel catalog={data.catalog}/>
    <div className={styles.mainGrid}><div className={styles.mainCol}>

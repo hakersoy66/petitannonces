@@ -275,13 +275,19 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
   {authenticated&&<><button type="button" className={`mobile-account-backdrop ${mobileAccountOpen?"is-open":""}`} aria-label="Fermer le menu du compte" onClick={()=>setMobileAccountOpen(false)}/><aside className={`mobile-account-drawer ${mobileAccountOpen?"is-open":""}`} aria-hidden={!mobileAccountOpen} data-no-pull-refresh>
    <div className="mobile-account-drawer-head"><div className="mobile-account-identity"><span className={`mobile-account-avatar${accountAvatarUrl?" has-avatar":""}`}>{accountAvatarUrl?<img src={accountAvatarUrl} alt={`Photo de ${accountName}`}/>:<AppIcon name="user"/>}</span><div><small>{accountKind==="PROFESSIONNEL"?"Compte professionnel":"Mon espace"}</small><strong>{accountName}</strong></div></div><button type="button" aria-label="Fermer" onClick={()=>setMobileAccountOpen(false)}>×</button></div>
    <nav aria-label="Navigation du compte">
+    {accountKind==="PROFESSIONNEL"&&<a href="/mon-compte?mode=particulier" className="mobile-account-switch"><AppIcon name="user"/><span>Espace particulier</span><AppIcon name="chevron-right"/></a>}
+    <span className="mobile-account-section-title">Au quotidien</span>
     <a href={accountKind==="PROFESSIONNEL"?"/espace-pro":"/mon-compte"}><AppIcon name="home"/><span>{accountKind==="PROFESSIONNEL"?"Tableau de bord Pro":"Mon compte"}</span></a>
     <a href={accountKind==="PROFESSIONNEL"?"/espace-pro/annonces":"/mon-compte/annonces"}><AppIcon name="list"/><span>Mes annonces</span></a>
     <a href={accountKind==="PROFESSIONNEL"?"/espace-pro/messages":"/messages"}><AppIcon name="comments"/><span>Messages</span>{summary.unreadConversations>0&&<b>{summary.unreadConversations>99?"99+":summary.unreadConversations}</b>}</a>
     <a href="/mon-compte/notifications"><AppIcon name="bell"/><span>Notifications</span>{summary.unreadNotifications>0&&<b>{summary.unreadNotifications>99?"99+":summary.unreadNotifications}</b>}</a>
     <a href="/mon-compte/favoris"><AppIcon name="heart"/><span>Favoris</span></a>
-    <a href="/mon-compte/suivis"><AppIcon name="bell"/><span>Comptes suivis</span></a>
     <a href="/commandes"><AppIcon name="credit-card"/><span>Achats & ventes</span></a>
+    <span className="mobile-account-section-title">Activité et services</span>
+    <a href="/mon-compte/decouvrir"><AppIcon name="search"/><span>À découvrir</span></a>
+    <a href="/mon-compte/suivis"><AppIcon name="bell"/><span>Comptes suivis</span></a>
+    <a href="/mon-compte/reservations"><AppIcon name="calendar"/><span>Réservations</span></a>
+    <a href="/mon-compte/fidelite"><AppIcon name="star"/><span>Fidélité & avantages</span></a>
     <a href="/mon-compte/activite"><AppIcon name="gauge"/><span>Mon activité</span></a>
     <a href="/mon-compte/reputation"><AppIcon name="star"/><span>Réputation & badges</span></a>
     <a href="/mon-compte/portefeuille"><AppIcon name="wallet"/><span>Crédit Petit Annonces</span></a>
@@ -289,13 +295,13 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
     <a href="/mon-compte/paiements"><AppIcon name="credit-card"/><span>IBAN & versements</span></a>
     <a href="/assistance"><AppIcon name="comments"/><span>Support & assistance</span></a>
     {accountKind!=="PROFESSIONNEL"&&<a className="mobile-account-pro-cta" href="/professionnels"><AppIcon name="briefcase"/><span><strong>Passer en compte Pro</strong><small>Découvrez les outils pour professionnels</small></span><AppIcon name="chevron-right"/></a>}
-    <div className="mobile-account-separator"/>
+    <span className="mobile-account-section-title">Profil et paramètres</span>
     <a href="/mon-compte/profil"><AppIcon name="user-shield"/><span>Profil & vérification</span></a>
     <a href="/mon-compte/adresses"><AppIcon name="location"/><span>Adresses</span></a>
     <a href="/mon-compte/recherches"><AppIcon name="search"/><span>Recherches enregistrées</span></a>
     <a href="/mon-compte/securite"><AppIcon name="shield"/><span>Sécurité</span></a>
     <a href="/mon-compte/parametres"><AppIcon name="gears"/><span>Paramètres</span></a>
-    {accountKind==="PROFESSIONNEL"&&<><a href="/espace-pro/ventes"><AppIcon name="credit-card"/><span>Ventes</span></a><a href="/espace-pro/visibilite"><AppIcon name="sparkles"/><span>Visibilité</span></a><a href="/espace-pro/boutiques"><AppIcon name="store"/><span>Mes boutiques</span></a><a href="/espace-pro/analytics"><AppIcon name="gauge"/><span>Analytics</span></a><a href="/espace-pro/abonnement"><AppIcon name="briefcase"/><span>Abonnement</span></a><a href="/espace-pro/entreprise"><AppIcon name="user-shield"/><span>Entreprise & profil</span></a></>}
+    {accountKind==="PROFESSIONNEL"&&<><span className="mobile-account-section-title">Outils professionnels</span><a href="/espace-pro/ventes"><AppIcon name="credit-card"/><span>Ventes</span></a><a href="/espace-pro/visibilite"><AppIcon name="sparkles"/><span>Visibilité</span></a><a href="/espace-pro/boutiques"><AppIcon name="store"/><span>Mes boutiques</span></a><a href="/espace-pro/analytics"><AppIcon name="gauge"/><span>Analytics</span></a><a href="/espace-pro/abonnement"><AppIcon name="briefcase"/><span>Abonnement</span></a><a href="/espace-pro/entreprise"><AppIcon name="user-shield"/><span>Entreprise & profil</span></a></>}
    </nav>
    <button type="button" className="mobile-account-logout" onClick={()=>void logout()}><AppIcon name="door"/><span>Se déconnecter</span></button>
   </aside></>}

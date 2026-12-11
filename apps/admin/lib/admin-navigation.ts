@@ -92,3 +92,42 @@ export function adminSearchMatch(label:string,query:string):boolean{
  const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr").trim();
  return normalize(label).includes(normalize(query));
 }
+
+const searchAliases: Record<string, string> = {
+ "/support":"ticket assistance aide",
+ "/moderation":"validation approbation contenu",
+ "/listings":"publication annonce brouillon",
+ "/users":"comptes membres verification sms",
+ "/finance":"paiements factures commandes remboursements",
+ "/finance/wallets":"soldes portefeuilles credit",
+ "/imports":"apify leboncoin facebook marketplace",
+ "/settings":"logo filigrane apparence",
+ "/dsa":"signalement contenu illicite",
+};
+
+function normalizeNavigation(value:string){
+ return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr")
+   .replace(/[^a-z0-9]+/g," ").trim();
+}
+
+export function adminNavigationSearchRank(label:string,href:string,section:string,query:string){
+ const needle=normalizeNavigation(query);
+ if(!needle)return 0;
+ const name=normalizeNavigation(label);
+ if(name===needle)return 4;
+ if(name.startsWith(needle))return 3;
+ if(name.includes(needle))return 2;
+ const terms=normalizeNavigation(`${label} ${href} ${searchAliases[href]??""} ${section}`).split(" ");
+ return needle.split(" ").every(part=>terms.some(term=>term.startsWith(part)))?1:0;
+}
+
+export function adminMobileShortcuts(userRoles:readonly string[], visibleHref:ReadonlySet<string>){
+ const priorities=userRoles.some(role=>role==="SUPER_ADMIN"||role==="ADMIN")?["/moderation","/listings","/users"]
+   :userRoles.includes("SUPPORT")?["/support","/inbox","/users"]
+   :userRoles.includes("FINANCE")?["/finance","/finance/wallets","/hbx-bookings"]
+   :userRoles.includes("MARKETING")?["/growth","/commercial","/analytics"]
+   :userRoles.includes("COMPLIANCE")?["/dsa","/risk","/inspection"]
+   :["/moderation","/listings","/tasks"];
+ const order=["/",...priorities,"/alerts","/tasks"];
+ return [...new Set(order)].filter(href=>visibleHref.has(href)).slice(0,4);
+}

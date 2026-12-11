@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {adminNavGroups,visibleAdminGroups,adminCurrentItem,adminPathActive,adminSearchMatch} from "./admin-navigation";
+import {adminNavGroups,visibleAdminGroups,adminCurrentItem,adminPathActive,adminSearchMatch,adminNavigationSearchRank,adminMobileShortcuts} from "./admin-navigation";
 
 test("all admin links are unique and categories have navigation",()=>{
  const links=adminNavGroups.flatMap(g=>g.items);
@@ -32,4 +32,21 @@ test("search accepts French accent-insensitive labels",()=>{
  assert.ok(adminSearchMatch("Modération","moderation"));
  assert.ok(adminSearchMatch("Catégories","CATEGORIE"));
  assert.ok(!adminSearchMatch("Utilisateurs","finance"));
+});
+
+test("admin navigation recognizes task terms and ranks a section name first",()=>{
+ assert.ok(adminNavigationSearchRank("Santé des imports","/imports","Paramètres","import apify")>0);
+ assert.ok(adminNavigationSearchRank("Site & Apparence","/settings","Paramètres","FILIGRANE")>0);
+ assert.ok(adminNavigationSearchRank("Annonces","/listings","Gestion","annonces")>
+   adminNavigationSearchRank("Santé des imports","/imports","Annonces","annonces"));
+ assert.equal(adminNavigationSearchRank("Finance","/finance","Clients & ventes","messages privés"),0);
+});
+test("mobile navigation prioritizes the operator’s permitted daily work",()=>{
+ for(const [role,href] of [["FINANCE","/finance"],["SUPPORT","/support"],["MARKETING","/growth"],["COMPLIANCE","/dsa"],["MODERATOR","/moderation"],["SUPER_ADMIN","/listings"]] as const){
+  const visible=new Set(visibleAdminGroups([role]).flatMap(group=>group.items.map(item=>item.href)));
+  const routes=adminMobileShortcuts([role],visible);
+  assert.ok(routes.includes(href),role);
+  assert.ok(routes.every(path=>visible.has(path)),role);
+  assert.ok(routes.length<=4,role);
+ }
 });

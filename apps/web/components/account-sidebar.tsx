@@ -12,15 +12,18 @@ type Summary={
  user?:{displayName?:string;avatarUrl?:string|null;kind?:"PARTICULIER"|"PROFESSIONNEL"};
  stats?:{listings?:{PUBLISHED?:number};unreadConversations?:number;pendingOffers?:number;unreadNotifications?:number};
 };
-const links:Array<{href:string;label:string;icon:AppIconName;count?:keyof NonNullable<Summary["stats"]>}>=[
+type AccountNavLink={href:string;label:string;icon:AppIconName;count?:"unreadConversations"|"unreadNotifications"};
+const dailyLinks:AccountNavLink[]=[
  {href:"/mon-compte",label:"Mon compte",icon:"home"},
  {href:"/mon-compte/annonces",label:"Mes annonces",icon:"list"},
  {href:"/messages",label:"Messages",icon:"comments",count:"unreadConversations"},
  {href:"/mon-compte/notifications",label:"Notifications",icon:"bell",count:"unreadNotifications"},
  {href:"/mon-compte/favoris",label:"Favoris",icon:"heart"},
+ {href:"/commandes",label:"Achats & ventes",icon:"credit-card"},
+];
+const activityLinks:AccountNavLink[]=[
  {href:"/mon-compte/decouvrir",label:"À découvrir",icon:"search"},
  {href:"/mon-compte/suivis",label:"Comptes suivis",icon:"bell"},
- {href:"/commandes",label:"Achats & ventes",icon:"credit-card"},
  {href:"/mon-compte/reservations",label:"Réservations Vacances & hôtels",icon:"calendar"},
  {href:"/mon-compte/activite",label:"Mon activité",icon:"gauge"},
  {href:"/mon-compte/reputation",label:"Réputation & badges",icon:"star"},
@@ -30,7 +33,7 @@ const links:Array<{href:string;label:string;icon:AppIconName;count?:keyof NonNul
  {href:"/mon-compte/paiements",label:"IBAN & versements",icon:"credit-card"},
  {href:"/assistance",label:"Support & assistance",icon:"comments"},
 ];
-const settings:Array<{href:string;label:string;icon:AppIconName}>=[
+const settings:AccountNavLink[]=[
  {href:"/mon-compte/profil",label:"Profil & vérification",icon:"user-shield"},
  {href:"/mon-compte/adresses",label:"Adresses",icon:"location"},
  {href:"/mon-compte/recherches",label:"Recherches enregistrées",icon:"search"},
@@ -49,8 +52,24 @@ export function AccountSidebar(){
  async function logout(){try{await fetch(`${api()}/auth/logout`,{method:"POST",credentials:"include"})}finally{navigateApp(router,"/",{replace:true})}}
  return <aside className={styles.sidebar}>
   <div className={styles.profile}><div className={styles.avatar}>{data.user?.avatarUrl?<img src={data.user.avatarUrl} alt=""/>:initials}</div><div><strong>{data.user?.displayName||"Mon compte"}</strong><span>{data.user?.kind==="PROFESSIONNEL"?"Compte professionnel":"Compte particulier"}</span></div></div>
-  <nav className={styles.nav}>{links.map(item=>{const raw=item.count?Number(data.stats?.[item.count]??0):item.href==="/mon-compte/annonces"?Number(data.stats?.listings?.PUBLISHED??0):0;return <Link key={item.href} prefetch className={active(item.href)?styles.active:""} href={item.href}><span><AppIcon name={item.icon}/></span><b>{item.label}</b>{raw>0&&<em>{raw>99?"99+":raw}</em>}</Link>})}<div className={styles.divider}/>{settings.map(item=><Link key={item.href} prefetch className={active(item.href)?styles.active:""} href={item.href}><span><AppIcon name={item.icon}/></span><b>{item.label}</b></Link>)}</nav>
-  <div className={styles.proCard}><span>PRO</span>{data.user?.kind==="PROFESSIONNEL"?<><strong>Votre Espace Pro</strong><p>Retrouvez vos ventes, boutiques, statistiques et outils professionnels.</p><Link prefetch href="/espace-pro">Ouvrir mon Espace Pro</Link></>:<><strong>Vous vendez régulièrement ?</strong><p>Découvrez les boutiques, statistiques et outils professionnels.</p><Link prefetch href="/professionnels">Découvrir Petit Annonces Pro</Link></>}</div>
+  <nav className={styles.nav} aria-label="Navigation de mon compte">
+   {data.user?.kind==="PROFESSIONNEL"&&<Link className={styles.switchArea} href="/espace-pro"><span><AppIcon name="briefcase"/></span><b>Ouvrir mon Espace Pro</b><AppIcon name="chevron-right"/></Link>}
+   {[
+     {label:"Au quotidien",items:dailyLinks},
+     {label:"Activité et services",items:activityLinks},
+     {label:"Profil et paramètres",items:settings},
+   ].map(group=><div key={group.label} className={styles.navGroup} role="group" aria-label={group.label}>
+     <span className={styles.navLabel} aria-hidden="true">{group.label}</span>
+     {group.items.map(item=>{
+       const raw=item.count?Number(data.stats?.[item.count]??0):item.href==="/mon-compte/annonces"?Number(data.stats?.listings?.PUBLISHED??0):0;
+       const href=item.href==="/mon-compte"&&data.user?.kind==="PROFESSIONNEL"?"/mon-compte?mode=particulier":item.href;
+       return <Link key={item.href} className={active(item.href)?styles.active:""} aria-current={active(item.href)?"page":undefined} href={href}>
+         <span><AppIcon name={item.icon}/></span><b>{item.label}</b>{raw>0&&<em>{raw>99?"99+":raw}</em>}
+       </Link>;
+     })}
+   </div>)}
+  </nav>
+  {data.user?.kind==="PARTICULIER"&&<div className={styles.proCard}><span>PRO</span><strong>Vous vendez régulièrement ?</strong><p>Découvrez les boutiques, statistiques et outils professionnels.</p><Link href="/professionnels">Découvrir Petit Annonces Pro</Link></div>}
   <button className={styles.logout} type="button" onClick={()=>void logout()}><AppIcon name="door"/> Se déconnecter</button>
  </aside>
 }
