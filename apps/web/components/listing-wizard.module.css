@@ -97,3 +97,26 @@
 
 .contactPolicyHint{margin:0;color:#526174;font-size:13px;line-height:1.5}
 :global(html[data-pa-home-theme=dark]) .wrapper .contactPolicyHint{color:#b4c5dc}
+
+.smartAssistant .smartConsent{
+  grid-template-columns:20px minmax(0,1fr);
+  align-items:start;
+  gap:9px;
+  padding:10px;
+  border:1px solid #dce5f2;
+  border-radius:10px;
+  background:#fff;
+}
+.smartAssistant .smartConsent input[type="checkbox"]{
+  width:18px;
+  height:18px;
+  min-height:18px;
+  margin:1px 0 0;
+  padding:0;
+  accent-color:#1949b8;
+}
+.smartConsent small{display:block;margin-top:3px;font-weight:500}
+.smartDetails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.smartActions .smartPrimary{color:#fff;background:#1949b8;border-color:#1949b8}
+:global(html[data-pa-home-theme=dark]) .smartAssistant .smartConsent{background:#1b293e;border-color:#344963}
+@media(max-width:420px){.smartDetails{grid-template-columns:1fr}}
