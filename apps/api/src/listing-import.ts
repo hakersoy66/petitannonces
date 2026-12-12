@@ -15,7 +15,7 @@ import { ensureImportLogTable, existingImport, importFingerprint, importHistory,
 import { detectLeboncoinVehicleWarranty } from "./vehicle-warranty-import.js";
 import { publicObjectUrl, storageConfigured, uploadStoredObject } from "./storage.js";
 import { evaluateListing } from "./publication.js";
-import { lookupApifyListingPreview } from "./apify-listing-preview.js";
+import { lookupApifyListingPreview, lookupLeboncoinApifyPreview } from "./apify-listing-preview.js";
 
 const MAX_HTML_BYTES = 1_500_000;
 const allowedProtocols = new Set(["http:", "https:"]);
@@ -1031,7 +1031,7 @@ export async function registerListingImportRoutes(app:FastifyInstance){
   app.post("/listing-import/preview",async(request,reply)=>{
     const user=await requireListingUser(request,reply);if(!user)return;
     if(!await enforceAdminUserPermission(user.id,"importBlocked",reply))return;
-    const body=z.object({url:z.string().trim().min(1).max(5000)}).safeParse(request.body);
+    const body=z.object({url:z.string().trim().min(1).max(5000),resumeLookup:z.boolean().optional()}).safeParse(request.body);
     if(!body.success)return reply.code(400).send({error:"invalid_request"});
     const extractedUrl=extractPublicUrl(body.data.url);
     if(!extractedUrl)return reply.code(400).send({error:"invalid_request"});
@@ -1052,6 +1052,7 @@ export async function registerListingImportRoutes(app:FastifyInstance){
       if(isLeboncoin){
         const attempts:LeboncoinImportAttempt[]=[];
         const adId = authorizedLeboncoinId(url);
+        let importReason: string | undefined;
         if (adId) {
           const apify = await getRuntimeIntegration("apify");
           const token = apify?.secrets.apiToken?.trim();
@@ -1060,11 +1061,13 @@ export async function registerListingImportRoutes(app:FastifyInstance){
             canonicalUrl.hostname = "www.leboncoin.fr";
             canonicalUrl.search = "";
             canonicalUrl.hash = "";
-            const apifyPreview = await trackedLeboncoinAttempt("apify", attempts, () => lookupApifyListingPreview({
+            const startedAt = Date.now();
+            const result = await lookupLeboncoinApifyPreview({
               url: canonicalUrl.toString(),
               adId,
               userId: user.id,
               token,
+              resume: body.data.resumeLookup === true,
               parse: rows => {
                 const matches = rows.filter(row => authorizedLeboncoinId(row.url) === adId &&
                   (!row.status || row.status === "active"));
@@ -1072,12 +1075,23 @@ export async function registerListingImportRoutes(app:FastifyInstance){
                 const preview = previewAuthorizedLeboncoinRow(matches[0]!, canonicalUrl.toString());
                 return usableImportPreview(preview) ? preview : null;
               },
-            }));
-            if (apifyPreview) {
-              request.log.info({ source: "LEBONCOIN", attempts }, "listing_import_preview");
-              reply.header("Cache-Control", "no-store");
-              return respond(apifyPreview, { provider: "leboncoin-public-combined" });
+            }).catch(() => ({state:"failed"} as const));
+            reply.header("Cache-Control", "no-store");
+            if (result.state === "pending") {
+              return reply.code(202).header("Retry-After","4").send({
+                preview: manualImportPreview(canonicalUrl.toString()), pending: true,
+              });
             }
+            attempts.push({
+              provider:"apify",durationMs:Date.now()-startedAt,
+              outcome:result.state==="ready"?"usable":result.state==="empty"?"incomplete":"failed",
+              reason:result.state,
+            });
+            if (result.state === "ready") {
+              request.log.info({ source: "LEBONCOIN", attempts }, "listing_import_preview");
+              return respond(result.preview, { provider: "leboncoin-public-combined" });
+            }
+            importReason = result.state;
           }
         }
         const direct=await trackedLeboncoinAttempt("direct",attempts,async()=>sanitizedPreview(summarize(await fetchHtml(url),url)));
@@ -1087,7 +1101,7 @@ export async function registerListingImportRoutes(app:FastifyInstance){
           return respond(preview,{fallback:Boolean(!direct),provider:"leboncoin-public-combined"});
         }
         request.log.warn({source:"LEBONCOIN",attempts},"listing_import_preview_manual_fallback");
-        return reply.send({preview:manualImportPreview(url),fallback:true,provider:"manual-leboncoin"});
+        return reply.send({preview:manualImportPreview(url),fallback:true,provider:"manual-leboncoin",reason:importReason});
       }
 
       const facebookShareUrl = facebookMarketplaceShareUrl(url);

@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import Image from "next/image";
 import {AppIcon} from "../../components/app-icon";
 import styles from "./page.module.css";
@@ -42,6 +42,8 @@ function sourceFromUrl(value:string):ImportSource{try{const host=new URL(extract
 function validPublicUrl(value:string){try{const u=new URL(extractPublicUrl(value)||value.trim());return (u.protocol==="https:"||u.protocol==="http:")&&Boolean(u.hostname)}catch{return false}}
 
 export default function ImportPage(){
+ const analysisRef=useRef<AbortController|null>(null);
+ useEffect(()=>()=>analysisRef.current?.abort(),[]);
  const[cats,setCats]=useState<Cat[]>([]),[rootCategoryId,setRootCategoryId]=useState(""),[branchCategoryId,setBranchCategoryId]=useState(""),[categoryId,setCategoryId]=useState("");const[url,setUrl]=useState("");const[preview,setPreview]=useState<Preview|null>(null);const[busy,setBusy]=useState(false),[msg,setMsg]=useState("");const[rights,setRights]=useState(false);const[duplicateUrl,setDuplicateUrl]=useState("");const[duplicateKind,setDuplicateKind]=useState<""|"exact"|"similar">("");const[selectedImages,setSelectedImages]=useState<string[]>([]);const[sourceHint,setSourceHint]=useState<ImportSource|"">("");const[sharedIncoming,setSharedIncoming]=useState(false);const[autoShared,setAutoShared]=useState(false);
  useEffect(()=>{const qs=new URLSearchParams(location.search);const hinted=qs.get("source"),hintedUrl=qs.get("url");if(hinted==="pwa-share"){const shareUrl=sharedUrlFrom(qs.get("share_url"),qs.get("share_text"),qs.get("share_title"));setSharedIncoming(true);if(shareUrl){setUrl(shareUrl);setSourceHint(sourceFromUrl(shareUrl));setAutoShared(true)}else setMsg("Le contenu partagé ne contient pas de lien d’annonce. Ouvrez l’annonce source puis partagez son URL vers Petit Annonces.")}else if(hintedUrl){setUrl(hintedUrl);setSourceHint(sourceFromUrl(hintedUrl));setAutoShared(true)}else{const pending=takePendingImportUrl();if(pending){setUrl(pending);setSourceHint(sourceFromUrl(pending))}}fetch(`${api()}/categories/tree`,{credentials:"include"}).then(r=>r.json()).then(p=>setCats(p.categories??[])).catch(()=>setMsg("Impossible de charger les catégories."))},[]);
  const options=useMemo(()=>categoryOptions(cats),[cats]);
@@ -54,12 +56,63 @@ export default function ImportPage(){
  const categoryMismatch=Boolean(suggestedOption&&selectedOption&&suggestedOption.id!==selectedOption.id);
  const primaryPreviewImage=preview?.imageUrl??preview?.imageUrls?.[0]??null;
  function patch<K extends keyof Preview>(key:K,value:Preview[K]){setPreview(p=>p?{...p,[key]:value}:p)}
- async function analyze(){const raw=extractPublicUrl(url)||url.trim();if(raw!==url)setUrl(raw);setMsg("");setPreview(null);setDuplicateUrl("");setDuplicateKind("");setSelectedImages([]);setRootCategoryId("");setBranchCategoryId("");setCategoryId("");if(!validPublicUrl(raw)){setMsg("Collez l’URL complète de l’annonce source, par exemple https://www.leboncoin.fr/ad/...");return}setSourceHint(sourceFromUrl(raw));setBusy(true);try{const r=await fetch(`${api()}/listing-import/preview`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({url:raw})});const p=await r.json().catch(()=>({}));if(r.status===401){
-     if(!new URLSearchParams(location.search).has("url") && !sharedIncoming) {
-       try { sessionStorage.setItem(pendingImportUrlKey, raw); } catch {}
+ async function analyze() {
+  const raw=extractPublicUrl(url)||url.trim();
+  if(raw!==url)setUrl(raw);
+  setMsg("");setPreview(null);setDuplicateUrl("");setDuplicateKind("");setSelectedImages([]);
+  setRootCategoryId("");setBranchCategoryId("");setCategoryId("");
+  if(!validPublicUrl(raw)){
+   setMsg("Collez l’URL complète de l’annonce source, par exemple https://www.leboncoin.fr/ad/...");
+   return;
+  }
+  setSourceHint(sourceFromUrl(raw));setBusy(true);
+  analysisRef.current?.abort();
+  const controller=new AbortController();
+  analysisRef.current=controller;
+  try {
+   let resumeLookup=false;
+   const deadline=Date.now()+155000;
+   while(!controller.signal.aborted){
+    const response=await fetch(`${api()}/listing-import/preview`,{
+     method:"POST",credentials:"include",headers:{"content-type":"application/json"},
+     body:JSON.stringify({url:raw,resumeLookup}),signal:controller.signal,
+    });
+    const data=await response.json().catch(()=>({}));
+    if(response.status===401){
+     if(!new URLSearchParams(location.search).has("url")&&!sharedIncoming){
+      try{sessionStorage.setItem(pendingImportUrlKey,raw)}catch{}
      }
-     location.href=`/connexion?next=${encodeURIComponent(location.pathname+location.search)}`;return
-   }if(!r.ok)throw new Error(p.error??"import_failed");setPreview(p.preview);if(p.preview?.sourceUrl)setSourceHint(sourceFromUrl(p.preview.sourceUrl));setSelectedImages((p.preview?.imageUrls??(p.preview?.imageUrl?[p.preview.imageUrl]:[])).slice(0,20))}catch(e){const c=e instanceof Error?e.message:"import_failed";setMsg(c==="invalid_request"||c==="unsupported_url"?"Le lien saisi n’est pas valide. Copiez l’URL complète de la page de l’annonce.":c==="source_listing_unavailable"?"Cette annonce semble supprimée, expirée ou non accessible publiquement.":c==="source_anti_bot_challenge"||c==="reader_unavailable"||c.startsWith("reader_http_")?"Le site source bloque temporairement la lecture automatique. Réessayez avec l’URL publique complète de l’annonce.":c.startsWith("source_http_")||c==="source_network_error"?"Le site source ne répond pas correctement pour ce lien. Vérifiez l’URL puis réessayez.":"Impossible d’analyser cette annonce publique. Vérifiez qu’elle est encore en ligne et accessible sans connexion.")}finally{setBusy(false)}}
+     location.href=`/connexion?next=${encodeURIComponent(location.pathname+location.search)}`;
+     return;
+    }
+    if(!response.ok)throw new Error(data.error??"import_failed");
+    if(data.pending&&Date.now()<deadline){
+     resumeLookup=true;
+     setMsg("Récupération de l’annonce Leboncoin en cours. Cela peut prendre jusqu’à deux minutes.");
+     await new Promise(resolve=>window.setTimeout(resolve,4000));
+     continue;
+    }
+    const next=data.preview as Preview|null;
+    setPreview(next);
+    if(next?.sourceUrl)setSourceHint(sourceFromUrl(next.sourceUrl));
+    setSelectedImages((next?.imageUrls??(next?.imageUrl?[next.imageUrl]:[])).slice(0,20));
+    if(data.pending||data.reason==="timeout")setMsg("Leboncoin met trop de temps à répondre. Réessayez avec ce même lien.");
+    else if(data.reason==="limited")setMsg("La limite quotidienne d’import automatique est atteinte. Vous pouvez compléter l’annonce ici.");
+    else setMsg("");
+    return;
+   }
+  } catch(error) {
+   if(controller.signal.aborted)return;
+   const code=error instanceof Error?error.message:"import_failed";
+   setMsg(code==="invalid_request"||code==="unsupported_url"
+    ?"Le lien saisi n’est pas valide. Copiez l’URL complète de la page de l’annonce."
+    :code==="source_listing_unavailable"
+    ?"Cette annonce semble supprimée, expirée ou non accessible publiquement."
+    :"Impossible d’analyser cette annonce publique. Vérifiez qu’elle est encore en ligne et réessayez.");
+  } finally {
+   if(analysisRef.current===controller){analysisRef.current=null;if(!controller.signal.aborted)setBusy(false)}
+  }
+ }
  useEffect(()=>{if(!autoShared)return;setAutoShared(false);void analyze()},[autoShared]);
  async function create(forceSimilar=false){if(!preview||!preview.sourceUrl||!categoryId||!rights)return;setBusy(true);setMsg("");setDuplicateUrl("");setDuplicateKind("");try{const r=await fetch(`${api()}/listing-import/create-draft`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({categoryId,sourceUrl:preview.sourceUrl,title:preview.title,description:preview.description,priceMinor:preview.priceMinor,city:preview.city,postalCode:preview.postalCode,histovecUrl:preview.histovecUrl??null,warrantyHint:activeSource==="leboncoin"&&rootCategory?.slug==="vehicules"?preview.warrantyHint??null:null,imageUrls:selectedImages,detectedFields:preview.detectedFields??{},rightsConfirmed:true,providedDataOnly:preview.providedDataOnly===true,allowSimilarDuplicate:forceSimilar})});const p=await r.json().catch(()=>({}));if(r.status===401){location.href=`/connexion?next=${encodeURIComponent(location.pathname+location.search)}`;return}if(!r.ok){const code=String(p.error??"");setMsg(code==="category_not_found"?"La catégorie choisie n’est plus disponible. Sélectionnez une autre catégorie.":code==="invalid_source_url"?"Le lien source n’est plus valide. Relancez l’analyse de l’annonce.":code==="import_conflict"?"Cet import est déjà en cours ou existe déjà. Rechargez la page puis ouvrez le brouillon existant.":"Le brouillon n’a pas pu être créé. Les données saisies restent affichées : vérifiez-les puis réessayez.");return}if(p.duplicate){setDuplicateUrl(p.editUrl??"");setDuplicateKind(p.duplicateKind??"exact");setMsg(p.duplicateKind==="similar"?"Une annonce très similaire existe déjà sur votre compte.":"Cette annonce a déjà été importée.");return}if(selectedImages.length>0&&Number(p.media?.imported??0)===0){setMsg("Le brouillon est créé, mais le site source n’a pas autorisé le transfert direct des photos. Vous allez arriver à l’étape Photos pour les ajouter ou réessayer.");window.setTimeout(()=>{location.href=p.editUrl},900);return}const failedPhotos=Number(p.media?.failed??0),importedPhotos=Number(p.media?.imported??0);const missing=Array.isArray(p.preflight?.missing)?p.preflight.missing.filter((x:unknown)=>typeof x==="string"):[];if(failedPhotos>0||missing.length>0){const parts:string[]=[];if(failedPhotos>0)parts.push(`${importedPhotos} photo(s) importée(s), ${failedPhotos} non récupérée(s)`);if(missing.length>0)parts.push(`À compléter : ${missing.slice(0,3).join(" · ")}`);setMsg(parts.join(". ")+" — ouverture automatique de la bonne étape.");window.setTimeout(()=>{location.href=p.editUrl},700);return}location.href=p.editUrl}catch{setMsg("Connexion interrompue pendant la création du brouillon. Réessayez.")}finally{setBusy(false)}}
  const activeSource=sourceHint||"other";
@@ -67,8 +120,8 @@ export default function ImportPage(){
   <div className={styles.topbar}><a className={styles.back} href="/deposer-une-annonce"><AppIcon name="arrow-left"/>Retour au dépôt</a><span className={styles.safeBadge}><AppIcon name="shield"/>Import sécurisé en brouillon</span></div>
   <header className={styles.hero}><div className={styles.heroCopy}><span>Importer une annonce</span><h1>Importez depuis<br/>le lien de l’annonce.</h1><p>Copiez l’URL publique de votre annonce déjà publiée. Petit Annonces détecte automatiquement Leboncoin, Facebook Marketplace et les autres sites compatibles.</p></div><div className={styles.heroSteps}><div><b>1</b><span><strong>Collez le lien</strong><small>URL de l’annonce source</small></span></div><div><b>2</b><span><strong>Vérification</strong><small>Relisez les informations</small></span></div><div><b>3</b><span><strong>Brouillon</strong><small>Terminez dans le wizard</small></span></div></div></header>
   <section className={styles.importCard}>{sharedIncoming&&<div className={styles.shareReceived}><AppIcon name="share"/><div><strong>Lien reçu depuis le menu Partager</strong><span>Petit Annonces utilise uniquement l’URL publique partagée pour analyser l’annonce.</span></div></div>}<div className={styles.sectionHead}><div><span>Étape 1</span><h2>Collez le lien de l’annonce</h2><p>L’import fonctionne uniquement à partir de l’URL publique de la page source. Aucun code, référence ou texte copié n’est nécessaire.</p></div><span className={styles.sectionIcon}><AppIcon name="share"/></span></div>
-   <div className={styles.smartImport}><div className={styles.smartSources}><span className={`${styles.smartSource} ${styles.smartLeboncoin} ${activeSource==="leboncoin"?styles.smartSourceActive:""}`}><b><SourceLogo source="leboncoin"/></b><em><strong>Leboncoin</strong><small>Annonce publique</small></em>{activeSource==="leboncoin"&&<AppIcon name="circle-check"/>}</span><span className={`${styles.smartSource} ${styles.smartFacebook} ${activeSource==="facebook"?styles.smartSourceActive:""}`}><b><SourceLogo source="facebook"/></b><em><strong>Facebook Marketplace</strong><small>Annonce publique</small></em>{activeSource==="facebook"&&<AppIcon name="circle-check"/>}</span><span className={`${styles.smartSource} ${styles.smartOther} ${activeSource==="other"&&validPublicUrl(url)?styles.smartSourceActive:""}`}><b><AppIcon name="share"/></b><em><strong>Autre site</strong><small>Lien public</small></em>{activeSource==="other"&&validPublicUrl(url)&&<AppIcon name="circle-check"/>}</span></div><label><span>Lien de l’annonce *</span><input type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={e=>{const next=e.target.value;const clean=extractPublicUrl(next)||next;setUrl(clean);setPreview(null);setMsg("");setSourceHint(validPublicUrl(clean)?sourceFromUrl(clean):"")}} placeholder="https://www.leboncoin.fr/ad/... ou https://www.facebook.com/marketplace/item/..."/><small>Copiez l’adresse complète visible dans votre navigateur ou utilisez Partager → Petit Annonces depuis la page de l’annonce.</small></label><button className={styles.primary} disabled={busy||!validPublicUrl(url)} onClick={()=>void analyze()}>{busy?<><span className={styles.spinner}/>Analyse en cours…</>:<><AppIcon name="search"/>Importer depuis ce lien</>}</button></div>
-   {msg&&<div className={styles.notice}><AppIcon name="info"/><div><span>{msg}</span>{duplicateUrl&&<div className={styles.noticeActions}><a href={duplicateUrl}>{duplicateKind?"Ouvrir l’annonce existante":"Ouvrir le brouillon"}</a>{duplicateKind==="similar"&&<button type="button" onClick={()=>void create(true)} disabled={busy}>Créer quand même</button>}</div>}</div></div>}
+   <div className={styles.smartImport}><div className={styles.smartSources}><span className={`${styles.smartSource} ${styles.smartLeboncoin} ${activeSource==="leboncoin"?styles.smartSourceActive:""}`}><b><SourceLogo source="leboncoin"/></b><em><strong>Leboncoin</strong><small>Annonce publique</small></em>{activeSource==="leboncoin"&&<AppIcon name="circle-check"/>}</span><span className={`${styles.smartSource} ${styles.smartFacebook} ${activeSource==="facebook"?styles.smartSourceActive:""}`}><b><SourceLogo source="facebook"/></b><em><strong>Facebook Marketplace</strong><small>Annonce publique</small></em>{activeSource==="facebook"&&<AppIcon name="circle-check"/>}</span><span className={`${styles.smartSource} ${styles.smartOther} ${activeSource==="other"&&validPublicUrl(url)?styles.smartSourceActive:""}`}><b><AppIcon name="share"/></b><em><strong>Autre site</strong><small>Lien public</small></em>{activeSource==="other"&&validPublicUrl(url)&&<AppIcon name="circle-check"/>}</span></div><label><span>Lien de l’annonce *</span><input type="url" inputMode="url" disabled={busy} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={e=>{const next=e.target.value;const clean=extractPublicUrl(next)||next;setUrl(clean);setPreview(null);setMsg("");setSourceHint(validPublicUrl(clean)?sourceFromUrl(clean):"")}} placeholder="https://www.leboncoin.fr/ad/... ou https://www.facebook.com/marketplace/item/..."/><small>Copiez l’adresse complète visible dans votre navigateur ou utilisez Partager → Petit Annonces depuis la page de l’annonce.</small></label><button className={styles.primary} disabled={busy||!validPublicUrl(url)} onClick={()=>void analyze()}>{busy?<><span className={styles.spinner}/>Analyse en cours…</>:<><AppIcon name="search"/>Importer depuis ce lien</>}</button></div>
+   {msg&&<div className={styles.notice} role="status"><AppIcon name="info"/><div><span>{msg}</span>{duplicateUrl&&<div className={styles.noticeActions}><a href={duplicateUrl}>{duplicateKind?"Ouvrir l’annonce existante":"Ouvrir le brouillon"}</a>{duplicateKind==="similar"&&<button type="button" onClick={()=>void create(true)} disabled={busy}>Créer quand même</button>}</div>}</div></div>}
   </section>
   {preview?.manualRequired&&<section className={styles.importCard} role="status"><div className={styles.guided}><AppIcon name="info"/><div><strong>Import automatique indisponible.</strong><span>La source n’a pas fourni les informations de cette annonce. Si vous êtes autorisé à la republier, vous pouvez compléter ses informations ici sans perdre le lien source.</span><div className={styles.noticeActions}><button type="button" disabled={busy} onClick={()=>{patch("manualRequired",false);setMsg("Renseignez le titre, la description et les autres informations de votre annonce. Vous pourrez ajouter vos propres photos à l’étape suivante.")}}>Compléter les informations</button><button type="button" disabled={busy} onClick={()=>void analyze()}>Réessayer</button></div></div></div></section>}
   {preview&&!preview.manualRequired&&<section className={styles.reviewSection}><div className={styles.reviewAside}><div className={styles.image}>{primaryPreviewImage&&preview.sourceUrl?<img src={previewImageSrc(primaryPreviewImage,preview.sourceUrl)} alt="Aperçu de l’annonce importée"/>:<span>PA</span>}</div><div className={styles.qualityCard}><div className={styles.qualityHead}><span>Qualité de l’import</span><strong>{q.score}<small>/100</small></strong></div><div className={styles.qualityBar}><i style={{width:`${q.score}%`}}/></div>{q.checks.length?<ul>{q.checks.map(item=><li key={item}><AppIcon name="info"/>{item}</li>)}</ul>:<div className={styles.ready}><AppIcon name="circle-check"/>Import prêt à être transformé en brouillon.</div>}</div><div className={styles.sourceInfo}><span className={`${styles.brandMark} ${activeSource==="vinted"?styles.vintedMark:activeSource==="leboncoin"?styles.leboncoinMark:activeSource==="facebook"?styles.facebookMark:""}`}>{activeSource==="leboncoin"||activeSource==="facebook"?<SourceLogo source={activeSource}/>:activeSource==="vinted"?"V":"+"}</span><div><strong>{activeSource==="vinted"?"Vinted":activeSource==="leboncoin"?"Leboncoin":activeSource==="facebook"?"Facebook Marketplace":"Site source"}</strong><small>Les données importées restent modifiables.</small></div></div></div>
