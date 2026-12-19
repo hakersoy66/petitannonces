@@ -15,8 +15,9 @@ import { MIN_DISPLAY_FINGERPRINT_VERSION, compareFingerprintBits, embedInvisible
 import { requireAdminRoles } from "./rbac.js";
 import { createPresignedUpload, deleteStoredObject, makeStoredObjectPublic, publicObjectUrl, readStoredObjectBuffer, storageConfigured, uploadStoredObject, verifyStoredObject } from "./storage.js";
 
-const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"]);
+const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif", "image/bmp", "image/x-ms-bmp"]);
 const HEIC_MIME_TYPES = new Set(["image/heic", "image/heif"]);
+const BMP_MIME_TYPES = new Set(["image/bmp", "image/x-ms-bmp"]);
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_IMAGES_PER_LISTING = 20;
 const MAX_LISTING_IMAGE_EDGE = 3200;
@@ -37,9 +38,51 @@ async function decodeHeicToJpeg(input: Buffer) {
   }
 }
 
+// sharp cannot decode BMP, so convert uncompressed 24/32-bit BMP to raw RGB
+// pixels ourselves. Legacy listing media may still be stored as BMP.
+function decodeBmpToRaw(input: Buffer) {
+  if (input.length < 54 || input[0] !== 0x42 || input[1] !== 0x4d) throw new Error("invalid_bmp_signature");
+  const dataOffset = input.readUInt32LE(10);
+  const dibHeaderSize = input.readUInt32LE(14);
+  if (dibHeaderSize < 40) throw new Error("unsupported_bmp_header");
+  const width = input.readInt32LE(18);
+  const signedHeight = input.readInt32LE(22);
+  const planes = input.readUInt16LE(26);
+  const bitsPerPixel = input.readUInt16LE(28);
+  const compression = input.readUInt32LE(30);
+  const height = Math.abs(signedHeight);
+  if (planes !== 1 || width <= 0 || height <= 0 || width * height > 80_000_000) throw new Error("unsupported_bmp_dimensions");
+  if ((bitsPerPixel !== 24 && bitsPerPixel !== 32) || (compression !== 0 && compression !== 3)) throw new Error("unsupported_bmp_encoding");
+  const bytesPerPixel = bitsPerPixel / 8;
+  const rowStride = Math.floor((width * bitsPerPixel + 31) / 32) * 4;
+  if (dataOffset + rowStride * height > input.length) throw new Error("truncated_bmp_data");
+  const topDown = signedHeight < 0;
+  const data = Buffer.alloc(width * height * 3);
+  for (let y = 0; y < height; y++) {
+    const sourceRow = dataOffset + (topDown ? y : height - 1 - y) * rowStride;
+    const targetRow = y * width * 3;
+    for (let x = 0; x < width; x++) {
+      const source = sourceRow + x * bytesPerPixel;
+      const target = targetRow + x * 3;
+      data[target] = input[source + 2]!;
+      data[target + 1] = input[source + 1]!;
+      data[target + 2] = input[source]!;
+    }
+  }
+  return { data, width, height };
+}
+
+async function makeDecodableImage(input: Buffer, mimeType: string) {
+  if (HEIC_MIME_TYPES.has(mimeType)) return decodeHeicToJpeg(input);
+  if (BMP_MIME_TYPES.has(mimeType) || (input[0] === 0x42 && input[1] === 0x4d)) {
+    const raw = decodeBmpToRaw(input);
+    return sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } }).png().toBuffer();
+  }
+  return input;
+}
+
 async function normalizeListingImage(input: Buffer, mimeType: string) {
-  let decodable = input;
-  if (HEIC_MIME_TYPES.has(mimeType)) decodable = await decodeHeicToJpeg(input);
+  const decodable = await makeDecodableImage(input, mimeType);
   try {
     const body = await sharp(decodable, { failOn: "none", limitInputPixels: 80_000_000 })
       .rotate()
@@ -49,7 +92,8 @@ async function normalizeListingImage(input: Buffer, mimeType: string) {
     if (!body.length) throw new Error("empty_normalized_image");
     return { body, mimeType: "image/webp" };
   } catch (error) {
-    if (HEIC_MIME_TYPES.has(mimeType)) throw error;
+    // Never store a format the display pipeline cannot decode.
+    if (HEIC_MIME_TYPES.has(mimeType) || BMP_MIME_TYPES.has(mimeType)) throw error;
     return { body: input, mimeType };
   }
 }
@@ -60,6 +104,7 @@ function extensionForMime(mimeType: string) {
   if (mimeType === "image/avif") return "avif";
   if (mimeType === "image/heic") return "heic";
   if (mimeType === "image/heif") return "heif";
+  if (BMP_MIME_TYPES.has(mimeType)) return "bmp";
   return "webp";
 }
 
@@ -94,7 +139,9 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     if(!size&&!settings.watermarkEnabled&&!fingerprintEnabled){reply.header("Cache-Control","public, max-age=3600, s-maxage=3600");return reply.type(row.mimeType).send(input);}
     // Resize before watermarking/fingerprinting, never resize the protected output.
     // Keep full-size dimensions and preserve very narrow image fingerprints.
-    const source=sharp(input,{failOn:"none",limitInputPixels:80_000_000}).rotate().toColourspace("srgb");
+    try{
+    const decodable=await makeDecodableImage(input,row.mimeType);
+    const source=sharp(decodable,{failOn:"none",limitInputPixels:80_000_000}).rotate().toColourspace("srgb");
     const candidate=size?await source.clone().resize({width:size,height:size,fit:"inside",withoutEnlargement:true}).removeAlpha().raw().toBuffer({resolveWithObject:true}):null;
     const pixels=candidate&&(!fingerprintEnabled||(candidate.info.width>=220&&candidate.info.height>=180))?candidate:await source.removeAlpha().raw().toBuffer({resolveWithObject:true});
     const width=pixels.info.width,height=pixels.info.height;
@@ -110,6 +157,14 @@ export async function registerMediaRoutes(app: FastifyInstance) {
     reply.header("Cache-Control","public, max-age=300, s-maxage=3600, stale-while-revalidate=3600");
     reply.header("X-Content-Type-Options","nosniff");
     return reply.type("image/webp").send(output);
+    }catch(error){
+      // A legacy/unsupported stored format must not break the listing page:
+      // the original object is already publicly reachable, so serve it as-is.
+      request.log.warn({error,mediaId:parsed.data.mediaId,mimeType:row.mimeType},"watermark processing failed, serving original image");
+      reply.header("Cache-Control","public, max-age=300, s-maxage=300");
+      reply.header("X-Content-Type-Options","nosniff");
+      return reply.type(row.mimeType).send(input);
+    }
   });
 
   for (const mime of IMAGE_MIME_TYPES) {
