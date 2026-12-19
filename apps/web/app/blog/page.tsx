@@ -20,6 +20,10 @@ const guides=[
   {href:"/blog/acheter-occasion-securite",eyebrow:"Sécurité",title:"Acheter d’occasion : les vérifications essentielles",text:"Comparez l’offre, vérifiez l’état, l’échange et les modalités avant de payer."},
   {href:"/blog/rediger-annonce-immobiliere",eyebrow:"Immobilier",title:"Rédiger une annonce immobilière entre particuliers",text:"Les informations essentielles pour présenter clairement un bien à vendre ou à louer."},
   {href:"/blog/acheter-smartphone-occasion",eyebrow:"High-tech",title:"Acheter un smartphone d’occasion",text:"Batterie, écran, comptes, réseau, prix et autres vérifications avant l’achat."},
+  {href:"/blog/vendre-voiture-occasion-particulier",eyebrow:"Automobile",title:"Vendre sa voiture d’occasion entre particuliers",text:"Prix, contrôle technique, documents, essais et cession : les étapes pour vendre sereinement."},
+  {href:"/blog/acheter-velo-electrique-occasion",eyebrow:"Vélos",title:"Acheter un vélo électrique d’occasion",text:"Batterie, moteur, facture et essai : les vérifications avant d’acheter."},
+  {href:"/blog/dossier-location-appartement",eyebrow:"Immobilier",title:"Dossier de location : préparer sa candidature",text:"Pièces, garant, revenus et protection de vos documents."},
+  {href:"/blog/vendre-vetements-occasion",eyebrow:"Mode",title:"Vendre ses vêtements d’occasion",text:"Photos, tailles, mesures et prix pour vendre plus vite."},
   {href:"/vendre-voiture",eyebrow:"Automobile",title:"Vendre une voiture d’occasion",text:"Le parcours dédié à la vente automobile et les informations à préparer avant publication."},
   {href:"/observatoire",eyebrow:"Données",title:"Observatoire des petites annonces",text:"Villes les plus actives, catégories, nouvelles publications et données agrégées du catalogue."}
 ];

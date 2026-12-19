@@ -99,7 +99,68 @@ const GUIDES:Record<string,Guide>={
   ],
   links:[{href:"/categorie/telephones-smartphones",label:"Téléphones & smartphones"},{href:"/blog/acheter-occasion-securite",label:"Acheter d’occasion en sécurité"},{href:"/observatoire",label:"Tendances des catégories"}],
   faq:[{q:"Que faut-il vérifier en priorité sur un smartphone ?",a:"Le modèle, l’écran, les fonctions principales, la batterie, l’absence de verrouillage de compte et la cohérence du prix."},{q:"Faut-il demander l’IMEI ?",a:"L’IMEI peut aider à identifier l’appareil. Ne publiez toutefois pas de données sensibles inutilement dans une annonce publique."}]
+ },
+ "vendre-voiture-occasion-particulier":{
+  title:"Vendre sa voiture d’occasion entre particuliers : les étapes",
+  description:"Préparez la vente de votre voiture d’occasion : prix, contrôle technique, documents, annonce, essais et cession en toute sécurité.",
+  eyebrow:"Automobile",
+  intro:"Vendre sa voiture entre particuliers demande un peu de préparation : un prix cohérent, des documents prêts et une annonce complète attirent des acheteurs sérieux et évitent les négociations interminables.",
+  sections:[
+   {title:"1. Estimer un prix réaliste",body:"Comparez des modèles équivalents : même motorisation, année proche, kilométrage comparable et finition similaire. Le prix affiché des autres annonces est un repère, pas une garantie de vente au même montant.",bullets:["Année, kilométrage et motorisation","État général et historique d’entretien","Options et équipements réellement présents"]},
+   {title:"2. Préparer les documents",body:"Rassemblez la carte grise, le certificat de non-gage, le contrôle technique de moins de six mois lorsque le véhicule y est soumis, et les factures d’entretien disponibles. Un dossier complet rassure l’acheteur."},
+   {title:"3. Photographier la voiture",body:"Lavez le véhicule, choisissez une lumière naturelle et photographiez l’extérieur sous plusieurs angles, l’intérieur, le compteur et les éventuels défauts de carrosserie. La transparence évite les déplacements inutiles."},
+   {title:"4. Rédiger l’annonce",body:"Indiquez la marque, le modèle, la version, l’année, le kilométrage, le carburant, la boîte de vitesses et l’état général. Mentionnez les réparations récentes et les points à prévoir."},
+   {title:"5. Organiser essais et cession",body:"Accompagnez l’acheteur pendant l’essai et vérifiez son permis. Pour le paiement, privilégiez un moyen traçable et vérifiable avant de remettre les clés et les documents de cession."}
+  ],
+  links:[{href:"/vendre-voiture",label:"Vendre une voiture"},{href:"/categorie/voitures",label:"Voitures d’occasion"},{href:"/blog/fixer-prix-objet-occasion",label:"Fixer un prix cohérent"},{href:"/blog/acheter-occasion-securite",label:"Conseils de sécurité"}],
+  faq:[{q:"Le contrôle technique est-il obligatoire pour vendre ?",a:"Pour les véhicules concernés, un contrôle technique de moins de six mois est généralement demandé lors de la vente entre particuliers. Vérifiez les règles applicables à votre véhicule."},{q:"Comment éviter les faux acheteurs ?",a:"Méfiez-vous des paiements par chèque de banque non vérifié, des demandes urgentes et des acheteurs qui refusent de se déplacer ou de s’identifier."}]
+ },
+ "acheter-velo-electrique-occasion":{
+  title:"Acheter un vélo électrique d’occasion : les vérifications",
+  description:"Batterie, moteur, kilométrage, facture et essai : les points à contrôler avant d’acheter un vélo électrique d’occasion.",
+  eyebrow:"Vélos",
+  intro:"Un vélo électrique d’occasion peut être une excellente affaire, à condition de vérifier la batterie et le moteur, qui concentrent l’essentiel de la valeur du vélo.",
+  sections:[
+   {title:"1. Vérifier la batterie",body:"Demandez l’âge de la batterie, son autonomie réelle et si le chargeur d’origine est fourni. Une batterie en fin de vie peut coûter une part importante du prix du vélo.",bullets:["Autonomie annoncée et constatée","Chargeur et clés de batterie inclus","Temps de charge normal"]},
+   {title:"2. Contrôler moteur et assistance",body:"Essayez le vélo sur plusieurs niveaux d’assistance. L’aide doit être régulière, sans à-coups ni bruits anormaux, et le compteur doit afficher des informations cohérentes."},
+   {title:"3. Examiner le vélo comme un vélo classique",body:"Freins, pneus, transmission, roues et cadre se vérifient comme sur un vélo mécanique. Recherchez les traces de chute ou de réparation approximative."},
+   {title:"4. Demander facture et numéro de série",body:"Une facture d’achat et un numéro de série lisible réduisent le risque d’acheter un vélo volé. Conservez ces éléments après l’achat."},
+   {title:"5. Comparer le prix",body:"Comparez modèle, année, kilométrage et état de la batterie avec des annonces similaires. Un prix très bas sans facture doit inciter à la prudence."}
+  ],
+  links:[{href:"/categorie/velos",label:"Vélos d’occasion"},{href:"/blog/acheter-occasion-securite",label:"Acheter en sécurité"},{href:"/blog/fixer-prix-objet-occasion",label:"Comparer les prix"}],
+  faq:[{q:"Quelle autonomie attendre d’une batterie d’occasion ?",a:"Elle dépend de la capacité, de l’âge et de l’usage. Demandez une estimation honnête et, si possible, un essai suffisamment long."},{q:"Faut-il une facture pour acheter un vélo d’occasion ?",a:"Elle n’est pas toujours disponible, mais elle sécurise l’achat et prouve l’origine du vélo."}]
+ },
+ "dossier-location-appartement":{
+  title:"Dossier de location : préparer sa candidature d’appartement",
+  description:"Pièces à fournir, garant, revenus et présentation : comment préparer un dossier de location complet et rassurant.",
+  eyebrow:"Immobilier",
+  intro:"Sur les locations demandées, un dossier complet et prêt à envoyer fait souvent la différence. Préparez vos pièces avant même de visiter, sans jamais transmettre de documents sensibles à un interlocuteur non vérifié.",
+  sections:[
+   {title:"1. Rassembler les pièces habituelles",body:"Préparez une pièce d’identité, un justificatif de domicile, des justificatifs de revenus récents et, le cas échéant, votre contrat de travail. Les documents demandés doivent rester dans le cadre prévu par la réglementation.",bullets:["Pièce d’identité en cours de validité","Justificatifs de revenus récents","Justificatif de domicile ou dernière quittance"]},
+   {title:"2. Vérifier la cohérence revenus / loyer",body:"Les bailleurs comparent généralement les revenus au loyer charges comprises. Si vos revenus sont justes, un garant ou une garantie adaptée peut compléter le dossier."},
+   {title:"3. Présenter sa situation clairement",body:"Un court message de présentation — situation professionnelle, composition du foyer, date d’emménagement souhaitée — aide le bailleur à comprendre votre candidature."},
+   {title:"4. Protéger ses documents",body:"N’envoyez votre dossier qu’après avoir vérifié l’annonce et l’identité de l’interlocuteur. Méfiez-vous des demandes de paiement avant visite ou signature, signe classique d’arnaque à la location."},
+   {title:"5. Réagir vite, sans précipitation",body:"Envoyez le dossier complet dès la visite si le logement vous convient, mais relisez toujours le bail et l’état des lieux avant de signer."}
+  ],
+  links:[{href:"/categorie/location-immobilier",label:"Locations disponibles"},{href:"/categorie/immobilier",label:"Immobilier"},{href:"/blog/rediger-annonce-immobiliere",label:"Côté bailleur : rédiger l’annonce"}],
+  faq:[{q:"Peut-on me demander un paiement avant la visite ?",a:"Non, c’est un signal d’alerte. Ne versez jamais d’argent avant d’avoir visité et signé un bail en bonne et due forme."},{q:"Un garant est-il toujours nécessaire ?",a:"Pas toujours : cela dépend de vos revenus et des garanties acceptées par le bailleur."}]
+ },
+ "vendre-vetements-occasion":{
+  title:"Vendre ses vêtements d’occasion : photos, tailles et prix",
+  description:"Triez, photographiez et décrivez vos vêtements d’occasion pour vendre plus vite : état, taille, marque et prix cohérent.",
+  eyebrow:"Mode",
+  intro:"Les vêtements d’occasion se vendent bien lorsque la taille, l’état et les photos permettent à l’acheteur de se projeter sans poser dix questions.",
+  sections:[
+   {title:"1. Trier et vérifier l’état",body:"Ne proposez que des pièces propres et en état d’être portées. Signalez honnêtement les défauts : tache, décoloration, bouton manquant ou usure.",bullets:["Vêtement lavé et repassé si besoin","Défauts photographiés","Composition et entretien si connus"]},
+   {title:"2. Indiquer taille et mesures",body:"La taille de l’étiquette ne suffit pas toujours : ajoutez les mesures utiles (tour de poitrine, longueur, taille du pantalon) pour limiter les retours et les hésitations."},
+   {title:"3. Photographier simplement",body:"Lumière naturelle, fond neutre, vêtement porté ou posé à plat, plus un gros plan sur la matière et l’étiquette. Évitez les filtres qui modifient les couleurs."},
+   {title:"4. Fixer un prix cohérent",body:"Comparez des pièces similaires de même marque et état. Les lots peuvent attirer davantage, à condition que le contenu soit clairement décrit."},
+   {title:"5. Préparer l’envoi ou la remise",body:"Précisez dès l’annonce si vous expédiez ou préférez une remise en main propre, et emballez proprement la pièce avant envoi."}
+  ],
+  links:[{href:"/categorie/mode",label:"Mode d’occasion"},{href:"/deposer-annonce-gratuite",label:"Déposer une annonce gratuite"},{href:"/blog/rediger-annonce-efficace",label:"Rédiger une annonce efficace"}],
+  faq:[{q:"Faut-il vendre en lot ou à l’unité ?",a:"Les pièces de marque se vendent souvent mieux à l’unité; les lots conviennent aux basiques et aux vêtements d’enfant."},{q:"Comment décrire un défaut sans faire fuir ?",a:"Soyez précis et photographiez-le : la transparence rassure et évite les litiges après réception."}]
  }
+
 };
 
 function safe(value:unknown){return JSON.stringify(value).replace(/</g,"\\u003c")}
