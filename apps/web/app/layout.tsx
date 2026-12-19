@@ -40,7 +40,7 @@ function apiUrls(path:string){
 
 async function siteConfig():Promise<SiteConfig>{
  for(const url of apiUrls("/public/site-config")){
-  try{const r=await fetch(url,{next:{revalidate:15},signal:AbortSignal.timeout(1500)});if(!r.ok)continue;const p=await r.json() as{site:SiteConfig};if(p?.site)return{...fallbackSite,...p.site}}catch{}
+  try{const r=await fetch(url,{next:{revalidate:60},signal:AbortSignal.timeout(1500)});if(!r.ok)continue;const p=await r.json() as{site:SiteConfig};if(p?.site)return{...fallbackSite,...p.site}}catch{}
  }
  return fallbackSite;
 }
@@ -60,7 +60,7 @@ async function headerCategories():Promise<HeaderCategory[]>{
 
 async function maintenanceStatus():Promise<boolean>{
  for(const url of apiUrls("/public/maintenance-status")){
-  try{const r=await fetch(url,{next:{revalidate:2},signal:AbortSignal.timeout(1200)});if(!r.ok)continue;const p=await r.json() as{maintenanceMode?:boolean};return p.maintenanceMode===true}catch{}
+  try{const r=await fetch(url,{next:{revalidate:30},signal:AbortSignal.timeout(1200)});if(!r.ok)continue;const p=await r.json() as{maintenanceMode?:boolean};return p.maintenanceMode===true}catch{}
  }
  return false;
 }
