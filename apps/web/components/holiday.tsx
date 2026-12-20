@@ -9,8 +9,8 @@ export function SantaHat({ className = "" }: { className?: string }) {
   return (
     <svg className={`${styles.santaHat} ${className}`} viewBox="0 0 40 30" aria-hidden="true" focusable="false">
       <path d="M6 24 C8 12 16 4 27 3 C34 2.4 38 6 37.5 10.5 C37.1 14 34 15.5 31 14.6 C28.5 13.9 28 11 29.6 9.2 C24 11 19 17 17.5 24 Z" fill="#d64541" />
-      <rect x="3" y="22.5" width="27" height="6" rx="3" fill="#ffffff" />
-      <circle cx="36.5" cy="12.5" r="4.2" fill="#ffffff" />
+      <rect x="3" y="22.5" width="27" height="6" rx="3" fill="#ffffff" stroke="#c9d9ee" strokeWidth="1" />
+      <circle cx="36.5" cy="12.5" r="4.2" fill="#ffffff" stroke="#c9d9ee" strokeWidth="1" />
     </svg>
   );
 }
