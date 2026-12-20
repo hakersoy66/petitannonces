@@ -108,9 +108,9 @@ export default function CommercialClient(){
   {msg&&<div className={"admin-flash "+(msg.ok?"ok":"err")}>{msg.t}</div>}
 
   <div className="admin-grid admin-kpis admin-commercial-kpis">
-   <article className="admin-card admin-kpi"><small>Visibilité active</small><strong>{activePromo}</strong><p>{promotions.length} produit(s) configuré(s)</p></article>
-   <article className="admin-card admin-kpi"><small>Formules Pro</small><strong>{activePlans}</strong><p>{plans.length} formule(s) disponible(s)</p></article>
-   <article className="admin-card admin-kpi"><small>Campagnes actives</small><strong>{activeBanners}</strong><p>{banners.length} banner(s) configuré(s)</p></article>
+   <article className="admin-card admin-kpi"><small>Visibilité active</small><strong>{activePromo}</strong><p>{promotions.length} produit{promotions.length>1?"s":""} configuré{promotions.length>1?"s":""}</p></article>
+   <article className="admin-card admin-kpi"><small>Formules Pro</small><strong>{activePlans}</strong><p>{plans.length} formule{plans.length>1?"s":""} disponible{plans.length>1?"s":""}</p></article>
+   <article className="admin-card admin-kpi"><small>Campagnes actives</small><strong>{activeBanners}</strong><p>{banners.length} bannière{banners.length>1?"s":""} configurée{banners.length>1?"s":""}</p></article>
    <article className="admin-card admin-kpi"><small>Entrée visibilité</small><strong>{minActivePrice==null?"—":euro(minActivePrice)}</strong><p>prix actif le plus bas</p></article>
   </div>
 

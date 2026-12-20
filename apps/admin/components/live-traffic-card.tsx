@@ -23,9 +23,9 @@ export function LiveTrafficCard(){
   <div className="admin-live-pwa" style={{marginTop:16}}>
    <h3 className="admin-live-title">Parcours PWA</h3>
    <div className="admin-live-kpis">
-    <div><span className="admin-live-icon"><AdminIcon name="external"/></span><small>Onboarding démarré</small><strong>{n(onboardStarted)}</strong><em>{n(onboardCompleted)} terminé(s)</em></div>
+    <div><span className="admin-live-icon"><AdminIcon name="external"/></span><small>Onboarding démarré</small><strong>{n(onboardStarted)}</strong><em>{n(onboardCompleted)} terminé{onboardCompleted>1?"s":""}</em></div>
     <div><span className="admin-live-icon"><AdminIcon name="check"/></span><small>Taux de complétion</small><strong>{onboardRate}%</strong><em>présentation terminée / démarrée</em></div>
-    <div><span className="admin-live-icon"><AdminIcon name="bell"/></span><small>Invitation notifications</small><strong>{n(pushPrompted)}</strong><em>{n(pushAccepted)} acceptée(s) · {n(pushDeclined)} refus/plus tard</em></div>
+    <div><span className="admin-live-icon"><AdminIcon name="bell"/></span><small>Invitation notifications</small><strong>{n(pushPrompted)}</strong><em>{n(pushAccepted)} acceptée{pushAccepted>1?"s":""} · {n(pushDeclined)} refus/plus tard</em></div>
     <div><span className="admin-live-icon"><AdminIcon name="growth"/></span><small>Taux d’activation push</small><strong>{pushRate}%</strong><em>acceptations / invitations affichées</em></div>
    </div>
    <p style={{margin:"10px 0 0",fontSize:11,color:"var(--muted)"}}>Mesure d’audience consentie : ces chiffres couvrent les appareils ayant autorisé la mesure d’audience.</p>

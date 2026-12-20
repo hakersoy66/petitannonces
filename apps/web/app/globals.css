@@ -1352,3 +1352,24 @@ input,select,textarea,button{max-width:100%}
 .mobile-account-drawer nav a:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 html[data-pa-home-theme=dark] .mobile-account-drawer .mobile-account-section-title{color:#b4c5dc;border-color:#344963}
 html[data-pa-home-theme=dark] .mobile-account-drawer nav>a.mobile-account-switch{background:#243958;color:#b9d6ff}
+
+/* Account drawer: visible scroll affordance; logout stays pinned below the scrollable nav. */
+@media(max-width:760px){
+  .mobile-account-drawer nav{scrollbar-width:thin;scrollbar-color:#c3d2ea transparent}
+  .mobile-account-drawer nav::-webkit-scrollbar{width:6px}
+  .mobile-account-drawer nav::-webkit-scrollbar-thumb{background:#c3d2ea;border-radius:999px}
+  .mobile-account-drawer nav::-webkit-scrollbar-track{background:transparent}
+  .mobile-account-drawer .mobile-account-section-title{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+}
+@media(max-width:760px){
+  /* Group wrappers use display:contents, so links are no longer nav>a. */
+  .mobile-account-drawer nav a{min-height:45px;padding:0 11px;border-radius:12px;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:9px;color:#414d5f;text-decoration:none;font-size:13.5px;font-weight:760}
+  .mobile-account-drawer nav a:hover,.mobile-account-drawer nav a:active{background:#f3f7fe;color:#4278d5}
+  .mobile-account-drawer nav a>svg{font-size:15px;color:#697892}
+  .mobile-account-drawer nav a>b{min-width:23px;height:23px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#edf4ff;color:#467ddc;font-size:10px}
+  .mobile-account-drawer nav a.mobile-account-switch{background:#edf4ff;color:#174bb4;margin-bottom:4px}
+  .mobile-account-drawer nav a.mobile-account-pro-cta{min-height:66px;margin:5px 2px;padding:10px 12px;border:1px solid #dbeafe;background:linear-gradient(135deg,#f3f7fe,#fff)}
+  .mobile-account-drawer nav a.mobile-account-pro-cta>span{display:grid;gap:2px;min-width:0}
+  html[data-pa-home-theme=dark] .mobile-account-drawer nav a{color:#dbeafe}
+  html[data-pa-home-theme=dark] .mobile-account-drawer nav a.mobile-account-switch{background:#243958;color:#b9d6ff}
+}

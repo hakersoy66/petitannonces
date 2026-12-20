@@ -31,7 +31,7 @@ export default function ListingsClient(){
 
  const[bulkLifetime,setBulkLifetime]=useState<{ids:string[];days:number;reason:string}|null>(null);
  const[bulkBusy,setBulkBusy]=useState(false);
- async function extendBulk(){if(!bulkLifetime||bulkLifetime.reason.trim().length<5)return;setBulkBusy(true);try{const r=await fetch("/api/admin/listings/bulk-lifetime",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(bulkLifetime)});const p=await r.json();if(!r.ok){setMsg(p.message??"Prolongation groupée impossible.");return}setMsg(p.updated+" annonce(s) prolongée(s).");setBulkLifetime(null);setSelected([]);await load()}catch{setMsg("Prolongation groupée impossible.")}finally{setBulkBusy(false)}}
+ async function extendBulk(){if(!bulkLifetime||bulkLifetime.reason.trim().length<5)return;setBulkBusy(true);try{const r=await fetch("/api/admin/listings/bulk-lifetime",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(bulkLifetime)});const p=await r.json();if(!r.ok){setMsg(p.message??"Prolongation groupée impossible.");return}setMsg(p.updated+" annonce"+(p.updated>1?"s":"")+" prolongée"+(p.updated>1?"s":"")+".");setBulkLifetime(null);setSelected([]);await load()}catch{setMsg("Prolongation groupée impossible.")}finally{setBulkBusy(false)}}
  async function load(target=page){
   const version=++loadVersion.current;setBusy(true);setLoadError("");setSelected([]);
   try{const sp=new URLSearchParams({page:String(target),limit:"30"});if(q.trim())sp.set("q",q.trim());if(status)sp.set("status",status);if(categoryId)sp.set("categoryId",categoryId);
@@ -63,7 +63,7 @@ export default function ListingsClient(){
   if(a.ids.length>1){
    const r=await fetch("/api/admin/listings/bulk-status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({ids:a.ids,status:a.next,reason:a.reason})});
    const p=await r.json().catch(()=>({}));
-   setMsg(r.ok?`${p.updated} annonce(s) mises à jour.`:"Action groupée impossible.");
+   setMsg(r.ok?`${p.updated} annonce${p.updated>1?"s":""} mise${p.updated>1?"s":""} à jour.`:"Action groupée impossible.");
    if(r.ok){setSelected([]);setStatusAction(null);await load()}return;
   }
   const r=await fetch(`/api/admin/listings/${a.ids[0]}/status`,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status:a.next,reason:a.reason})});
@@ -101,7 +101,7 @@ export default function ListingsClient(){
    </div>
 
    {canManage&&selected.length>0&&<div className="admin-selection-bar">
-    <div><span className="admin-selection-check"><AdminIcon name="check"/></span><div><strong>{selected.length} annonce(s) sélectionnée(s)</strong><small>Appliquez une action groupée sans ouvrir chaque annonce.</small></div></div>
+    <div><span className="admin-selection-check"><AdminIcon name="check"/></span><div><strong>{selected.length} annonce{selected.length>1?"s":""} sélectionnée{selected.length>1?"s":""}</strong><small>Appliquez une action groupée sans ouvrir chaque annonce.</small></div></div>
     <div className="admin-selection-actions">
      <button type="button" className="admin-btn success" disabled={rows.some(x=>selected.includes(x.id)&&x.status==="PENDING")} onClick={()=>openBulk("PUBLISHED")}><AdminIcon name="check"/>Publier</button>
      <button type="button" className="admin-btn danger" onClick={()=>openBulk("SUSPENDED")}><AdminIcon name="warning"/>Suspendre</button>
@@ -110,7 +110,7 @@ export default function ListingsClient(){
     </div>
    </div>}
 
-   <div className="admin-results-heading"><strong>Résultats</strong><span>{rows.length} sur {total} annonce(s) · Page {page}/{Math.max(1,Math.ceil(total/30))}</span></div>
+   <div className="admin-results-heading"><strong>Résultats</strong><span>{rows.length} sur {total} annonce{total>1?"s":""} · Page {page}/{Math.max(1,Math.ceil(total/30))}</span></div>
    {loadError&&<p role="alert" className="admin-flash err">{loadError}</p>}
    <div className="admin-table-wrap admin-table-modern-wrap">
     <table className="admin-table admin-table-modern admin-mobile-cards admin-listings-table">
@@ -121,7 +121,7 @@ export default function ListingsClient(){
        <td data-label="Annonce" data-mobile-primary>
         <button type="button" className="admin-listing-cell admin-listing-preview-link" onClick={()=>void openPreview(l)}>
          {l.coverUrl?<img className="thumb" src={l.coverUrl} alt=""/>:<span className="thumb admin-thumb-empty"><AdminIcon name="list"/></span>}
-         <span><strong>{l.title||"Sans titre"}</strong><small>#{l.id.slice(-8).toUpperCase()} · {new Date(l.createdAt).toLocaleDateString("fr-FR")}</small><small>{l.category} · {l.city||"—"} {l.postalCode||""}</small>{l.review&&<small className="admin-listing-signals">{l.review.photos} photo(s) · {l.review.reports} signalement(s){l.review.risk!==null?` · Risque ${l.review.risk}/100`:""}</small>}</span>
+         <span><strong>{l.title||"Sans titre"}</strong><small>#{l.id.slice(-8).toUpperCase()} · {new Date(l.createdAt).toLocaleDateString("fr-FR")}</small><small>{l.category} · {l.city||"—"} {l.postalCode||""}</small>{l.review&&<small className="admin-listing-signals">{l.review.photos} photo{l.review.photos>1?"s":""} · {l.review.reports} signalement{l.review.reports>1?"s":""}{l.review.risk!==null?` · Risque ${l.review.risk}/100`:""}</small>}</span>
         </button>
        </td>
        <td data-label="Prix"><strong className="admin-price-cell">{money(l.priceMinor,l.currency)}</strong></td>
@@ -149,7 +149,7 @@ export default function ListingsClient(){
    </div>
    <nav className="admin-listing-pagination" aria-label="Pagination des annonces"><button className="admin-btn" disabled={busy||page<=1} onClick={()=>void load(page-1)}>Précédent</button><span>Page {page} / {Math.max(1,Math.ceil(total/30))}</span><button className="admin-btn" disabled={busy||page*30>=total} onClick={()=>void load(page+1)}>Suivant</button></nav>
   </section>
-  {preview&&<div className="admin-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closePreview()}}><section className="admin-card admin-modal admin-modal-wide admin-listing-preview" role="dialog" aria-modal="true" aria-label="Aperçu de l’annonce"><div className="admin-modal-head"><div><h2>{preview.title??"Sans titre"}</h2><p>{preview.category} · {preview.city??"—"}</p></div><button className="admin-icon-button" aria-label="Fermer l’aperçu" onClick={closePreview}>×</button></div><div className="admin-preview-gallery">{photos.length?photos.slice(0,12).map((url,i)=><a href={url} target="_blank" rel="noopener noreferrer" key={i}><img src={url} alt={`Photo ${i+1}`} loading="lazy"/></a>):<p>Aucune photo disponible.</p>}</div>{previewLoading&&<p role="status">Chargement du dossier…</p>}{previewError&&<p role="alert">{previewError}</p>}<div className="admin-preview-summary"><strong>{money(preview.priceMinor,preview.currency)}</strong><span>{labels[preview.status]??preview.status}</span><span>{preview.sellerName}</span></div><h3>Description</h3><p className="admin-preview-description">{preview.description??"Aucune description."}</p><h3>Contrôles de qualité et de risque</h3><div className="admin-preview-checks"><span>{(preview.title??"").trim().length>=15?"Titre renseigné":"Titre à vérifier"}</span><span>{(preview.description??"").trim().length>=120?"Description détaillée":"Description à vérifier"}</span><span>{preview.review?.photos??photos.length} photo(s)</span><span>{preview.review?.reports??0} signalement(s)</span><span>{preview.review?.risk!=null?`Risque existant : ${preview.review.risk}/100`:"Aucun score de dossier ouvert"}</span></div><small>Indicateurs de complétude et signaux existants, pas une preuve de fraude ni une décision automatique.</small><div className="admin-modal-actions"><a className="admin-btn" href={`/listings/${preview.id}`}>Dossier complet</a>{preview.status==="PENDING"&&<a className="admin-btn primary" href={`/moderation?listing=${encodeURIComponent(preview.id)}`}>Modérer</a>}{canManage&&<button className="admin-btn primary" onClick={()=>openEdit(preview)}>Modifier</button>}</div></section></div>}
+  {preview&&<div className="admin-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closePreview()}}><section className="admin-card admin-modal admin-modal-wide admin-listing-preview" role="dialog" aria-modal="true" aria-label="Aperçu de l’annonce"><div className="admin-modal-head"><div><h2>{preview.title??"Sans titre"}</h2><p>{preview.category} · {preview.city??"—"}</p></div><button className="admin-icon-button" aria-label="Fermer l’aperçu" onClick={closePreview}>×</button></div><div className="admin-preview-gallery">{photos.length?photos.slice(0,12).map((url,i)=><a href={url} target="_blank" rel="noopener noreferrer" key={i}><img src={url} alt={`Photo ${i+1}`} loading="lazy"/></a>):<p>Aucune photo disponible.</p>}</div>{previewLoading&&<p role="status">Chargement du dossier…</p>}{previewError&&<p role="alert">{previewError}</p>}<div className="admin-preview-summary"><strong>{money(preview.priceMinor,preview.currency)}</strong><span>{labels[preview.status]??preview.status}</span><span>{preview.sellerName}</span></div><h3>Description</h3><p className="admin-preview-description">{preview.description??"Aucune description."}</p><h3>Contrôles de qualité et de risque</h3><div className="admin-preview-checks"><span>{(preview.title??"").trim().length>=15?"Titre renseigné":"Titre à vérifier"}</span><span>{(preview.description??"").trim().length>=120?"Description détaillée":"Description à vérifier"}</span><span>{preview.review?.photos??photos.length} photo{(preview.review?.photos??photos.length)>1?"s":""}</span><span>{preview.review?.reports??0} signalement{(preview.review?.reports??0)>1?"s":""}</span><span>{preview.review?.risk!=null?`Risque existant : ${preview.review.risk}/100`:"Aucun score de dossier ouvert"}</span></div><small>Indicateurs de complétude et signaux existants, pas une preuve de fraude ni une décision automatique.</small><div className="admin-modal-actions"><a className="admin-btn" href={`/listings/${preview.id}`}>Dossier complet</a>{preview.status==="PENDING"&&<a className="admin-btn primary" href={`/moderation?listing=${encodeURIComponent(preview.id)}`}>Modérer</a>}{canManage&&<button className="admin-btn primary" onClick={()=>openEdit(preview)}>Modifier</button>}</div></section></div>}
 
   {edit&&form&&<div className="admin-modal-backdrop" onMouseDown={()=>setEdit(null)}>
    <section className="admin-card admin-modal admin-modal-wide" onMouseDown={e=>e.stopPropagation()}>
@@ -170,7 +170,7 @@ export default function ListingsClient(){
 
   {statusAction&&<div className="admin-modal-backdrop" onMouseDown={()=>setStatusAction(null)}>
    <section className="admin-card admin-modal" onMouseDown={e=>e.stopPropagation()}>
-    <div className="admin-modal-head"><div><span className={`admin-modal-icon ${statusAction.next==="SUSPENDED"?"danger":statusAction.next==="PUBLISHED"?"success":""}`}><AdminIcon name={statusAction.next==="SUSPENDED"?"warning":statusAction.next==="PUBLISHED"?"check":"clock"}/></span><div><h2>Changer le statut</h2><p>{statusAction.ids.length} annonce(s) · {labels[statusAction.next]}</p></div></div><button type="button" className="admin-icon-button" onClick={()=>setStatusAction(null)}>×</button></div>
+    <div className="admin-modal-head"><div><span className={`admin-modal-icon ${statusAction.next==="SUSPENDED"?"danger":statusAction.next==="PUBLISHED"?"success":""}`}><AdminIcon name={statusAction.next==="SUSPENDED"?"warning":statusAction.next==="PUBLISHED"?"check":"clock"}/></span><div><h2>Changer le statut</h2><p>{statusAction.ids.length} annonce{statusAction.ids.length>1?"s":""} · {labels[statusAction.next]}</p></div></div><button type="button" className="admin-icon-button" onClick={()=>setStatusAction(null)}>×</button></div>
     <label className="admin-field"><span>Motif</span><textarea className="admin-textarea" rows={4} value={statusAction.reason} onChange={e=>setStatusAction({...statusAction,reason:e.target.value})}/><small>Le motif sera conservé dans l’historique administratif.</small></label>
     <div className="admin-modal-actions"><button type="button" className="admin-btn" onClick={()=>setStatusAction(null)}>Annuler</button><button type="button" className={`admin-btn ${statusAction.next==="SUSPENDED"?"danger":"primary"}`} disabled={mutationBusy} onClick={()=>void applyStatus()}>Confirmer</button></div>
    </section>

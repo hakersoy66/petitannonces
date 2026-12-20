@@ -31,3 +31,18 @@
 .shell{max-width:none;padding:0 0 24px}.hero{align-items:center}.hero h1{font-size:clamp(26px,3vw,32px)}.hero p{font-size:13px}.stats{margin-top:18px;gap:12px}.stats article{border-radius:12px;box-shadow:none;padding:15px 17px}.queueCard{border-radius:14px;box-shadow:none}.queueHead{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,210px) minmax(170px,1fr);gap:12px;padding:16px}.queueHead select{height:42px;max-width:100%;border:1px solid #dce1ea;border-radius:9px;background:#fff;padding:0 9px}.search{width:100%;border-radius:9px}.row{grid-template-columns:95px minmax(0,1fr) auto;gap:14px;padding:15px 17px}.cover{width:95px;height:82px;border-radius:9px}.side{min-width:0}.actions{flex-wrap:wrap;justify-content:flex-end}.titleLine h3{font-size:15px}.seller small{font-size:11px}.actions button{font-size:12px}
 @media(max-width:1100px){.queueHead{grid-template-columns:1fr 1fr}.queueHead>div{grid-column:1/-1}.row{grid-template-columns:85px minmax(0,1fr)}.cover{width:85px;height:76px}.side{grid-column:2;justify-items:start}.actions{justify-content:flex-start}}
 @media(max-width:620px){.queueHead{grid-template-columns:1fr}.row{grid-template-columns:68px minmax(0,1fr);gap:10px}.cover{width:68px;height:68px;align-self:start}.side{grid-column:1/-1;justify-items:stretch}.actions{display:grid;grid-template-columns:1fr 1fr}.actions .approve{grid-column:1/-1}.stats article{padding:11px}.stats small{font-size:10px}.titleLine h3{font-size:14px}.queueHead select,.search{min-height:44px}}
+
+/* 2026-12-20: brand blue + distinguishable queue rows */
+.eyebrow,.drawerHead span{color:#1d4ed8}
+.brand>span{background:#2563eb}
+.topbar nav a:hover,.topbar nav .active{background:#eff6ff;color:#1d4ed8}
+.approve,.approveLarge,.errorState button{background:#2563eb;box-shadow:0 8px 20px rgba(37,99,235,.22)}
+.cover{background:linear-gradient(135deg,#dbeafe,#eff6ff);color:#1d4ed8}
+.avatar{background:#dbeafe;color:#1d4ed8}
+.statusBadge{padding:5px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:10px;font-weight:850;white-space:nowrap}
+.reportBadge{background:#fff0f1;color:#a72833}
+.excerpt{margin:6px 0 0;font-size:12px;line-height:1.5;color:#64748b;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sellerLink{color:inherit;text-decoration:none}
+.sellerLink:hover b{color:#1d4ed8;text-decoration:underline}
+.listingLink{margin-left:auto;font-size:11px;font-weight:800;color:#1d4ed8;text-decoration:none;white-space:nowrap}
+.listingLink:hover{text-decoration:underline}

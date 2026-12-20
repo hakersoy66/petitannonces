@@ -312,3 +312,50 @@
 :global(.pa-account-area) .titleLine small,:global(.pa-account-area) .meta,:global(.pa-account-area) .storeAssign,:global(.pa-account-area) .renewalInfo span,:global(.pa-account-area) .promotionList small{color:var(--pa-account-muted)!important}
 :global(.pa-account-area) .tabs button:not(.selected),:global(.pa-account-area) .actions a:not(.danger):not(.renew):not(.correct),:global(.pa-account-area) .actions button:not(.danger):not(.renew):not(.correct){background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
 :global(.pa-account-area) .actions .danger{color:var(--pa-account-danger)!important;background:var(--pa-account-card)!important;border-color:var(--pa-account-line)!important}
+
+/* Dense list rows: thumbnail + title/price/badge + inline stats, one primary
+   action and an overflow (⋯) sheet with every other action. */
+.list{gap:8px!important;margin-top:12px!important}
+.card{grid-template-columns:84px minmax(0,1fr)!important;gap:8px 12px!important;padding:10px 12px!important;border-radius:14px!important;align-items:start!important}
+.card:hover{transform:none!important}
+.thumb{width:84px!important;height:64px!important;aspect-ratio:auto!important;border-radius:10px!important;font-size:1.4rem!important}
+.titleLine h2{font-size:.95rem!important;margin:1px 0 3px!important}
+.price{font-size:1rem!important}
+.meta{margin-top:3px!important;font-size:.74rem!important;gap:4px 10px!important}
+.performanceMetrics{margin-top:6px!important;gap:5px!important}
+.performanceMetrics span{padding:4px 8px!important;font-size:.68rem!important}
+.rowActions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center;min-width:0}
+.rowPrimary,.rowState{min-height:40px;border:0;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:0 12px;font:inherit;font-size:12px;font-weight:900;text-decoration:none;text-align:center;box-sizing:border-box;cursor:pointer}
+.rowPrimary{background:#2563eb;color:#fff}
+.rowPrimary:hover{background:#1d4ed8}
+.rowState{background:#f3f5f8;color:#5b697f;border:1px solid #e1e5ed;cursor:default}
+.rowMoreButton{display:flex;align-items:center;justify-content:center;width:46px;height:40px;padding:0;border:1px solid #d9e1ee;border-radius:11px;background:#f2f6fe;color:#2563eb;cursor:pointer}
+.rowMoreButton:focus-visible{outline:3px solid #b1ccfb;outline-offset:2px}
+.qualityDetails{margin-top:7px;min-width:0}
+.qualityDetails>summary{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 10px;border:1px solid #d7e3f8;border-radius:999px;background:#edf4ff;color:#174bb4;font-size:11px;font-weight:800;cursor:pointer;list-style:none}
+.qualityDetails>summary::-webkit-details-marker{display:none}
+.qualityDetails>summary b{font-weight:800;color:#2563eb}
+.qualityChevron{display:inline-block;transition:transform .15s ease}
+.qualityDetails[open ]>summary .qualityChevron{transform:rotate(90deg)}
+.qualityBody{display:grid;gap:8px;margin-top:8px}
+.qualityBody .qualityOverview,.qualityBody .sellerAdvice{margin-top:0!important}
+.loadMore{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;color:#62718b;font-size:12px;font-weight:700}
+.loadMore button{min-height:42px;padding:0 18px;border:1px solid #c9daf8;border-radius:11px;background:#fff;color:#2563eb;font:inherit;font-size:13px;font-weight:850;cursor:pointer}
+.loadMore button:hover{background:#edf4ff}
+@media(min-width:701px){
+  .card{grid-template-columns:96px minmax(0,1fr) auto!important}
+  .thumb{width:96px!important;height:72px!important}
+  .rowActions{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:150px}
+  .rowMoreButton{align-self:flex-end}
+}
+@media(max-width:700px){
+  .card{grid-template-columns:68px minmax(0,1fr)!important;padding:9px 10px!important}
+  .thumb{width:68px!important;height:68px!important}
+  .qualityDetails,.performanceMetrics{grid-column:1/-1!important}
+  .performanceMetrics{grid-template-columns:repeat(4,minmax(0,1fr))!important;display:grid!important}
+  .performanceMetrics span:nth-child(n+5){display:none!important}
+  .rowActions{grid-column:1/-1!important}
+}
+:global(html[data-pa-home-theme=dark]) .qualityDetails>summary{background:#243958;border-color:#496b9d;color:#b9d6ff}
+:global(html[data-pa-home-theme=dark]) .rowState{background:#243958;border-color:#344963;color:#b4c5dc}
+:global(html[data-pa-home-theme=dark]) .loadMore button{background:#1b293e;border-color:#496b9d;color:#b9d6ff}

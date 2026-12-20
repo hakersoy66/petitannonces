@@ -37,7 +37,7 @@ export default async function AdminHome(){
   {href:"/moderation",icon:"shield" as AdminIconName,label:"Modération",value:k.moderationOpen,detail:k.moderationOpen>1?"annonces à examiner":"annonce à examiner",tone:k.moderationOpen>0?"orange":"green"},
   {href:"/support",icon:"support" as AdminIconName,label:"Support",value:k.supportOpen,detail:k.supportOpen>1?"tickets ouverts":"ticket ouvert",tone:k.supportOpen>0?"orange":"green"},
   {href:"/finance",icon:"warning" as AdminIconName,label:"Litiges",value:k.disputesOpen,detail:k.disputesOpen>1?"dossiers à surveiller":"dossier à surveiller",tone:k.disputesOpen>0?"red":"green",className:"priority-litiges"},
-  {href:"/blocked-users",icon:"users" as AdminIconName,label:"Utilisateurs bloqués",value:policy?.summary?.blocked??0,detail:forbiddenWordUsers>0?`${forbiddenWordUsers} utilisateur${forbiddenWordUsers>1?"s":""} via mots interdits`:"Aucun blocage par mot interdit",tone:(policy?.summary?.blocked??0)>0?"red":"green",className:"priority-blocked"},
+  {href:"/blocked-users",icon:"users" as AdminIconName,label:"Comptes bloqués (total)",value:policy?.summary?.blocked??0,detail:forbiddenWordUsers>0?`${forbiddenWordUsers} blocage${forbiddenWordUsers>1?"s":""} en attente via mot${forbiddenWordUsers>1?"s":""} interdit${forbiddenWordUsers>1?"s":""}`:"Aucun blocage en attente via mot interdit",tone:forbiddenWordUsers>0?"red":"green",className:"priority-blocked"},
  ];
  const kpis:Array<[AdminIconName,string,string,string]>=[
   ["chart","Entrées estimées aujourd’hui",aggregate?n(aggregate?.today.estimatedEntries??0):"—",`${n(aggregate?.today.pageViews??0)} page${(aggregate?.today.pageViews??0)>1?"s":""} vue${(aggregate?.today.pageViews??0)>1?"s":""} · estimation anonyme non unique`],
@@ -66,7 +66,7 @@ export default async function AdminHome(){
  const visiblePriorities=d?priorities.filter(item=>allowedPaths.has(item.href)&&(item.href!=="/blocked-users"||Boolean(policy))):[];
  return <div className="admin-home-simple admin-workspace-home">
   <header className="admin-workspace-hero">
-   <div><span className="admin-workspace-eyebrow">ESPACE DE GESTION</span><h1>Tableau de bord</h1><p>Retrouvez les actions du jour et les chiffres essentiels de votre marketplace.</p></div>
+   <div><span className="admin-workspace-eyebrow">ESPACE DE GESTION</span><h1>Actions et chiffres du jour</h1><p>Retrouvez les actions du jour et les chiffres essentiels de votre marketplace.</p></div>
    <div className="admin-workspace-hero-actions"><span className={`admin-badge ${d?"green":"orange"}`}>{d?"Données chargées":"Données indisponibles"}</span>{allowedPaths.has("/performance")?<a href="/performance" className="admin-btn"><AdminIcon name="chart"/>Pilotage & performance</a>:allowedPaths.has("/analytics")&&<a href="/analytics" className="admin-btn"><AdminIcon name="chart"/>Rapports</a>}</div>
   </header>
   {!d&&<div className="admin-flash system-attention" role="status">Les données sont indisponibles. <a href="/">Réessayer</a></div>}
@@ -82,8 +82,8 @@ export default async function AdminHome(){
   </section>
   <div className="admin-workspace-columns admin-workspace-operations">
    <section className="admin-card admin-workspace-panel">
-    <div className="admin-workspace-heading"><div><h2>À traiter</h2><span>Vos tâches prioritaires</span></div><span className="admin-badge orange">{visiblePriorities.filter(i=>i.value>0).length} rubrique{visiblePriorities.filter(i=>i.value>0).length>1?"s":""}</span></div>
-    <div className="admin-task-list">{visiblePriorities.length?visiblePriorities.map(item=><a key={item.href} href={item.href}><i className={`admin-task-icon ${item.value>0?item.tone:"green"}`}><AdminIcon name={item.icon}/></i><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>{n(item.value)}</b><span>›</span></a>):<p className="admin-empty">Aucune donnée disponible.</p>}</div>
+    <div className="admin-workspace-heading"><div><h2>À traiter</h2><span>Vos tâches prioritaires</span></div>{visiblePriorities.some(i=>i.tone==="red"||i.tone==="orange")?<span className="admin-badge orange">{visiblePriorities.filter(i=>i.tone==="red"||i.tone==="orange").length} rubrique{visiblePriorities.filter(i=>i.tone==="red"||i.tone==="orange").length>1?"s":""} à traiter</span>:<span className="admin-badge green">Tout est à jour</span>}</div>
+    <div className="admin-task-list">{visiblePriorities.length?visiblePriorities.map(item=><a key={item.href} href={item.href} className={`admin-task-row tone-${item.tone}${item.tone==="green"?" is-clear":" needs-action"}`}><i className={`admin-task-icon ${item.tone}`}><AdminIcon name={item.icon}/></i><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>{n(item.value)}</b><span>›</span></a>):<p className="admin-empty">Aucune donnée disponible.</p>}</div>
    </section>
    <DashboardShortcuts items={visibleQuick}/>
   </div>

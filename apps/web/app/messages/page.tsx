@@ -12,7 +12,7 @@ import { fetchWithRetry } from "../../lib/fetch-resilient";
 import { navigateApp } from "../../lib/app-navigation";
 
 type Person = { id: string; profile?: { displayName?: string | null; avatarUrl?: string | null } | null };
-type Listing = { id: string; title: string | null; slug: string | null; priceMinor: number | null; currency: string; category:{domain:string}; property?:{transactionType?:string|null}|null };
+type Listing = { id: string; title: string | null; slug: string | null; priceMinor: number | null; currency: string; imageUrl?: string | null; category:{domain:string}; property?:{transactionType?:string|null}|null };
 type Offer = { id: string; amountMinor: number; currency: string; status: string; makerId: string; recipientId: string; expiresAt?: string | null };
 type Message = { id: string; senderId: string; kind: "TEXT" | "IMAGE" | "FILE" | "SYSTEM" | "OFFER"; body: string | null; attachmentUrl?: string | null; attachmentName?: string | null; attachmentMime?: string | null; attachmentSize?: number | null; createdAt: string; offer?: Offer | null };
 type OrderContext={offerId?:string|null;id:string;orderNumber:string;status:string;currency:string;itemAmountMinor:number;totalAmountMinor:number;sellerNetMinor:number;shipmentStatus?:string|null;carrier?:string|null;trackingNumber?:string|null;trackingUrl?:string|null;deliveredAt?:string|null;disputeId?:string|null;disputeStatus?:string|null};
@@ -214,7 +214,7 @@ function MessagesPageInner() {
               const name = counterpart.profile?.displayName ?? "Membre Petit Annonces";
               const last = c.messages?.[0];
               return <button key={c.id} className={`${styles.conversationItem} ${c.id === activeId ? styles.active : ""}`} onClick={() => { loadMessages(c.id).catch(()=>setError("Conversation indisponible.")); setMobileChat(true); }}>
-                <div className={styles.avatar}>{counterpart.profile?.avatarUrl?<img src={counterpart.profile.avatarUrl} alt={`Photo de ${name}`}/>:name.slice(0,2).toUpperCase()}</div>
+                <div className={`${styles.avatar} ${styles.listingThumb}`}>{c.listing.imageUrl?<img src={c.listing.imageUrl} alt={c.listing.title??"Annonce"} loading="lazy"/>:counterpart.profile?.avatarUrl?<img src={counterpart.profile.avatarUrl} alt={`Photo de ${name}`}/>:name.slice(0,2).toUpperCase()}</div>
                 <div className={styles.convMain}><div className={styles.convTop}><strong>{name}</strong><span>{timeLabel(c.lastMessageAt)}</span></div><b>{c.listing.title ?? "Annonce"}</b><p>{last?.body ?? (last?.attachmentName?"Pièce jointe":"Nouvelle conversation")}</p></div>{(c.unreadCount??0)>0&&<span className={styles.unreadBadge}>{c.unreadCount}</span>}
               </button>;
             })}

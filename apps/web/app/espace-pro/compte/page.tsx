@@ -25,7 +25,7 @@ export default function ProAccountHub(){
     <article><small>Entreprise</small><strong>{verified?"Vérifiée":"À compléter"}</strong><span>{data?.business?.legalName??data?.user.name??"Compte professionnel"}</span></article>
     <article><small>Abonnement</small><strong>{plan?.name??"Compte Pro"}</strong><span>{plan?.monthlyPriceMinor!=null?`${money(plan.monthlyPriceMinor)} / mois`:"Gérer mon offre"}</span></article>
     <article><small>Réputation</small><strong>{data?.stats.trustScore??0}/100</strong><span>{data?.stats.reviewCount??0} avis</span></article>
-    <article><small>Activité</small><strong>{data?.stats.activeListings??0} annonce(s)</strong><span>{data?.stats.stores??0} boutique(s)</span></article>
+    <article><small>Activité</small><strong>{data?.stats.activeListings??0} annonce{(data?.stats.activeListings??0)>1?"s":""}</strong><span>{data?.stats.stores??0} boutique{(data?.stats.stores??0)>1?"s":""}</span></article>
    </section>
    {!verified&&<section className={styles.callout}><div><AppIcon name="user-shield"/></div><span><strong>Finalisez votre vérification professionnelle</strong><small>Un SIRET vérifié renforce la confiance et complète votre profil professionnel.</small></span><a href="/espace-pro/entreprise">Continuer</a></section>}
    <section className={styles.section}><div className={styles.sectionHead}><div><span>Paramètres essentiels</span><h2>Gérez votre compte sans chercher dans le menu</h2></div></div><div className={styles.grid}>

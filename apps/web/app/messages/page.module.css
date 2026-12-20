@@ -2081,3 +2081,7 @@
 .page :is(input,textarea)::placeholder{color:var(--ui-muted);opacity:1}:global(html[data-pa-home-theme=dark]) .page :is(.chatIdentity strong,.sidebarHead strong,.threadEmpty strong,.offerCard strong,.reportHead h2){color:var(--ui-ink)!important}
 
 .quickReplyLabel{font-size:10px;font-weight:700;color:#62718b;flex-shrink:0;align-self:center;white-space:nowrap}:global(html[data-pa-home-theme=dark]) .quickReplyLabel{color:#b4c5dc}
+
+/* Conversation rows show the listing cover (falls back to the member avatar/initials). */
+.listingThumb{border-radius:12px!important;overflow:hidden}
+.listingThumb img{object-fit:cover!important;background:#fff}

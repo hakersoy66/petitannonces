@@ -42,3 +42,7 @@
 :global(.pa-account-area) .devicePushIcon{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
 :global(.pa-account-area) .cardHead p,:global(.pa-account-area) .pref small,:global(.pa-account-area) .sessions small,:global(.pa-account-area) .devicePushCopy p,:global(.pa-account-area) .devicePushCopy small{color:var(--pa-account-muted)!important}
 :global(.pa-account-area) .outline{background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
+
+.categoryShortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.categoryShortcuts a{flex:1;min-width:160px;padding:11px;border:1px solid #dce5f2;border-radius:10px;background:#edf4ff;color:#174bb4;font-size:12px;font-weight:700;text-decoration:none}
+:global(html[data-pa-home-theme=dark]) .categoryShortcuts a{background:#243958;border-color:#496b9d;color:#b9d6ff}

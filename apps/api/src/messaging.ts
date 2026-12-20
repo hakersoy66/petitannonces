@@ -60,7 +60,15 @@ if(listingIds.length){
   }catch(error){app.log.warn({err:error},"Messaging order enrichment unavailable; serving conversations without order context");}
 }
 const orderMap=new Map(orderRows.map(o=>[`${o.listingId}:${o.buyerId}:${o.sellerId}`,o]));
-const mapped=conversations.map(c=>{const otherId=c.buyerId===user.id?c.sellerId:c.buyerId;const order=orderMap.get(`${c.listingId}:${c.buyerId}:${c.sellerId}`)??null;return{...c,orderContext:order,unreadCount:unreadMap.get(c.id)??0,blockedByMe:blocks.some(b=>b.blockerId===user.id&&b.blockedId===otherId),blockedMe:blocks.some(b=>b.blockedId===user.id&&b.blockerId===otherId)}});return reply.send({conversations:mapped});});
+// Additive: cover image for the conversation listing (listing.imageUrl).
+let mediaByListing=new Map<string,string>();
+if(listingIds.length){
+  try{
+    const mediaRows=await prisma.$queryRawUnsafe<Array<{listingId:string;publicUrl:string}>>(`SELECT DISTINCT ON (lm."listingId") lm."listingId",lm."publicUrl" FROM "ListingMedia" lm WHERE lm."listingId" = ANY($1::text[]) AND lm."status"='READY' AND lm."publicUrl" IS NOT NULL ORDER BY lm."listingId",lm."isCover" DESC,lm."sortOrder" ASC,lm."createdAt" ASC`,listingIds);
+    mediaByListing=new Map(mediaRows.map(row=>[row.listingId,row.publicUrl] as const));
+  }catch(error){app.log.warn({err:error},"Messaging listing image enrichment unavailable; serving conversations without listing images");}
+}
+const mapped=conversations.map(c=>{const otherId=c.buyerId===user.id?c.sellerId:c.buyerId;const order=orderMap.get(`${c.listingId}:${c.buyerId}:${c.sellerId}`)??null;return{...c,listing:{...c.listing,imageUrl:mediaByListing.get(c.listingId)??null},orderContext:order,unreadCount:unreadMap.get(c.id)??0,blockedByMe:blocks.some(b=>b.blockerId===user.id&&b.blockedId===otherId),blockedMe:blocks.some(b=>b.blockedId===user.id&&b.blockerId===otherId)}});return reply.send({conversations:mapped});});
 
   app.get("/conversations/:id/messages",async(request,reply)=>{const user=await requireUser(request,reply);if(!user)return;const parsed=z.object({id:z.string().min(1)}).safeParse(request.params);if(!parsed.success)return reply.code(400).send({error:"invalid_conversation"});await expirePendingOffers(parsed.data.id);await expireAcceptedOfferPaymentWindows({conversationId:parsed.data.id});const conversation=await getConversationForUser(parsed.data.id,user.id);if(!conversation)return reply.code(404).send({error:"conversation_not_found"});const messages=await prisma.message.findMany({where:{conversationId:conversation.id},include:{offer:true},orderBy:{createdAt:"asc"},take:500});const readField=conversation.buyerId===user.id?"buyerLastReadAt":"sellerLastReadAt";await prisma.conversation.update({where:{id:conversation.id},data:{[readField]:new Date()}});try{await prisma.$executeRawUnsafe(`DELETE FROM "UserNotification" WHERE "userId"=$1 AND "actionUrl" LIKE $2`,user.id,`/messages?conversation=${conversation.id}%`);}catch(error){app.log.warn({err:error},"Unable to clear message notifications after thread read");}return reply.send({conversation,messages});});
 

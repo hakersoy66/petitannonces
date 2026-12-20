@@ -32,3 +32,12 @@
 .navLabel{padding:4px 11px;color:var(--ui-muted);font-size:.72rem;font-weight:750}
 .nav a.switchArea{margin-bottom:6px;color:var(--ui-blue);background:var(--ui-soft)}
 .nav a:focus-visible{outline:2px solid var(--ui-blue);outline-offset:-2px}
+
+/* Grouped account menu: scrollable nav, logout always visible (never pushed off-screen). */
+.sidebar{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
+.sidebar .profile,.sidebar .proCard,.sidebar .logout{flex:0 0 auto}
+.sidebar .nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#c3d2ea transparent}
+.sidebar .nav::-webkit-scrollbar{width:6px}
+.sidebar .nav::-webkit-scrollbar-thumb{background:#c3d2ea;border-radius:999px}
+.sidebar .nav::-webkit-scrollbar-track{background:transparent}
+.navLabel{text-transform:uppercase;letter-spacing:.06em;font-size:.66rem}

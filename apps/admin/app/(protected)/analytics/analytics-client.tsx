@@ -312,7 +312,7 @@ export default function AnalyticsClient() {
         <article className="admin-card admin-kpi"><small>Requêtes robots reconnaissables</small><strong>{qualityLogRows.length?n(qualityLog.bots):"—"}</strong><p>{qualityLog.requests?pct(qualityLog.bots,qualityLog.requests)+" des requêtes HTTP": "Journal indisponible"} · signature user-agent seulement</p></article>
         <article className="admin-card admin-kpi"><small>Requêtes sur /recherche</small><strong>{qualityLogRows.length?n(qualityLog.searches):"—"}</strong><p>Inclut robots et humains ; ce ne sont pas des recherches uniques</p></article>
       </div>
-      <p style={{margin:"12px 0 0",fontSize:12,color:"var(--muted)"}}>Journaux HTTP disponibles sur {qualityLogRows.length} jour(s) de la période choisie. {trafficQuality?.logUpdatedAt?"Dernière synthèse : "+new Date(trafficQuality.logUpdatedAt).toLocaleString("fr-FR",{timeZone:"Europe/Paris"})+". ":""}Des robots peuvent imiter un navigateur : les chiffres « robots » sont des minimums indicatifs. Aucune IP n’est enregistrée dans la synthèse.</p>
+      <p style={{margin:"12px 0 0",fontSize:12,color:"var(--muted)"}}>Journaux HTTP disponibles sur {qualityLogRows.length} jour{qualityLogRows.length>1?"s":""} de la période choisie. {trafficQuality?.logUpdatedAt?"Dernière synthèse : "+new Date(trafficQuality.logUpdatedAt).toLocaleString("fr-FR",{timeZone:"Europe/Paris"})+". ":""}Des robots peuvent imiter un navigateur : les chiffres « robots » sont des minimums indicatifs. Aucune IP n’est enregistrée dans la synthèse.</p>
     </section>
 
     <section className="admin-card admin-section" style={{marginTop:16}}>
@@ -344,7 +344,7 @@ export default function AnalyticsClient() {
       </div>
       <div className="admin-grid admin-kpis">
         <article className="admin-card admin-kpi"><small>Visiteurs uniques</small><strong>{loading ? "…" : n(data?.audience?.visitors ?? 0)}</strong><p>visiteurs ayant autorisé la mesure</p></article>
-        <article className="admin-card admin-kpi"><small>Visites</small><strong>{loading ? "…" : n(data?.audience?.sessions ?? 0)}</strong><p>{pagesPerVisit.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} page(s) par visite</p></article>
+        <article className="admin-card admin-kpi"><small>Visites</small><strong>{loading ? "…" : n(data?.audience?.sessions ?? 0)}</strong><p>{pagesPerVisit.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} page{pagesPerVisit>1?"s":""} par visite</p></article>
         <article className="admin-card admin-kpi"><small>Pages vues</small><strong>{loading ? "…" : n(data?.audience?.pageViews ?? 0)}</strong><p>sur {days} jours</p></article>
         <article className="admin-card admin-kpi"><small>Sessions PWA</small><strong>{loading ? "…" : n(data?.audience?.pwaSessions ?? 0)}</strong><p>sessions détectées en mode application</p></article>
       </div>
@@ -408,11 +408,11 @@ export default function AnalyticsClient() {
             <article className="admin-card admin-kpi"><small>Utilisateurs actifs GA4</small><strong>{n(data.ga4.activeUsers)}</strong><p>{n(data.ga4.totalUsers)} utilisateurs au total</p></article>
             <article className="admin-card admin-kpi"><small>Sessions GA4</small><strong>{n(data.ga4.sessions)}</strong><p>{n(data.ga4.newUsers)} nouveaux utilisateurs</p></article>
             <article className="admin-card admin-kpi"><small>Pages vues GA4</small><strong>{n(data.ga4.pageViews)}</strong><p>{n(data.ga4.eventCount)} événements</p></article>
-            <article className="admin-card admin-kpi"><small>Taux d’engagement</small><strong>{Math.round((data.ga4.engagementRate ?? 0) * 100)}%</strong><p>{n(data.ga4.keyEvents)} événement(s) clé(s)</p></article>
+            <article className="admin-card admin-kpi"><small>Taux d’engagement</small><strong>{Math.round((data.ga4.engagementRate ?? 0) * 100)}%</strong><p>{n(data.ga4.keyEvents)} événement{data.ga4.keyEvents>1?"s":""} clé{data.ga4.keyEvents>1?"s":""}</p></article>
           </div>
           <div className="admin-grid admin-two-col" style={{ marginTop: 14 }}>
-            <div><h3>Canaux GA4</h3><div className="admin-stack-list">{data.ga4.channels.map((r) => <div className="admin-order-row admin-analytics-row" key={r.name}><div><strong>{r.name}</strong><small>{n(r.users)} utilisateur(s)</small></div><b>{n(r.sessions)} sessions</b></div>)}</div></div>
-            <div><h3>Pages GA4</h3><div className="admin-stack-list">{data.ga4.pages.map((r) => <div className="admin-order-row admin-analytics-row" key={r.path}><div><strong>{r.path}</strong><small>{n(r.users)} utilisateur(s)</small></div><b>{n(r.views)} vues</b></div>)}</div></div>
+            <div><h3>Canaux GA4</h3><div className="admin-stack-list">{data.ga4.channels.map((r) => <div className="admin-order-row admin-analytics-row" key={r.name}><div><strong>{r.name}</strong><small>{n(r.users)} utilisateur{r.users>1?"s":""}</small></div><b>{n(r.sessions)} sessions</b></div>)}</div></div>
+            <div><h3>Pages GA4</h3><div className="admin-stack-list">{data.ga4.pages.map((r) => <div className="admin-order-row admin-analytics-row" key={r.path}><div><strong>{r.path}</strong><small>{n(r.users)} utilisateur{r.users>1?"s":""}</small></div><b>{n(r.views)} vues</b></div>)}</div></div>
           </div>
         </> : <div className="admin-card" style={{ marginTop: 14, padding: 16 }}>
           <strong>{data?.ga4?.errorCode === "api_disabled" ? "Google Analytics Data API doit être activée" : data?.ga4?.errorCode === "permission_missing" ? "Accès GA4 du compte de service requis" : "Rapports GA4 indisponibles"}</strong>
@@ -467,7 +467,7 @@ export default function AnalyticsClient() {
           <article className="admin-card admin-kpi"><small>Sessions organiques</small><strong>{n(data.organic.funnel.sessions)}</strong><p>sessions Google organiques attribuées par Petit Annonces</p></article>
           <article className="admin-card admin-kpi"><small>Inscriptions</small><strong>{n(data.organic.funnel.signUps)}</strong><p>comptes reliés à une landing organique Google</p></article>
           <article className="admin-card admin-kpi"><small>Annonces soumises</small><strong>{n(data.organic.funnel.listingsSubmitted)}</strong><p>annonces créées après acquisition organique attribuée</p></article>
-          <article className="admin-card admin-kpi"><small>Achats</small><strong>{n(data.organic.funnel.purchases)}</strong><p>{n(data.organic.funnel.checkoutStarts)} paiement(s) démarré(s)</p></article>
+          <article className="admin-card admin-kpi"><small>Achats</small><strong>{n(data.organic.funnel.purchases)}</strong><p>{n(data.organic.funnel.checkoutStarts)} paiement{data.organic.funnel.checkoutStarts>1?"s":""} démarré{data.organic.funnel.checkoutStarts>1?"s":""}</p></article>
         </div>
         <p style={{margin:"12px 0 0",color:"var(--muted)",fontSize:12}}>
           Période Search Console : {data.organic.gsc.startDate??"—"} → {data.organic.gsc.endDate??"—"}
@@ -476,11 +476,11 @@ export default function AnalyticsClient() {
         <div className="admin-grid admin-two-col" style={{marginTop:16}}>
           <div>
             <h3>Opportunités entre les positions 5 et 20</h3>
-            <div className="admin-stack-list">{opportunityQueries.length?opportunityQueries.map((row,index)=><div className="admin-order-row admin-analytics-row" key={`${row.query}-${row.page}-${index}`}><div style={{minWidth:0}}><strong style={{overflowWrap:"anywhere"}}>{row.query}</strong><small style={{overflowWrap:"anywhere"}}>{row.page} · position {row.position.toLocaleString("fr-FR",{maximumFractionDigits:1})} · {n(row.impressions)} impression(s){row.landingMetrics?` · ${n(row.landingMetrics.sessions)} session(s) landing`:""}</small></div><b>{n(row.clicks)} clic(s)</b></div>):<div className="admin-card" style={{padding:14}}>Aucune requête qualifiée dans la fenêtre sélectionnée.</div>}</div>
+            <div className="admin-stack-list">{opportunityQueries.length?opportunityQueries.map((row,index)=><div className="admin-order-row admin-analytics-row" key={`${row.query}-${row.page}-${index}`}><div style={{minWidth:0}}><strong style={{overflowWrap:"anywhere"}}>{row.query}</strong><small style={{overflowWrap:"anywhere"}}>{row.page} · position {row.position.toLocaleString("fr-FR",{maximumFractionDigits:1})} · {n(row.impressions)} impression{row.impressions>1?"s":""}{row.landingMetrics?` · ${n(row.landingMetrics.sessions)} session${row.landingMetrics.sessions>1?"s":""} landing`:""}</small></div><b>{n(row.clicks)} clic{row.clicks>1?"s":""}</b></div>):<div className="admin-card" style={{padding:14}}>Aucune requête qualifiée dans la fenêtre sélectionnée.</div>}</div>
           </div>
           <div>
             <h3>Landing pages organiques</h3>
-            <div className="admin-stack-list">{organicLandings.length?organicLandings.map(row=><div className="admin-order-row admin-analytics-row" key={row.path}><div style={{minWidth:0}}><strong style={{overflowWrap:"anywhere"}}>{row.path}</strong><small>{n(row.clicks)} clic(s) GSC · {n(row.sessions)} session(s) GA4{row.position?` · pos. ${row.position.toLocaleString("fr-FR",{maximumFractionDigits:1})}`:""}</small></div><b>{n(row.signUps)} inscr. · {n(row.listingsSubmitted)} annonce(s) · {n(row.purchases)} achat(s)</b></div>):<div className="admin-card" style={{padding:14}}>Aucune landing page organique mesurée.</div>}</div>
+            <div className="admin-stack-list">{organicLandings.length?organicLandings.map(row=><div className="admin-order-row admin-analytics-row" key={row.path}><div style={{minWidth:0}}><strong style={{overflowWrap:"anywhere"}}>{row.path}</strong><small>{n(row.clicks)} clic{row.clicks>1?"s":""} GSC · {n(row.sessions)} session{row.sessions>1?"s":""} GA4{row.position?` · pos. ${row.position.toLocaleString("fr-FR",{maximumFractionDigits:1})}`:""}</small></div><b>{n(row.signUps)} inscr. · {n(row.listingsSubmitted)} annonce{row.listingsSubmitted>1?"s":""} · {n(row.purchases)} achat{row.purchases>1?"s":""}</b></div>):<div className="admin-card" style={{padding:14}}>Aucune landing page organique mesurée.</div>}</div>
           </div>
         </div>
         <div className="admin-card" style={{marginTop:14,padding:14,borderStyle:"dashed"}}>
@@ -497,12 +497,12 @@ export default function AnalyticsClient() {
       </div>
       <div className="admin-grid admin-kpis">
         <article className="admin-card admin-kpi"><small>Checkouts abandonnés</small><strong>{n(recovery?.summary.abandoned??0)}</strong><p>paiements non confirmés depuis au moins 30 min</p></article>
-        <article className="admin-card admin-kpi"><small>Rappels déclenchés</small><strong>{n((recovery?.summary.firstReminders??0)+(recovery?.summary.secondReminders??0))}</strong><p>{n(recovery?.summary.firstReminders??0)} premier(s) · {n(recovery?.summary.secondReminders??0)} second(s)</p></article>
+        <article className="admin-card admin-kpi"><small>Rappels déclenchés</small><strong>{n((recovery?.summary.firstReminders??0)+(recovery?.summary.secondReminders??0))}</strong><p>{n(recovery?.summary.firstReminders??0)} premier{(recovery?.summary.firstReminders??0)>1?"s":""} · {n(recovery?.summary.secondReminders??0)} second{(recovery?.summary.secondReminders??0)>1?"s":""}</p></article>
         <article className="admin-card admin-kpi"><small>Achats récupérés</small><strong>{n(recovery?.summary.recovered??0)}</strong><p>commande payée après un rappel</p></article>
         <article className="admin-card admin-kpi"><small>GMV récupéré</small><strong>{euro(recovery?.summary.recoveredGmvMinor??0)}</strong><p>ventes confirmées après relance</p></article>
       </div>
       <div className="admin-card organic-query-chain" style={{marginTop:14,padding:0,overflow:"hidden"}}>
-        <div className="admin-section-head" style={{padding:"16px 16px 0"}}><div><h3>Derniers checkouts suivis</h3><p>Les rappels respectent les préférences de notification de l’utilisateur. Aucun rappel n’est envoyé après paiement.</p></div><span className="admin-badge">{n(recovery?.items.length??0)} suivi(s)</span></div>
+        <div className="admin-section-head" style={{padding:"16px 16px 0"}}><div><h3>Derniers checkouts suivis</h3><p>Les rappels respectent les préférences de notification de l’utilisateur. Aucun rappel n’est envoyé après paiement.</p></div><span className="admin-badge">{n(recovery?.items.length??0)} suivi{(recovery?.items.length??0)>1?"s":""}</span></div>
         <div className="admin-table-wrap"><table className="admin-table checkout-recovery-table"><thead><tr><th>Commande</th><th>Annonce</th><th>Montant</th><th>Provider</th><th>Statut</th><th>Rappel 30 min</th><th>Rappel 24 h</th><th>Créée</th></tr></thead><tbody>{(recovery?.items??[]).map(row=><tr key={row.id}><td><strong>{row.orderNumber}</strong></td><td><small>{row.title??"Annonce"}</small></td><td>{money(row.totalAmountMinor,row.currency)}</td><td>{row.paymentProvider==="paypal"?"PayPal":row.paymentProvider==="stripe-connect"?"Carte / Stripe":row.paymentProvider??"—"}</td><td><span className={`admin-badge ${row.status==="PAID"?"green":row.status==="PENDING_PAYMENT"?"orange":""}`}>{row.status==="PAID"?"Récupéré":row.status==="PENDING_PAYMENT"?"En attente":row.status}</span></td><td>{row.firstReminderAt?new Date(row.firstReminderAt).toLocaleString("fr-FR"):"—"}</td><td>{row.secondReminderAt?new Date(row.secondReminderAt).toLocaleString("fr-FR"):"—"}</td><td>{new Date(row.createdAt).toLocaleString("fr-FR")}</td></tr>)}{!(recovery?.items??[]).length&&<tr><td colSpan={8}><div className="admin-empty">Aucun checkout abandonné à récupérer pour le moment.</div></td></tr>}</tbody></table></div>
       </div>
     </section>

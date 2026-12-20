@@ -52,10 +52,14 @@ export default function MyListingsPage() {
   const [query, setQuery] = useState("");
   const [sortMode,setSortMode]=useState("recent");
   const [needsImprovement,setNeedsImprovement]=useState(false);
+  const PAGE_SIZE=10;
+  const [visibleCount,setVisibleCount]=useState(PAGE_SIZE);
+  useEffect(()=>{setVisibleCount(PAGE_SIZE)},[status,sortMode,needsImprovement]);
   const visibleListings=useMemo(()=>{
     const rows=listings.filter(x=>!needsImprovement||Boolean(x.quality?.issues.length));
     return [...rows].sort((a,b)=>sortMode==="views"?(b.performance?.views7??0)-(a.performance?.views7??0):sortMode==="quality"?(a.quality?.score??101)-(b.quality?.score??101):sortMode==="offers"?(b.performance?.offers??0)-(a.performance?.offers??0):Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
   },[listings,sortMode,needsImprovement]);
+  const pagedListings=visibleListings.slice(0,visibleCount);
   const totals=useMemo(()=>listings.reduce((a,x)=>({views:a.views+(x.performance?.views7??0),favorites:a.favorites+(x.performance?.favorites??0),offers:a.offers+(x.performance?.offers??0),improve:a.improve+(x.quality?.issues.length?1:0)}),{views:0,favorites:0,offers:0,improve:0}),[listings]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -106,7 +110,7 @@ export default function MyListingsPage() {
   }
 
   useEffect(() => { const requested = new URLSearchParams(window.location.search).get("status"); if (status === "ALL" && requested && requested !== "ALL" && Object.prototype.hasOwnProperty.call(labels, requested)) return; void load(); }, [status]);
-  useEffect(() => { const target = new URLSearchParams(window.location.search).get("listingId"); if (target && listings.some(item => item.id === target)) window.requestAnimationFrame(() => document.getElementById(`annonce-${target}`)?.scrollIntoView({ block: "center" })); }, [listings]);
+  useEffect(() => { const target = new URLSearchParams(window.location.search).get("listingId"); const index = target ? visibleListings.findIndex(item => item.id === target) : -1; if (index >= visibleCount) setVisibleCount(index + 1); else if (target && index >= 0) window.requestAnimationFrame(() => document.getElementById(`annonce-${target}`)?.scrollIntoView({ block: "center" })); }, [visibleListings, visibleCount]);
   useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get("status");if(requested&&requested!=="ALL"&&Object.prototype.hasOwnProperty.call(labels,requested))setStatus(requested as Status);const q=params.get("renewal");if(q==="success")setMessage("Paiement confirmé. La prolongation sera visible après validation Stripe.");else if(q==="cancelled")setMessage("Paiement de prolongation annulé.");else if(params.get("submitted")==="1")setMessage("Annonce envoyée en vérification. Vous recevrez une notification dès qu’une décision sera prise.");else if(params.get("editing")==="moderation")setMessage("Cette annonce est déjà en cours de vérification. Attendez la décision de modération avant de la modifier.")},[]);
   useEffect(()=>{
     let alive=true;
@@ -212,7 +216,7 @@ export default function MyListingsPage() {
                 </button>
               ))}
             </div>
-            <form className={styles.search} onSubmit={(event) => { event.preventDefault(); void load(); }}>
+            <form className={styles.search} onSubmit={(event) => { event.preventDefault(); setVisibleCount(PAGE_SIZE); void load(); }}>
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher dans mes annonces" />
               <button>Rechercher</button>
             </form>
@@ -225,7 +229,7 @@ export default function MyListingsPage() {
             <div className={styles.empty}><b>Aucune annonce dans cette sélection.</b><span>{needsImprovement?"Aucune amélioration signalée parmi les annonces chargées.":"Créez une nouvelle annonce ou changez de filtre."}</span></div>
           ) : (
             <div className={styles.list}>
-              {visibleListings.map((item) => (
+              {pagedListings.map((item) => (
                 <article className={styles.card} id={`annonce-${item.id}`} key={item.id}>
                   <div className={styles.thumb}>{item.imageUrl?<img src={item.imageUrl} alt={item.title??"Annonce"}/>:<span>{item.category.name.slice(0, 1).toUpperCase()}</span>}</div>
                   <div className={styles.mainInfo}>
@@ -244,39 +248,23 @@ export default function MyListingsPage() {
                       {item.lifecycle?.expiresAt&&item.status==="PUBLISHED"&&<span className={styles.expiry}>Expire le {new Date(item.lifecycle.expiresAt).toLocaleDateString("fr-FR")}</span>}
                       {proAutoRenew&&item.status==="PUBLISHED"&&<span className={styles.expiry}>Renouvellement automatique Pro activé</span>}
                     </div>
-                    {item.quality&&<div className={styles.qualityOverview}><div><strong>Qualité de l’annonce</strong><b>{item.quality.score}/100</b></div><progress max={100} value={item.quality.score} aria-label="Qualité de l’annonce"/>{item.quality.issues.length>0&&<div className={styles.qualityTips}>{item.quality.issues.slice(0,3).map(issue=><a key={issue.code} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}&resumeStep=${issue.step}&mode=edit`}>{issue.label}</a>)}</div>}</div>}<div className={styles.performanceMetrics}><span><b>{Number(item.viewCount??0).toLocaleString("fr-FR")}</b> vues</span><span><b>{item.performance?.favorites??0}</b> favoris</span><span><b>{item.performance?.messages??0}</b> messages</span><span><b>{item.performance?.offers??0}</b> offres</span>{item.status==="PUBLISHED"&&item.performance&&<span><b>{item.performance.views7}</b> vues / 7 j</span>}{item.status==="PUBLISHED"&&<span className={styles.performanceScore}><b>{item.performance?.score??0}/100</b> {item.performance?.level==="FORTE"?"Forte":item.performance?.level==="CORRECTE"?"Correcte":"Faible"}</span>}</div>{item.status==="PUBLISHED"&&item.performance?.advice&&<div className={styles.sellerAdvice}><div><strong>Conseils pour votre annonce</strong><small>7 derniers jours / 7 jours précédents</small></div><div className={styles.sellerTrend}><b>{item.performance.views7} vues</b><span>{item.performance.advice.previousViews7} auparavant</span><span>{item.performance.advice.delta>0?"+":""}{item.performance.advice.delta} vue{item.performance.advice.delta>1?"s":""}</span></div>{item.performance.advice.tips.map(t=><p key={t.code}>{t.text}</p>)}<small>Conseils basés sur les statistiques disponibles, sans garantie de vente.</small></div>}{item.status==="PUBLISHED"&&(item.performance?.actions?.length??0)>0&&<div className={styles.smartActions}>{item.performance!.actions!.map(a=><a key={a.code} href={a.href}>{a.label}</a>)}</div>}
+                    {(item.quality||item.performance?.advice||(item.performance?.actions?.length??0)>0)&&<details className={styles.qualityDetails}><summary><span>Qualité{item.quality?` ${item.quality.score}/100`:""}</span>{(item.quality?.issues.length??0)>0&&<b>{item.quality!.issues.length} conseil{item.quality!.issues.length>1?"s":""}</b>}<span className={styles.qualityChevron} aria-hidden="true">›</span></summary><div className={styles.qualityBody}>{item.quality&&<div className={styles.qualityOverview}><div><strong>Qualité de l’annonce</strong><b>{item.quality.score}/100</b></div><progress max={100} value={item.quality.score} aria-label="Qualité de l’annonce"/>{item.quality.issues.length>0&&<div className={styles.qualityTips}>{item.quality.issues.slice(0,3).map(issue=><a key={issue.code} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}&resumeStep=${issue.step}&mode=edit`}>{issue.label}</a>)}</div>}</div>}{item.status==="PUBLISHED"&&item.performance?.advice&&<div className={styles.sellerAdvice}><div><strong>Conseils pour votre annonce</strong><small>7 derniers jours / 7 jours précédents</small></div><div className={styles.sellerTrend}><b>{item.performance.views7} vues</b><span>{item.performance.advice.previousViews7} auparavant</span><span>{item.performance.advice.delta>0?"+":""}{item.performance.advice.delta} vue{item.performance.advice.delta>1?"s":""}</span></div>{item.performance.advice.tips.map(t=><p key={t.code}>{t.text}</p>)}<small>Conseils basés sur les statistiques disponibles, sans garantie de vente.</small></div>}{item.status==="PUBLISHED"&&(item.performance?.actions?.length??0)>0&&<div className={styles.smartActions}>{item.performance!.actions!.map(a=><a key={a.code} href={a.href}>{a.label}</a>)}</div>}</div></details>}<div className={styles.performanceMetrics}><span><b>{Number(item.viewCount??0).toLocaleString("fr-FR")}</b> vues</span><span><b>{item.performance?.favorites??0}</b> favoris</span><span><b>{item.performance?.messages??0}</b> messages</span><span><b>{item.performance?.offers??0}</b> offres</span>{item.status==="PUBLISHED"&&item.performance&&<span><b>{item.performance.views7}</b> vues / 7 j</span>}{item.status==="PUBLISHED"&&<span className={styles.performanceScore}><b>{item.performance?.score??0}/100</b> {item.performance?.level==="FORTE"?"Forte":item.performance?.level==="CORRECTE"?"Correcte":"Faible"}</span>}</div>
                     {(item.status==="EXPIRED"||item.lifecycle?.renewalRequired||item.lifecycle?.renewalAvailable)&&<div className={styles.renewalInfo}><b>{item.status==="PUBLISHED"?"Expiration proche · renouvellement ouvert":"Publication expirée"}</b><span>{item.lifecycle?.freeRenewalAvailable!==false?"Prolongez dès maintenant de 30 jours gratuitement.":"Prolongez dès maintenant de 30 jours pour "+((item.lifecycle?.renewalCostMinor??99)/100).toFixed(2).replace(".",",")+" €."} {item.status==="PUBLISHED"?"Les jours restants sont conservés.":""}</span></div>}
                     {item.promotions&&item.promotions.length>0&&<div className={styles.promotionList}>{item.promotions.map(p=><span key={p.id}><b>{p.name}</b><small>{p.startsAt&&new Date(p.startsAt)>new Date()?`Prévu à partir du ${new Date(p.startsAt).toLocaleDateString("fr-FR")}`:p.endsAt?`Actif jusqu’au ${new Date(p.endsAt).toLocaleDateString("fr-FR")}`:"Actif"}</small></span>)}</div>}
                     {item.status === "PENDING" && <div className={styles.moderationPending}><b>Vérification en cours</b><span>Votre annonce est dans la file de modération. Elle sera visible publiquement après validation.</span></div>}
                     {item.status === "SUSPENDED" && item.moderation?.decisionAction && item.moderation.decisionAction !== "NONE" && <div className={styles.moderationRejected}><b>Annonce à corriger</b><span>{item.moderation.statement ?? "Cette annonce nécessite une modification avant une nouvelle publication."}</span></div>}
-                    {proStores.length>0 && <label className={styles.storeAssign}>Boutique<select value={item.store?.id??""} onChange={e=>void assignStore(item,e.target.value)}><option value="">Hors boutique</option>{proStores.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></label>}
                   </div>
-                  <div className={`${styles.actions} ${styles.desktopActions}`}>
-                    {blackFridayOpen&&blackFridayEligible(item)&&<button type="button" className={styles.blackFridayAction} disabled={blackFridayBusy===item.id} onClick={()=>void setBlackFridayParticipation(item)}>{blackFridayBusy===item.id?"Enregistrement…":item.blackFriday2026?"Retirer du Black Friday":"✦ Participer au Black Friday"}</button>}
-                    {item.status === "PUBLISHED" && item.slug && <a href={`/annonce/${item.slug}`}>Voir</a>}
-                    {item.status === "DRAFT" && <a href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Continuer</a>}
-                    {item.status === "SUSPENDED" && <a className={styles.correct} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Corriger mon annonce</a>}
-                    {item.status === "PUBLISHED" && <a className={styles.optimize} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}&resumeStep=4&mode=edit`}>Optimiser mon annonce</a>}
-                    {item.status === "DRAFT" && <a className={styles.optimize} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Compléter les informations</a>}
-                    {item.status === "PUBLISHED" && <a href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}&resumeStep=0&mode=edit`}>Modifier</a>}
-                    {item.status === "EXPIRED" && <a href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}&resumeStep=0&mode=edit`}>Modifier</a>}
-                    {item.status === "PUBLISHED" && <a href={`/mon-compte/visibilite?listingId=${encodeURIComponent(item.id)}`}>Booster</a>}
-                    {item.status === "PUBLISHED" && <button type="button" onClick={() => void changeStatus(item.id, "SUSPENDED")}>Mettre en pause</button>}
-                    {item.status === "PUBLISHED" && <button type="button" onClick={() => void changeStatus(item.id, "SOLD")}>Marquer vendue</button>}
-                    {(item.status === "EXPIRED" || item.lifecycle?.renewalRequired || item.lifecycle?.renewalAvailable) && <button type="button" className={styles.renew} onClick={() => void renewListing(item)}>{item.lifecycle?.freeRenewalAvailable!==false?"Prolonger +30 jours gratuitement":`Prolonger +30 jours · ${((item.lifecycle?.renewalCostMinor??99)/100).toFixed(2).replace(".",",")} €`}</button>}
-                    <button type="button" className={styles.danger} onClick={() => void deleteListing(item)}>Supprimer</button>
-                  </div>
-                  <div className={styles.mobileActions}>
-                    {blackFridayOpen&&blackFridayEligible(item)&&<button type="button" className={styles.mobileBlackFriday} disabled={blackFridayBusy===item.id} onClick={()=>void setBlackFridayParticipation(item)}>{blackFridayBusy===item.id?"Enregistrement…":item.blackFriday2026?"Retirer du Black Friday":"✦ Participer au Black Friday"}</button>}
-                    {item.status === "PUBLISHED" && item.slug && <a className={styles.mobilePrimary} href={`/annonce/${item.slug}`}>Voir l’annonce</a>}
-                    {item.status === "DRAFT" && !item.lifecycle?.renewalRequired && <a className={styles.mobilePrimary} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Continuer</a>}
-                    {item.status === "SUSPENDED" && <a className={styles.mobilePrimary} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Corriger</a>}
-                    {(item.status === "EXPIRED" || item.lifecycle?.renewalRequired || item.lifecycle?.renewalAvailable) && <button type="button" className={styles.mobilePrimary} onClick={() => void renewListing(item)}>{item.lifecycle?.freeRenewalAvailable!==false?"Prolonger gratuitement":"Prolonger l’annonce"}</button>}
-                    {item.status === "PENDING" && <span className={styles.mobileState}>En cours de vérification</span>}
-                    {item.status === "SOLD" && <span className={styles.mobileState}>Annonce vendue</span>}
+                  <div className={styles.rowActions}>
+                    {(item.status === "EXPIRED" || item.lifecycle?.renewalRequired) ? <button type="button" className={styles.rowPrimary} onClick={() => void renewListing(item)}>{item.lifecycle?.freeRenewalAvailable!==false?"Prolonger gratuitement":"Prolonger l’annonce"}</button>
+                    : item.status === "PUBLISHED" && item.slug ? <a className={styles.rowPrimary} href={`/annonce/${item.slug}`}>Voir l’annonce</a>
+                    : item.status === "DRAFT" ? <a className={styles.rowPrimary} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Continuer</a>
+                    : item.status === "SUSPENDED" ? <a className={styles.rowPrimary} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Corriger</a>
+                    : item.status === "PENDING" ? <span className={styles.rowState}>En cours de vérification</span>
+                    : item.status === "SOLD" ? <span className={styles.rowState}>Annonce vendue</span>
+                    : <span className={styles.rowState}>{labels[item.status]}</span>}
                     <button
                       type="button"
-                      className={styles.mobileMoreButton}
+                      className={styles.rowMoreButton}
                       aria-label={`Actions pour ${item.title ?? "cette annonce"}`}
                       aria-haspopup="dialog"
                       aria-expanded={actionListingId === item.id}
@@ -291,6 +279,7 @@ export default function MyListingsPage() {
               ))}
             </div>
           )}
+          {!loading&&visibleListings.length>0&&<div className={styles.loadMore}><span>{Math.min(visibleCount,visibleListings.length)} annonce{Math.min(visibleCount,visibleListings.length)>1?"s":""} sur {visibleListings.length}</span>{visibleCount<visibleListings.length&&<button type="button" onClick={()=>setVisibleCount(c=>c+PAGE_SIZE)}>Afficher plus</button>}</div>}
         </section>
       </main>
       {actionListing && typeof document !== "undefined" && createPortal(
@@ -316,7 +305,14 @@ export default function MyListingsPage() {
               {(actionListing.status === "PUBLISHED" || actionListing.status === "EXPIRED") &&
                 <a href={`/deposer-une-annonce?listingId=${encodeURIComponent(actionListing.id)}&resumeStep=0&mode=edit`} onClick={() => setActionListingId(null)}>Modifier</a>}
               {actionListing.status === "PUBLISHED" &&
+                <a href={`/deposer-une-annonce?listingId=${encodeURIComponent(actionListing.id)}&resumeStep=4&mode=edit`} onClick={() => setActionListingId(null)}>Optimiser mon annonce</a>}
+              {actionListing.status === "DRAFT" &&
+                <a href={`/deposer-une-annonce?listingId=${encodeURIComponent(actionListing.id)}`} onClick={() => setActionListingId(null)}>Compléter les informations</a>}
+              {actionListing.status === "PUBLISHED" &&
                 <a href={`/mon-compte/visibilite?listingId=${encodeURIComponent(actionListing.id)}`} onClick={() => setActionListingId(null)}>Booster l’annonce</a>}
+              {blackFridayOpen&&blackFridayEligible(actionListing)&&
+                <button type="button" disabled={blackFridayBusy===actionListing.id} onClick={() => { setActionListingId(null); void setBlackFridayParticipation(actionListing); }}>{blackFridayBusy===actionListing.id?"Enregistrement…":actionListing.blackFriday2026?"Retirer du Black Friday":"Participer au Black Friday"}</button>}
+              {proStores.length>0&&<label className={styles.storeAssign}>Boutique<select value={actionListing.store?.id??""} onChange={e=>void assignStore(actionListing,e.target.value)}><option value="">Hors boutique</option>{proStores.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></label>}
               {actionListing.status === "PUBLISHED" &&
                 <button type="button" onClick={() => { setActionListingId(null); void changeStatus(actionListing.id, "SUSPENDED"); }}>Mettre en pause</button>}
               {actionListing.status === "PUBLISHED" &&

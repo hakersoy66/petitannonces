@@ -24,3 +24,12 @@
 :global(.pa-account-area) .quickNav a:not(.active){background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
 :global(.pa-account-area) .body h2 a,:global(.pa-account-area) .body h3 a{color:var(--pa-account-ink)!important}
 :global(.pa-account-area) .quickNav .active{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-blue)!important}
+
+/* Compact hero when there is nothing to show yet. */
+.heroCompact{padding:16px 20px!important}
+.heroCompact h1{font-size:22px!important;margin:4px 0 4px!important}
+.heroCompact p{display:none!important}
+.heroCompact .heroSide{min-width:0!important;padding:10px 14px!important;display:flex;align-items:center;gap:12px}
+.heroCompact .heroSide strong{font-size:20px!important}
+.heroCompact .heroSide span{margin:0!important}
+@media(max-width:700px){.heroCompact{padding:14px 16px!important}.heroCompact .heroSide{flex-wrap:wrap}}

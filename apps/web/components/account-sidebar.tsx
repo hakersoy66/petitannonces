@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AppIcon, type AppIconName } from "./app-icon";
+import { AppIcon } from "./app-icon";
+import { accountNavGroups } from "./account-nav";
 import styles from "./account-sidebar.module.css";
 import { fetchWithRetry } from "../lib/fetch-resilient";
 import { navigateApp } from "../lib/app-navigation";
@@ -12,34 +13,6 @@ type Summary={
  user?:{displayName?:string;avatarUrl?:string|null;kind?:"PARTICULIER"|"PROFESSIONNEL"};
  stats?:{listings?:{PUBLISHED?:number};unreadConversations?:number;pendingOffers?:number;unreadNotifications?:number};
 };
-type AccountNavLink={href:string;label:string;icon:AppIconName;count?:"unreadConversations"|"unreadNotifications"};
-const dailyLinks:AccountNavLink[]=[
- {href:"/mon-compte",label:"Mon compte",icon:"home"},
- {href:"/mon-compte/annonces",label:"Mes annonces",icon:"list"},
- {href:"/messages",label:"Messages",icon:"comments",count:"unreadConversations"},
- {href:"/mon-compte/notifications",label:"Notifications",icon:"bell",count:"unreadNotifications"},
- {href:"/mon-compte/favoris",label:"Favoris",icon:"heart"},
- {href:"/commandes",label:"Achats & ventes",icon:"credit-card"},
-];
-const activityLinks:AccountNavLink[]=[
- {href:"/mon-compte/decouvrir",label:"À découvrir",icon:"search"},
- {href:"/mon-compte/suivis",label:"Comptes suivis",icon:"bell"},
- {href:"/mon-compte/reservations",label:"Réservations Vacances & hôtels",icon:"calendar"},
- {href:"/mon-compte/activite",label:"Mon activité",icon:"gauge"},
- {href:"/mon-compte/reputation",label:"Réputation & badges",icon:"star"},
- {href:"/mon-compte/portefeuille",label:"Crédit Petit Annonces",icon:"wallet"},
- {href:"/mon-compte/fidelite",label:"Fidélité & avantages",icon:"star"},
- {href:"/parrainage",label:"Parrainage · gagnez 5 €",icon:"handshake"},
- {href:"/mon-compte/paiements",label:"IBAN & versements",icon:"credit-card"},
- {href:"/assistance",label:"Support & assistance",icon:"comments"},
-];
-const settings:AccountNavLink[]=[
- {href:"/mon-compte/profil",label:"Profil & vérification",icon:"user-shield"},
- {href:"/mon-compte/adresses",label:"Adresses",icon:"location"},
- {href:"/mon-compte/recherches",label:"Recherches enregistrées",icon:"search"},
- {href:"/mon-compte/securite",label:"Sécurité",icon:"shield"},
- {href:"/mon-compte/parametres",label:"Paramètres",icon:"gears"},
-];
 function api(){return (process.env.NEXT_PUBLIC_API_URL??"/api").replace(/\/$/,"")}
 let accountSummaryCache:Summary|null=null;
 export function AccountSidebar(){
@@ -54,16 +27,12 @@ export function AccountSidebar(){
   <div className={styles.profile}><div className={styles.avatar}>{data.user?.avatarUrl?<img src={data.user.avatarUrl} alt=""/>:initials}</div><div><strong>{data.user?.displayName||"Mon compte"}</strong><span>{data.user?.kind==="PROFESSIONNEL"?"Compte professionnel":"Compte particulier"}</span></div></div>
   <nav className={styles.nav} aria-label="Navigation de mon compte">
    {data.user?.kind==="PROFESSIONNEL"&&<Link className={styles.switchArea} href="/espace-pro"><span><AppIcon name="briefcase"/></span><b>Ouvrir mon Espace Pro</b><AppIcon name="chevron-right"/></Link>}
-   {[
-     {label:"Au quotidien",items:dailyLinks},
-     {label:"Activité et services",items:activityLinks},
-     {label:"Profil et paramètres",items:settings},
-   ].map(group=><div key={group.label} className={styles.navGroup} role="group" aria-label={group.label}>
+   {data.user?.kind==="PROFESSIONNEL"&&<Link className={styles.switchArea} href="/mon-compte?mode=particulier"><span><AppIcon name="user"/></span><b>Espace particulier</b><AppIcon name="chevron-right"/></Link>}
+   {accountNavGroups(data.user?.kind).map(group=><div key={group.label} className={styles.navGroup} role="group" aria-label={group.label}>
      <span className={styles.navLabel} aria-hidden="true">{group.label}</span>
      {group.items.map(item=>{
-       const raw=item.count?Number(data.stats?.[item.count]??0):item.href==="/mon-compte/annonces"?Number(data.stats?.listings?.PUBLISHED??0):0;
-       const href=item.href==="/mon-compte"&&data.user?.kind==="PROFESSIONNEL"?"/mon-compte?mode=particulier":item.href;
-       return <Link key={item.href} className={active(item.href)?styles.active:""} aria-current={active(item.href)?"page":undefined} href={href}>
+       const raw=item.count?Number(data.stats?.[item.count]??0):item.href.endsWith("/annonces")?Number(data.stats?.listings?.PUBLISHED??0):0;
+       return <Link key={item.href+item.label} className={active(item.href)?styles.active:""} aria-current={active(item.href)?"page":undefined} href={item.href}>
          <span><AppIcon name={item.icon}/></span><b>{item.label}</b>{raw>0&&<em>{raw>99?"99+":raw}</em>}
        </Link>;
      })}
