@@ -114,7 +114,7 @@ export default function ModerationClient(){
 
  return <main className={styles.page}>
   <section className={styles.shell}>
-   <div className={styles.hero}><div><span className={styles.eyebrow}>Trust & Safety</span><h1>Validation des annonces</h1><p>Contrôlez les annonces avant publication, vérifiez les informations importantes et prenez une décision traçable.</p></div><button type="button" className={styles.refresh} onClick={()=>void loadQueue()} disabled={loading}><AdminIcon name="clock"/>Actualiser</button></div>
+   <div className={styles.hero}><div><span className={styles.eyebrow}>Confiance et sécurité</span><h1>Validation des annonces</h1><p>Contrôlez les annonces avant publication, vérifiez les informations importantes et prenez une décision traçable.</p></div><button type="button" className={styles.refresh} onClick={()=>void loadQueue()} disabled={loading}><AdminIcon name="clock"/>Actualiser</button></div>
    {notice&&<div className={styles.notice}><span><AdminIcon name="check"/></span>{notice}<button type="button" onClick={()=>setNotice("")}>×</button></div>}
 
    <section className={styles.queueCard}>

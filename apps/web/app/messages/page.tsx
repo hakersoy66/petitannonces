@@ -21,7 +21,7 @@ type Me = { user: { id: string; kind?: "PARTICULIER" | "PROFESSIONNEL"; profile?
 
 function apiBase() { return (process.env.NEXT_PUBLIC_API_URL ?? "/api").replace(/\/$/, ""); }
 function money(minor: number | null, currency = "EUR") { return minor == null ? "Prix non défini" : new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(minor / 100); }
-function timeLabel(value?: string | null) { if (!value) return ""; return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
+function timeLabel(value?: string | null) { if (!value) return ""; const d=new Date(value); const today=new Date(); const sameDay=d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate(); return sameDay?new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(d):new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short" }).format(d); }
 function dateLabel(value: string) { return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
 
 const quickReplies = ["Bonjour, l’annonce est-elle toujours disponible ?", "Merci, je reviens vers vous rapidement.", "Pouvez-vous me confirmer l’état de l’article ?"];
@@ -70,6 +70,7 @@ function MessagesPageInner() {
     const convPayload = await convRes.json() as { conversations: Conversation[] };
     setMe(mePayload.user);
     setConversations(convPayload.conversations);
+    window.dispatchEvent(new CustomEvent("pa:message-summary",{detail:{unreadConversations:convPayload.conversations.filter((c)=>(c.unreadCount??0)>0).length}}));
     const requested = preselect && convPayload.conversations.some((c)=>c.id===preselect) ? preselect : null;
     const next = requested ?? activeId ?? convPayload.conversations[0]?.id ?? null;
     setActiveId(next);
@@ -205,7 +206,7 @@ function MessagesPageInner() {
       {error && <div className={styles.error}>{error}</div>}{noticeText&&<div className={styles.notice}>{noticeText}</div>}
       <section ref={chatShellRef} className={`${styles.chatShell} ${mobileChat ? styles.mobileOpen : ""}`}>
         <aside className={styles.sidebar}>
-          <div className={styles.sidebarHead}><div className={styles.inboxTitle}><i><AppIcon name="comments"/></i><div><strong>Messages</strong><small>Vos conversations</small></div></div><span>{conversations.length}</span></div>
+          <div className={styles.sidebarHead}><div className={styles.inboxTitle}><i><AppIcon name="comments"/></i><div><strong>Messages</strong><small>Vos conversations</small></div></div><span>{conversations.filter((c)=>(c.unreadCount??0)>0).length>0?`${conversations.filter((c)=>(c.unreadCount??0)>0).length} non lue${conversations.filter((c)=>(c.unreadCount??0)>0).length>1?"s":""}`:conversations.length}</span></div>
           <input className={styles.search} value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Rechercher une conversation" />
           <div className={styles.conversationList} data-no-pull-refresh>
             {loading ? Array.from({length:5}).map((_,i)=><div className={styles.conversationSkeleton} key={i}><i/><span><b/><em/><small/></span></div>) : filtered.length === 0 ? <div className={styles.emptyList}><strong>Aucune conversation</strong><span>Vos échanges liés aux annonces apparaîtront ici.</span></div> : filtered.map((c) => {

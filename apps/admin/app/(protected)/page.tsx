@@ -34,14 +34,14 @@ export default async function AdminHome(){
  const s7=a7?.summary??{newUsers:0,newListings:0,publishedListings:0,orders:0,paidOrders:0,gmvMinor:0,revenueMinor:0,disputes:0,supportTickets:0};
  const forbiddenWordUsers=(policy?.holds??[]).filter(h=>h.status==="PENDING"&&(h.signals??[]).some(signal=>signal.code==="FORBIDDEN_TERM")).length;
  const priorities:Array<{href:string;icon:AdminIconName;label:string;value:number;detail:string;tone:string;className?:string}>=[
-  {href:"/moderation",icon:"shield" as AdminIconName,label:"Modération",value:k.moderationOpen,detail:"annonce(s) à examiner",tone:k.moderationOpen>0?"orange":"green"},
-  {href:"/support",icon:"support" as AdminIconName,label:"Support",value:k.supportOpen,detail:"ticket(s) ouvert(s)",tone:k.supportOpen>0?"orange":"green"},
-  {href:"/finance",icon:"warning" as AdminIconName,label:"Litiges",value:k.disputesOpen,detail:"dossier(s) à surveiller",tone:k.disputesOpen>0?"red":"green",className:"priority-litiges"},
-  {href:"/blocked-users",icon:"users" as AdminIconName,label:"Utilisateurs bloqués",value:policy?.summary?.blocked??0,detail:forbiddenWordUsers>0?`${forbiddenWordUsers} utilisateur(s) via mots interdits`:"Aucun blocage par mot interdit",tone:(policy?.summary?.blocked??0)>0?"red":"green",className:"priority-blocked"},
+  {href:"/moderation",icon:"shield" as AdminIconName,label:"Modération",value:k.moderationOpen,detail:k.moderationOpen>1?"annonces à examiner":"annonce à examiner",tone:k.moderationOpen>0?"orange":"green"},
+  {href:"/support",icon:"support" as AdminIconName,label:"Support",value:k.supportOpen,detail:k.supportOpen>1?"tickets ouverts":"ticket ouvert",tone:k.supportOpen>0?"orange":"green"},
+  {href:"/finance",icon:"warning" as AdminIconName,label:"Litiges",value:k.disputesOpen,detail:k.disputesOpen>1?"dossiers à surveiller":"dossier à surveiller",tone:k.disputesOpen>0?"red":"green",className:"priority-litiges"},
+  {href:"/blocked-users",icon:"users" as AdminIconName,label:"Utilisateurs bloqués",value:policy?.summary?.blocked??0,detail:forbiddenWordUsers>0?`${forbiddenWordUsers} utilisateur${forbiddenWordUsers>1?"s":""} via mots interdits`:"Aucun blocage par mot interdit",tone:(policy?.summary?.blocked??0)>0?"red":"green",className:"priority-blocked"},
  ];
  const kpis:Array<[AdminIconName,string,string,string]>=[
-  ["chart","Entrées estimées aujourd’hui",aggregate?n(aggregate?.today.estimatedEntries??0):"—",`${n(aggregate?.today.pageViews??0)} page(s) vue(s) · estimation anonyme non unique`],
-  ["users","En ligne maintenant",d?n(k.onlineVisitors):"—",`${n(k.onlineMembers)} membre(s) connecté(s) · 5 min`],
+  ["chart","Entrées estimées aujourd’hui",aggregate?n(aggregate?.today.estimatedEntries??0):"—",`${n(aggregate?.today.pageViews??0)} page${(aggregate?.today.pageViews??0)>1?"s":""} vue${(aggregate?.today.pageViews??0)>1?"s":""} · estimation anonyme non unique`],
+  ["users","En ligne maintenant",d?n(k.onlineVisitors):"—",`${n(k.onlineMembers)} membre${k.onlineMembers>1?"s":""} connecté${k.onlineMembers>1?"s":""} · 5 min`],
   ["list","Annonces en ligne",d?n(k.listingsPublished):"—",`${n(k.listingsTotal)} au total`],
   ["briefcase","Commandes actives",d?n(k.ordersActive):"—",`${n(k.ordersTotal)} au total`],
   ["wallet","GMV cumulé",d?eur(k.gmvMinor):"—",`${eur(k.platformCommissionMinor)} de commissions`],
@@ -82,7 +82,7 @@ export default async function AdminHome(){
   </section>
   <div className="admin-workspace-columns admin-workspace-operations">
    <section className="admin-card admin-workspace-panel">
-    <div className="admin-workspace-heading"><div><h2>À traiter</h2><span>Vos tâches prioritaires</span></div><span className="admin-badge orange">{visiblePriorities.filter(i=>i.value>0).length} rubrique(s)</span></div>
+    <div className="admin-workspace-heading"><div><h2>À traiter</h2><span>Vos tâches prioritaires</span></div><span className="admin-badge orange">{visiblePriorities.filter(i=>i.value>0).length} rubrique{visiblePriorities.filter(i=>i.value>0).length>1?"s":""}</span></div>
     <div className="admin-task-list">{visiblePriorities.length?visiblePriorities.map(item=><a key={item.href} href={item.href}><i className={`admin-task-icon ${item.value>0?item.tone:"green"}`}><AdminIcon name={item.icon}/></i><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>{n(item.value)}</b><span>›</span></a>):<p className="admin-empty">Aucune donnée disponible.</p>}</div>
    </section>
    <DashboardShortcuts items={visibleQuick}/>

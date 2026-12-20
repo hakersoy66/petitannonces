@@ -22,6 +22,7 @@ const nav:NavItem[]=[
 ];
 const INSTALLED_KEY="pa_pwa_installed";
 const HIDDEN_UNTIL_KEY="pa_pwa_install_hidden_until";
+const DISMISSED_KEY="pa_pwa_install_dismissed";
 const INSTALLED_COOKIE="pa_pwa_installed";
 const DAY_MS=24*60*60*1000;
 const IOS_INSTALL_INTENT_MS=180*DAY_MS;
@@ -178,7 +179,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
       if(isInstalled){rememberPwaInstalled();setInstalled(true);setShowInstall(false);return true;}
       setInstalled(false);
       const hiddenUntil=Number(safeLocal.getItem(HIDDEN_UNTIL_KEY)??0);
-      if(currentPlatform&&!criticalExperiencePath(window.location.pathname)&&(!Number.isFinite(hiddenUntil)||Date.now()>=hiddenUntil))setShowInstall(true);
+      if(currentPlatform&&safeLocal.getItem(DISMISSED_KEY)!=="1"&&!criticalExperiencePath(window.location.pathname)&&(!Number.isFinite(hiddenUntil)||Date.now()>=hiddenUntil))setShowInstall(true);
       return false;
     };
     void evaluateInstallState();
@@ -190,7 +191,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
         if(disposed)return;
         if(isInstalled){rememberPwaInstalled();setInstalled(true);setShowInstall(false);return;}
         const hiddenUntil=Number(safeLocal.getItem(HIDDEN_UNTIL_KEY)??0);
-        if(!criticalExperiencePath(window.location.pathname)&&Date.now()>=hiddenUntil)setShowInstall(true);
+        if(safeLocal.getItem(DISMISSED_KEY)!=="1"&&!criticalExperiencePath(window.location.pathname)&&Date.now()>=hiddenUntil)setShowInstall(true);
       });
     };
     const done=()=>{
@@ -316,7 +317,7 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
   },[pathname]);
 
   function hideForDay(){
-    safeLocal.setItem(HIDDEN_UNTIL_KEY,String(Date.now()+DAY_MS));
+    safeLocal.setItem(DISMISSED_KEY,"1");
     setShowInstall(false);
     setIosHelp(false);
   }
@@ -385,14 +386,14 @@ export function PwaClient({initialPwaIconUrl="/icons/icon-192.png",initialAppLog
 
   return <>
     {!criticalExperiencePath(pathname)&&<PwaOnboarding appLogoUrl={appLogoUrl}/>}
-    {!installed&&showInstall&&platform&&<aside className="pwa-install-flash" role="dialog" aria-label="Installer l’application Petit Annonces">
+    {!installed&&showInstall&&platform&&<aside className="pwa-install-flash" role="region" aria-label="Installer l’application Petit Annonces">
       <img src={pwaIconUrl} alt="" className="pwa-install-flash-icon"/>
       <div className="pwa-install-flash-copy">
         <strong>Petit Annonces sur votre téléphone</strong>
         <span>{platform==="ios"?"Installez l’app sur votre iPhone, sans passer par l’App Store.":"Installez l’app Android pour un accès plus rapide et les notifications."}</span>
       </div>
       <button type="button" className="pwa-install-action" onClick={()=>void install()}>{platform==="ios"?"Installer sur iPhone":"Installer"}</button>
-      <button type="button" className="pwa-install-close" onClick={hideForDay} aria-label="Fermer pendant 24 heures">×</button>
+      <button type="button" className="pwa-install-close" onClick={hideForDay} aria-label="Fermer">×</button>
     </aside>}
     {iosHelp&&<div className="pwa-ios-overlay pwa-ios-installer" role="presentation" onClick={hideIosInstallHelp}>
       <section className="pwa-ios-sheet" role="dialog" aria-modal="true" aria-labelledby="pwa-ios-title" onClick={e=>e.stopPropagation()}>

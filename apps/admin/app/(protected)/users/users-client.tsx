@@ -81,7 +81,7 @@ export default function UsersClient(){
  return <>
   <div className="admin-page-head">
    <div><p>Comptes & accès</p><h1>Utilisateurs</h1><span className="subtitle">Recherchez et gérez les comptes et leurs accès.</span></div>
-   <div className="admin-page-actions"><span className="admin-badge"><AdminIcon name="users"/>{total} compte(s)</span></div>
+   <div className="admin-page-actions"><span className="admin-badge"><AdminIcon name="users"/>{total} compte{total>1?"s":""}</span></div>
   </div>
 
   {summary&&<div className="admin-user-summary">{([{label:"Tous les comptes",value:summary.all,k:"",s:"",v:""},{label:"Professionnels",value:summary.pros,k:"PROFESSIONNEL",s:"",v:""},{label:"E-mails non vérifiés",value:summary.unverified,k:"",s:"",v:"no"},{label:"Suspendus",value:summary.suspended,k:"",s:"SUSPENDED",v:""}]).map(x=><button type="button" className="admin-card" key={x.label} disabled={busy} onClick={()=>quickFilter(x.k,x.s,x.v)}><span>{x.label}</span><strong>{x.value.toLocaleString("fr-FR")}</strong></button>)}</div>}
@@ -95,7 +95,7 @@ export default function UsersClient(){
     <button type="button" className="admin-btn primary" onClick={()=>void load(1)} disabled={busy}>{busy?"Recherche…":"Rechercher"}</button>
    </div>
 
-   <div className="admin-results-heading"><strong>Comptes</strong><span>{rows.length} sur {total} compte(s) · Page {page}/{Math.max(1,Math.ceil(total/30))}</span></div>
+   <div className="admin-results-heading"><strong>Comptes</strong><span>{rows.length} sur {total} compte{total>1?"s":""} · Page {page}/{Math.max(1,Math.ceil(total/30))}</span></div>
    {loadError&&<p role="alert" className="admin-flash err">{loadError}</p>}
    <div className="admin-table-wrap admin-table-modern-wrap">
     <table className="admin-table admin-table-modern admin-mobile-cards admin-users-table">
@@ -107,7 +107,7 @@ export default function UsersClient(){
         <td data-label="Utilisateur" data-mobile-primary>
          <button type="button" className="admin-identity-cell admin-listing-preview-link" onClick={()=>setPreview(u)}>
           <span className="admin-identity-avatar">{fullName.slice(0,2).toUpperCase()}</span>
-          <span><strong>{fullName}</strong><small>{u.email}</small><small>Inscrit le {new Date(u.createdAt).toLocaleDateString("fr-FR")} · {u.listingCount??0} annonce(s)</small></span>
+          <span><strong>{fullName}</strong><small>{u.email}</small><small>Inscrit le {new Date(u.createdAt).toLocaleDateString("fr-FR")} · {u.listingCount??0} annonce{(u.listingCount??0)>1?"s":""}</small></span>
          </button>
         </td>
         <td data-label="Compte"><div className="admin-cell-stack"><strong>{kindLabel[u.kind]??u.kind}</strong><small>{u.emailVerifiedAt?"E-mail vérifié":"E-mail à vérifier"}</small><small><span className={`admin-badge ${u.phoneVerifiedAt?"green":"orange"}`}>{u.phoneVerifiedAt?"SMS vérifié":"SMS à vérifier"}</span></small></div></td>
@@ -115,12 +115,12 @@ export default function UsersClient(){
         <td data-label="Confiance">
          <div className="admin-reputation-cell">
           <strong>{u.reputation.reviewAverage!=null?`★ ${u.reputation.reviewAverage.toFixed(1)}`:"—"}</strong>
-          <small>{u.reputation.reviewCount} avis · {u.reputation.completedSales} ventes{u.reputation.activeReports? ` · ${u.reputation.activeReports} signalement(s)`:""}</small>
+          <small>{u.reputation.reviewCount} avis · {u.reputation.completedSales} ventes{u.reputation.activeReports? ` · ${u.reputation.activeReports} signalement${u.reputation.activeReports>1?"s":""}`:""}</small>
          </div>
         </td>
         <td data-label="Rôles & accès">
          <details className="admin-popover admin-role-popover">
-          <summary><span className="admin-popover-summary-icon"><AdminIcon name="shield"/></span><span>{u.roles.length? `${u.roles.length} rôle(s)`:"Aucun rôle"}</span><span className="admin-popover-chevron">⌄</span></summary>
+          <summary><span className="admin-popover-summary-icon"><AdminIcon name="shield"/></span><span>{u.roles.length? `${u.roles.length} rôle${u.roles.length>1?"s":""}`:"Aucun rôle"}</span><span className="admin-popover-chevron">⌄</span></summary>
           <div className="admin-popover-panel admin-role-panel">
            <div className="admin-popover-title"><strong>Rôles administratifs</strong><small>{u.email}</small><small>Le rôle Super administrateur est verrouillé sur le compte principal.</small></div>
            <div className="admin-role-menu-list">

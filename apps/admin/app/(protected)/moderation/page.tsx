@@ -1,6 +1,6 @@
 import ModerationClient from "./moderation-client";
 
-export const metadata = { title: "Validation des annonces | Petit Annonces Admin" };
+export const metadata = { title: "Validation des annonces" };
 
 export default function ModerationCenterPage(){
   return <ModerationClient/>;

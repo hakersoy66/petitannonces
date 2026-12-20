@@ -27,7 +27,7 @@ export default function BlockedUsersClient(){
  useEffect(()=>{void load()},[]);
  return <main className={styles.page}>
   <section className={styles.shell}>
-   <div className={styles.hero}><div><span className={styles.eyebrow}>Trust & Safety</span><h1>Utilisateurs bloqués</h1><p>Gérez les comptes bloqués par le filtre anti-spam, les blocages manuels, les termes interdits et les incidents de messagerie.</p></div><button type="button" className={styles.refresh} onClick={()=>void load()} disabled={loading}><AdminIcon name="clock"/>Actualiser</button></div>
+   <div className={styles.hero}><div><span className={styles.eyebrow}>Confiance et sécurité</span><h1>Utilisateurs bloqués</h1><p>Gérez les comptes bloqués par le filtre anti-spam, les blocages manuels, les termes interdits et les incidents de messagerie.</p></div><button type="button" className={styles.refresh} onClick={()=>void load()} disabled={loading}><AdminIcon name="clock"/>Actualiser</button></div>
    {error&&<div className={styles.errorState}>{error}<button type="button" onClick={()=>void load()}>Réessayer</button></div>}
    <ContentPolicyPanel/>
    <section className={styles.safetyGrid}>
