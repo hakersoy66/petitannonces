@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { LoginForm } from "../../components/login-form";
 import { AppIcon, type AppIconName } from "../../components/app-icon";
 import styles from "../auth.module.css";
+import {AuthHolidayDecor,holidayStyles} from "../../components/holiday";
 
 export const metadata:Metadata={title:{absolute:"Connexion | Petit Annonces"},description:"Connectez-vous à votre compte Petit Annonces."};
 
@@ -38,7 +39,7 @@ export default async function LoginPage({searchParams}:Props){
  return <div className={`${styles.page} ${styles.modern}`}>
   
   <main className={styles.main}>
-   <div className={`${styles.authGrid} ${styles.formFirstMobile}`}>
+   <div className={holidayStyles.authWrap}><AuthHolidayDecor/><div className={`${styles.authGrid} ${styles.formFirstMobile}`}>
     <LoginForm oauthProviders={oauthProviders} nextPath={nextPath} initialOauth2fa={query.oauth==="2fa"} initialOauthError={query.oauth_error??null}/>
     <aside className={styles.benefitCard}>
      <span className={styles.eyebrow}>Votre espace personnel</span>
@@ -46,7 +47,7 @@ export default async function LoginPage({searchParams}:Props){
      <p className={styles.lead}>Connectez-vous pour gagner du temps, répondre plus vite et garder une vue claire sur toute votre activité.</p>
      <div className={styles.benefits}>{benefits.map(([icon,title,text])=><div className={styles.benefit} key={title}><div className={styles.benefitIcon}><AppIcon name={icon}/></div><div><strong>{title}</strong><p>{text}</p></div></div>)}</div>
     </aside>
-   </div>
+   </div></div>
   </main>
  </div>;
 }
