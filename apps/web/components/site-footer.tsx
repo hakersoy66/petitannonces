@@ -6,8 +6,10 @@ const footerGroups=[{title:"Petit Annonces",links:[["Qui sommes-nous ?","/qui-so
 export function SiteFooter({initialConfig}:{initialConfig?:Partial<FooterConfig>}){
  const config={siteName:"Petit Annonces",logoUrl:null,footerLogoUrl:null,footerDescription:"Achetez, vendez et trouvez près de chez vous.",...initialConfig};
  const groups=footerGroups.map(g=>({title:g.title,links:g.links.map(l=>[...l])}));
+ const norm=(v:string)=>v.trim().toLocaleLowerCase("fr").replace(/\s+/g," ");
  const known=new Set(groups.flatMap(g=>g.links.map(l=>l[1])));
- for(const g of initialConfig?.footerGroups??[]){const target=groups.find(x=>x.title===g.title)??groups[3];if(!target)continue;for(const l of g.links){if(!known.has(l.href)){target.links.push([l.label,l.href]);known.add(l.href)}}}
+ const knownLabels=new Set(groups.flatMap(g=>g.links.map(l=>norm(l[0]??""))));
+ for(const g of initialConfig?.footerGroups??[]){const target=groups.find(x=>x.title===g.title)??groups[3];if(!target)continue;for(const l of g.links){if(!known.has(l.href)&&!knownLabels.has(norm(l.label))){target.links.push([l.label,l.href]);known.add(l.href);knownLabels.add(norm(l.label))}}}
  return <footer className="pa-common-footer"><div className="footer-inner"><div className="footer-brand"><a href="/" aria-label="Petit Annonces, accueil">{config.footerLogoUrl||config.logoUrl?<img className="original-footer-logo" src={config.footerLogoUrl??config.logoUrl??""} alt={config.siteName}/>:<h2>Petit Annonces</h2>}</a><p>{config.footerDescription??"Achetez, vendez et trouvez près de chez vous."}</p><style>{`
 .pa-common-footer .footer-social-label{display:block;color:#e5edf9;font-size:13px;font-weight:650;margin:4px 0 8px}
 .pa-common-footer .footer-social-icons{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}

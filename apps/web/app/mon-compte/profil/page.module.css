@@ -69,3 +69,7 @@
 :global(.pa-account-area) .profileStatus,:global(.pa-account-area) .avatarUpload,:global(.pa-account-area) .linkActions a{background:var(--pa-account-soft)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
 :global(.pa-account-area) .profileCard p,:global(.pa-account-area) .profileIdentity>small,:global(.pa-account-area) .trustHead p,:global(.pa-account-area) .profileStatus span,:global(.pa-account-area) .cardIntro p{color:var(--pa-account-muted)!important}
 :global(.pa-account-area) .avatarUpload,:global(.pa-account-area) .linkActions a{background:var(--pa-account-card)!important;color:var(--pa-account-blue)!important;border-color:var(--pa-account-line)!important}
+
+/* Profile status: proper padded block, vertically centered */
+.profileStatus{padding:12px 16px;border-radius:14px;border:1px solid var(--pa-account-line,#dce5f2);align-self:center;justify-items:end}
+@media(max-width:600px){.profileStatus{justify-items:start}}
