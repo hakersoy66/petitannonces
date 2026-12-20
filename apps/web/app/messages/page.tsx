@@ -206,7 +206,7 @@ function MessagesPageInner() {
       {error && <div className={styles.error}>{error}</div>}{noticeText&&<div className={styles.notice}>{noticeText}</div>}
       <section ref={chatShellRef} className={`${styles.chatShell} ${mobileChat ? styles.mobileOpen : ""}`}>
         <aside className={styles.sidebar}>
-          <div className={styles.sidebarHead}><div className={styles.inboxTitle}><i><AppIcon name="comments"/></i><div><strong>Messages</strong><small>Vos conversations</small></div></div><span>{conversations.filter((c)=>(c.unreadCount??0)>0).length>0?`${conversations.filter((c)=>(c.unreadCount??0)>0).length} non lue${conversations.filter((c)=>(c.unreadCount??0)>0).length>1?"s":""}`:conversations.length}</span></div>
+          <div className={styles.sidebarHead}><div className={styles.inboxTitle}><i><AppIcon name="comments"/></i><div><strong>Messages</strong><small>Vos conversations</small></div></div><span>{conversations.filter((c)=>(c.unreadCount??0)>0).length>0?`${conversations.filter((c)=>(c.unreadCount??0)>0).length} non lue${conversations.filter((c)=>(c.unreadCount??0)>0).length>1?"s":""}`:"Aucune non lue"}</span></div>
           <input className={styles.search} value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Rechercher une conversation" />
           <div className={styles.conversationList} data-no-pull-refresh>
             {loading ? Array.from({length:5}).map((_,i)=><div className={styles.conversationSkeleton} key={i}><i/><span><b/><em/><small/></span></div>) : filtered.length === 0 ? <div className={styles.emptyList}><strong>Aucune conversation</strong><span>Vos échanges liés aux annonces apparaîtront ici.</span></div> : filtered.map((c) => {

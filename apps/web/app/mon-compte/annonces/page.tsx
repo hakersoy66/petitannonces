@@ -41,6 +41,14 @@ const labels: Record<Status | "ALL", string> = {
   SOLD: "Vendues",
   EXPIRED: "Expirées",
 };
+const singularLabels: Record<Status, string> = {
+  DRAFT: "Brouillon",
+  PENDING: "En modération",
+  PUBLISHED: "Active",
+  SUSPENDED: "En pause",
+  SOLD: "Vendue",
+  EXPIRED: "Expirée",
+};
 
 function apiBase() {
   return (process.env.NEXT_PUBLIC_API_URL ?? "/api").replace(/\/$/, "");
@@ -238,7 +246,7 @@ export default function MyListingsPage() {
                         <small>{item.category.name}</small>
                         <h2>{item.title ?? "Annonce sans titre"}</h2>
                       </div>
-                      <span className={`${styles.badge} ${styles[item.status.toLowerCase()]}`}>{labels[item.status]}</span>
+                      <span className={`${styles.badge} ${styles[item.status.toLowerCase()]}`}>{singularLabels[item.status]}</span>
                     </div>
                     <strong className={styles.price}>{formatListingPrice(item.priceMinor,item.currency,{domain:item.category.domain,transactionType:item.property?.transactionType??null},"Prix non défini")}</strong>
                     {blackFridayOpen&&item.blackFriday2026&&<span className={styles.blackFridayTag} title="Annonce inscrite à la sélection Black Friday"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16 9"/></svg><span>Sélection Black Friday</span></span>}
@@ -261,7 +269,7 @@ export default function MyListingsPage() {
                     : item.status === "SUSPENDED" ? <a className={styles.rowPrimary} href={`/deposer-une-annonce?listingId=${encodeURIComponent(item.id)}`}>Corriger</a>
                     : item.status === "PENDING" ? <span className={styles.rowState}>En cours de vérification</span>
                     : item.status === "SOLD" ? <span className={styles.rowState}>Annonce vendue</span>
-                    : <span className={styles.rowState}>{labels[item.status]}</span>}
+                    : <span className={styles.rowState}>{singularLabels[item.status]}</span>}
                     <button
                       type="button"
                       className={styles.rowMoreButton}

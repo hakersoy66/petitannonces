@@ -359,3 +359,15 @@
 :global(html[data-pa-home-theme=dark]) .qualityDetails>summary{background:#243958;border-color:#496b9d;color:#b9d6ff}
 :global(html[data-pa-home-theme=dark]) .rowState{background:#243958;border-color:#344963;color:#b4c5dc}
 :global(html[data-pa-home-theme=dark]) .loadMore button{background:#1b293e;border-color:#496b9d;color:#b9d6ff}
+
+/* Filter tabs: explicit colors so no inherited/global rule can render them
+   as a dark block (visual regression 2026-12-20). */
+.tabs{background:transparent!important}
+.tabs button{background:#fff!important;color:#43536b!important;border:1px solid #dbe3ef!important}
+.tabs button span{background:#eff2f6!important;color:#43536b!important}
+.tabs button.selected{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.tabs button.selected span{background:rgba(255,255,255,.2)!important;color:#fff!important}
+.tabs button.expiredTab:not(.selected){background:#fff8e6!important;color:#8a5a00!important;border-color:#f2dcae!important}
+:global(html[data-pa-home-theme=dark]) .tabs button{background:#1b293e!important;color:#dbeafe!important;border-color:#344963!important}
+:global(html[data-pa-home-theme=dark]) .tabs button span{background:#243958!important;color:#dbeafe!important}
+:global(html[data-pa-home-theme=dark]) .tabs button.selected{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}

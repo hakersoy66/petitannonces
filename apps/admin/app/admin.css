@@ -1282,3 +1282,28 @@ button:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
  .admin-redesign .admin-nav-scroll{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
  .admin-redesign .admin-sidebar-footer{padding-bottom:max(4px,env(safe-area-inset-bottom))}
 }
+
+/* 2026-12-20 fix pass: categories fit ≤700px, badges never break mid-word,
+   dense user rows on mobile, compact moderation metrics. */
+.admin-badge{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+@media(max-width:700px){
+ .admin-categories-table{table-layout:fixed;width:100%}
+ .admin-categories-table th:nth-child(4),.admin-categories-table td:nth-child(4){display:none}
+ .admin-categories-table th:nth-child(1),.admin-categories-table td:nth-child(1){width:auto}
+ .admin-categories-table th:nth-child(3),.admin-categories-table td:nth-child(3){width:86px}
+ .admin-categories-table th:nth-child(6),.admin-categories-table td:nth-child(6){width:92px}
+ .admin-categories-table td{padding:8px 6px;overflow:hidden}
+ .admin-categories-table .admin-btn{padding:0 8px;font-size:11.5px;white-space:nowrap}
+ .admin-category-tree-label{min-width:0}
+ .admin-category-tree-label .admin-link-btn{min-width:0;text-align:left}
+ .admin-category-tree-label strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .admin-category-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .admin-category-metrics article{padding:8px;gap:2px}
+ .admin-category-metrics strong{font-size:16px}
+ .admin-users-table.admin-mobile-cards tbody tr{padding:10px 12px;gap:4px}
+ .admin-users-table.admin-mobile-cards tbody td{padding:2px 0!important;font-size:12.5px}
+ .admin-moderation-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .admin-moderation-metrics article{padding:8px}
+ .admin-moderation-metrics strong{font-size:16px}
+ .admin-moderation-entry{flex-wrap:wrap}
+}

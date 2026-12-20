@@ -136,6 +136,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
  const [recelNoticeVisible,setRecelNoticeVisible]=useState(true);
  const [homeNotice,setHomeNotice]=useState<HomeNotice|null>(null);
  const hiddenRevision=useRef<string|null>(null);
+ const summaryEventAt=useRef(0);
  const [headerPinned,setHeaderPinned]=useState(false);
  const [headerPinnedHeight,setHeaderPinnedHeight]=useState(0);
  const stickyAnchorRef=useRef<HTMLSpanElement|null>(null);
@@ -224,7 +225,7 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
   return()=>{cancelled=true;if(suggestionTimer.current)clearTimeout(suggestionTimer.current)};
  },[searchQuery]);
  useEffect(()=>{const sync=(event:Event)=>{const count=Number((event as CustomEvent<number>).detail);if(Number.isFinite(count))setSummary(v=>{const next={...v,unreadNotifications:Math.max(0,count)};headerSummaryCache=next;return next})};window.addEventListener("pa:notification-count",sync);return()=>window.removeEventListener("pa:notification-count",sync)},[]);
- useEffect(()=>{const sync=(event:Event)=>{const detail=(event as CustomEvent<Partial<HeaderSummary>>).detail;if(!detail||typeof detail!=="object")return;setSummary(v=>{const next={...v,...detail,unreadConversations:Math.max(0,Number(detail.unreadConversations??v.unreadConversations)),pendingOffers:Math.max(0,Number(detail.pendingOffers??v.pendingOffers)),unreadNotifications:Math.max(0,Number(detail.unreadNotifications??v.unreadNotifications))};headerSummaryCache=next;return next})};window.addEventListener("pa:message-summary",sync);return()=>window.removeEventListener("pa:message-summary",sync)},[]);
+ useEffect(()=>{const sync=(event:Event)=>{const detail=(event as CustomEvent<Partial<HeaderSummary>>).detail;if(!detail||typeof detail!=="object")return;summaryEventAt.current=Date.now();setSummary(v=>{const next={...v,...detail,unreadConversations:Math.max(0,Number(detail.unreadConversations??v.unreadConversations)),pendingOffers:Math.max(0,Number(detail.pendingOffers??v.pendingOffers)),unreadNotifications:Math.max(0,Number(detail.unreadNotifications??v.unreadNotifications))};headerSummaryCache=next;return next})};window.addEventListener("pa:message-summary",sync);return()=>window.removeEventListener("pa:message-summary",sync)},[]);
  useEffect(()=>{
   let active=true;
   if(initialCategories?.length)headerCategoriesCache=initialCategories;
@@ -239,8 +240,9 @@ export function SiteHeader({initialBrand,initialCategories}:{initialBrand?:Publi
     const payload=await me.value.json() as {user?:{kind?:"PARTICULIER"|"PROFESSIONNEL";email?:string;profile?:{avatarUrl?:string|null;displayName?:string|null}}};
     const nextAccount:HeaderAccountCache={authenticated:true,kind:payload.user?.kind??null,avatarUrl:payload.user?.profile?.avatarUrl??null,name:payload.user?.profile?.displayName?.trim()||payload.user?.email?.split("@")[0]||"Mon compte"};
     headerAccountCache=nextAccount;setAuthenticated(true);setAccountKind(nextAccount.kind);setAccountAvatarUrl(nextAccount.avatarUrl);setAccountName(nextAccount.name);
+    const summaryFetchStartedAt=Date.now();
     const sum=await fetch(`${apiBase()}/account/message-summary`,{credentials:"include"}).catch(()=>null);
-    if(active&&sum?.ok){const nextSummary=await sum.json() as HeaderSummary;headerSummaryCache=nextSummary;setSummary(nextSummary)}
+    if(active&&sum?.ok&&summaryEventAt.current<=summaryFetchStartedAt){const nextSummary=await sum.json() as HeaderSummary;headerSummaryCache=nextSummary;setSummary(nextSummary)}
    }else if(me.status==="fulfilled"&&me.value.status===401){
     headerAccountCache={authenticated:false,kind:null,avatarUrl:null,name:"Mon compte"};setAuthenticated(false);setAccountKind(null);setAccountAvatarUrl(null);setAccountName("Mon compte");
    }
