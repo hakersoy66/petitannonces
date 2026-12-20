@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { AppIcon } from "./app-icon";
 import styles from "./listing-cda-preparation.module.css";
 
 type Operation = 1 | 2 | 3 | 4;
@@ -150,7 +151,7 @@ export function ListingCdaPreparation({ listingId, categorySlug, isProfessional,
 
   return <div className={styles.wrapper}>
     <div className={styles.head}>
-      <div className={styles.icon} aria-hidden="true">🐾</div>
+      <div className={styles.icon} aria-hidden="true"><AppIcon name="paw"/></div>
       <div>
         <span className={styles.eyebrow}>I-CAD · Contrôle des annonces</span>
         <h3>Vérification officielle de l’animal</h3>

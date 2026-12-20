@@ -1,5 +1,6 @@
 'use client';
 import { useCallback,useEffect,useState,type FormEvent,type ChangeEvent } from 'react';
+import { AppIcon } from "../../components/app-icon";
 import styles from './portal.module.css';
 
 type Proposal={id:string;campaignId:string;revision:number;feeMinor:number;deliverables:string;terms:string;status:string;counterFeeMinor:number|null;counterMessage:string|null;expiresAt:string;legalStatus:string;consentAt:string|null};
@@ -69,7 +70,7 @@ export default function PortalClient(){
       <div className={styles.contentGrid}><label>URL du Reel / de la vidéo<input type="url" required value={draft.url} onChange={e=>setDrafts(x=>({...x,[c.id]:{...draft,url:e.target.value}}))} placeholder="https://instagram.com/..."/></label><label>Vues (déclarées)<input type="number" min={0} value={draft.views} onChange={e=>setDrafts(x=>({...x,[c.id]:{...draft,views:e.target.value}}))}/></label><label>J'aime (déclarés)<input type="number" min={0} value={draft.likes} onChange={e=>setDrafts(x=>({...x,[c.id]:{...draft,likes:e.target.value}}))}/></label></div><button type="button" disabled={busy} className={styles.buttonSecondary} onClick={()=>void saveContent(c)}>Enregistrer ma publication</button>
      </div>}
      <FileEvidence campaignId={c.id} done={refresh}/>
-     {!!evidence.length&&<div className={styles.proofList}><strong>Documents transmis</strong>{evidence.map(e=><button type="button" className={styles.proof} onClick={()=>void downloadEvidence(e.id)} key={e.id}>🔒 {e.originalName} · {new Date(e.createdAt).toLocaleDateString('fr-FR')} ↗</button>)}</div>}
+     {!!evidence.length&&<div className={styles.proofList}><strong>Documents transmis</strong>{evidence.map(e=><button type="button" className={styles.proof} onClick={()=>void downloadEvidence(e.id)} key={e.id}><AppIcon name="lock"/> {e.originalName} · {new Date(e.createdAt).toLocaleDateString('fr-FR')} ↗</button>)}</div>}
      {c.paymentReference&&<p className={styles.notice}>Référence de paiement externe : <strong>{c.paymentReference}</strong>. Aucun virement n'est initié depuis cet espace.</p>}
     </section>;
    })}</div>}

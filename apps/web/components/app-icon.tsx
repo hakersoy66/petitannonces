@@ -10,7 +10,7 @@ import {
   faMapLocationDot, faMessage, faPalette, faPhone, faPlus, faRectangleList,
   faRulerCombined, faShareNodes, faShieldHalved, faShirt, faStar,
   faStore, faTruck, faUser, faUserShield, faWallet, faWandMagicSparkles,
-  faScrewdriverWrench, faChildReaching, faCouch, faMotorcycle, faPaw, faWifi, faGripLines, faEllipsisVertical, faXmark,
+  faScrewdriverWrench, faChildReaching, faCouch, faMotorcycle, faPaw, faWifi, faGripLines, faEllipsisVertical, faXmark, faBed, faUsers, faBuilding, faCampground, faPaperclip, faHotel, faCity,
 } from "@fortawesome/free-solid-svg-icons";
 import { faHeart } from "@fortawesome/free-regular-svg-icons";
 
@@ -25,7 +25,7 @@ export type AppIconName =
   | "map" | "message" | "palette" | "phone" | "plus" | "list" | "ruler"
   | "share" | "shield" | "shirt" | "sparkles" | "star" | "store" | "truck"
   | "user" | "user-shield" | "wallet" | "wand" | "tools" | "child" | "couch"
-  | "motorcycle" | "paw" | "wifi" | "grip" | "ellipsis" | "xmark";
+  | "motorcycle" | "paw" | "wifi" | "grip" | "ellipsis" | "xmark" | "bed" | "users" | "building" | "campground" | "paperclip" | "hotel" | "city";
 
 const icons: Record<AppIconName, IconDefinition> = {
   moon: faMoon, sun: faSun, "arrow-left": faArrowLeft, "arrow-right": faArrowRight, "arrow-up": faArrowUp, "alert-triangle": faTriangleExclamation, megaphone: faBullhorn, bell: faBell, bolt: faBolt,
@@ -41,7 +41,7 @@ const icons: Record<AppIconName, IconDefinition> = {
   shirt: faShirt, sparkles: faWandMagicSparkles, star: faStar, store: faStore, truck: faTruck,
   user: faUser, "user-shield": faUserShield, wallet: faWallet, wand: faWandMagicSparkles,
   tools: faScrewdriverWrench, child: faChildReaching, couch: faCouch, motorcycle: faMotorcycle,
-  paw: faPaw, wifi: faWifi, grip: faGripLines, ellipsis: faEllipsisVertical, xmark: faXmark,
+  paw: faPaw, wifi: faWifi, grip: faGripLines, ellipsis: faEllipsisVertical, xmark: faXmark, bed: faBed, users: faUsers, building: faBuilding, campground: faCampground, paperclip: faPaperclip, hotel: faHotel, city: faCity,
 };
 
 export function AppIcon({ name, className, title }: { name: AppIconName; className?: string; title?: string }) {

@@ -230,7 +230,7 @@ export function PwaOnboarding({appLogoUrl}:{appLogoUrl?:string|null}){
           {last&&pushState==="denied"&&<small className="pwa-onboarding-notification-note">Les notifications sont bloquées dans les réglages de votre appareil. Vous pourrez les réactiver plus tard depuis Paramètres.</small>}
           {last&&pushState==="unsupported"&&<small className="pwa-onboarding-notification-note">Les notifications ne sont pas disponibles sur cet appareil.</small>}
         </div>
-        {!last&&<div className="pwa-onboarding-swipe" aria-hidden="true"><span className="pwa-onboarding-swipe-line">←</span><b>☝</b><span>Glissez à gauche ou à droite</span><span className="pwa-onboarding-swipe-line">→</span></div>}
+        {!last&&<div className="pwa-onboarding-swipe" aria-hidden="true"><span className="pwa-onboarding-swipe-line">←</span><b>→</b><span>Glissez à gauche ou à droite</span><span className="pwa-onboarding-swipe-line">→</span></div>}
       </main>
 
       <footer className="pwa-onboarding-footer">

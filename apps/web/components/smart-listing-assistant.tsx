@@ -255,7 +255,7 @@ export function SmartListingAssistant({ categories, onApply }: {
               {candidates.map(candidate => (
                 <button key={candidate.categoryId} type="button" className={styles.smartCandidate} disabled={Boolean(busy)}
                   aria-pressed={selected === candidate.categoryId} onClick={() => chooseCategory(candidate.categoryId)}>
-                  <span>{candidate.categoryName}</span><small>{candidate.matchCount} annonce(s)</small>
+                  <span>{candidate.categoryName}</span><small>{candidate.matchCount} annonce{candidate.matchCount>1?"s":""}</small>
                   <AppIcon name={selected === candidate.categoryId ? "circle-check" : "arrow-right"} />
                 </button>
               ))}

@@ -41,7 +41,7 @@ export default function ProMessages(){const[me,setMe]=useState<Me|null>(null),[r
     }
     return <div id={`pro-message-${m.id}`} key={m.id} className={`${styles.proMessageRow} ${mine?styles.proMessageRowMine:""}`}><div className={styles.proBubble}>
       {m.attachmentUrl&&m.attachmentMime?.startsWith("image/")&&<a href={m.attachmentUrl} target="_blank" rel="noreferrer"><img className={styles.proMessageImage} src={m.attachmentUrl} alt={m.attachmentName??"Photo"}/></a>}
-      {m.attachmentUrl&&!m.attachmentMime?.startsWith("image/")&&<a className={styles.proFileCard} href={m.attachmentUrl} target="_blank" rel="noreferrer">📎 {m.attachmentName??"Pièce jointe"}</a>}
+      {m.attachmentUrl&&!m.attachmentMime?.startsWith("image/")&&<a className={styles.proFileCard} href={m.attachmentUrl} target="_blank" rel="noreferrer"><AppIcon name="paperclip"/> {m.attachmentName??"Pièce jointe"}</a>}
       {m.body&&<p>{m.body}</p>}<small>{new Date(m.createdAt).toLocaleString("fr-FR")}</small>
     </div></div>
   })}
@@ -58,7 +58,7 @@ export default function ProMessages(){const[me,setMe]=useState<Me|null>(null),[r
       </div>
     </div>
     :<form onSubmit={send} className={styles.proComposer}>
-      <label className={styles.proAttach}>📎<input type="file" accept="image/jpeg,image/png,image/webp,image/avif,application/pdf" disabled={uploading||current.blockedByMe||current.blockedMe} onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.currentTarget.value=""}}/></label>
+      <label className={styles.proAttach}><AppIcon name="paperclip"/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif,application/pdf" disabled={uploading||current.blockedByMe||current.blockedMe} onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.currentTarget.value=""}}/></label>
       <textarea className={styles.input} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={current.blockedByMe||current.blockedMe?"Conversation bloquée":"Écrivez votre message…"} maxLength={4000} disabled={current.blockedByMe||current.blockedMe}/>
       <div className={styles.proComposerActionStack}>
         <button type="button" className={styles.proOfferModeButton} onClick={()=>setOfferOpen(true)} disabled={current.blockedByMe||current.blockedMe}><AppIcon name="handshake"/>Faire une offre</button>

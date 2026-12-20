@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppIcon } from "../../components/app-icon";
 import { cookies } from "next/headers";
 import { CheckoutClient, type CheckoutContext } from "./checkout-client";
 import styles from "./page.module.css";
@@ -32,7 +33,7 @@ export default async function CheckoutPage({searchParams}:{searchParams:Promise<
     <main className={styles.checkoutPage}>
       <header className={styles.checkoutHero}>
         <div><p className={styles.eyebrow}>Paiement protégé</p><h1>Finaliser votre achat</h1><p>Adresse, livraison et paiement sécurisé réunis dans un parcours simple.</p></div>
-        <div className={styles.checkoutTrust}><span>🔒 Paiement sécurisé</span><span>✓ Livraison possible</span><span>✓ Protection acheteur</span></div>
+        <div className={styles.checkoutTrust}><span><AppIcon name="lock"/> Paiement sécurisé</span><span>✓ Livraison possible</span><span>✓ Protection acheteur</span></div>
       </header>
       <div className={styles.checkoutProgress}><div className={styles.progressActive}><b>1</b><span>Adresse</span></div><div><b>2</b><span>Livraison</span></div><div><b>3</b><span>Paiement</span></div></div>
       <CheckoutClient listingId={listingId} offerId={offerId} initialContext={checkout.context} initialError={checkout.error}/>
