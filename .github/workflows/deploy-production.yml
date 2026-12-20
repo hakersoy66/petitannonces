@@ -1,4 +1,4 @@
-name: Deploy Production
+name: Deploy Production (disabled - releases go through scripts/agent-release.sh)
 
 on:
   workflow_run:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   current-main:
     if: >-
-      vars.PRODUCTION_DEPLOY_ENABLED == 'true' &&
+      false && vars.PRODUCTION_DEPLOY_ENABLED == 'true' &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository))
