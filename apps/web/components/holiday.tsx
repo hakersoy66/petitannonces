@@ -23,7 +23,7 @@ function Reindeer({ x, delay, lead = false }: { x: number; delay: number; lead?:
     <g transform={`translate(${x} 0)`}>
       <g className={styles.deerBounce} style={{ animationDelay: `${delay}s` }}>
         <g fill="none" stroke="#81502e" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M16 83L7 95L19 105M39 83L34 97L49 101"/>
+          <path className={styles.farLegs} d="M16 76L7 95L19 105M39 76L34 97L49 101"/>
         </g>
         <ellipse cx="27" cy="68" rx="31" ry="15" transform="rotate(-11 27 68)" fill="#b97742"/>
         <path d="M7 67Q-6 69 -9 57Q2 54 7 63" fill="#e8c19c"/>
@@ -34,8 +34,8 @@ function Reindeer({ x, delay, lead = false }: { x: number; delay: number; lead?:
         <path d="M45 44Q48 35 58 38Q64 39 67 46L75 48Q77 54 70 57L57 56Q47 58 43 51Z" fill="#c68a51"/>
         <path d="M61 49Q65 47 74 48L75 53Q70 58 62 56Z" fill="#e3b58a"/>
         <circle cx="61" cy="44" r="1.8" fill="#382922"/>
-        <ellipse cx="74" cy="50" rx="3.7" ry="3" fill={lead ? "#ef354d" : "#503024"}/>
-        <path d="M13 82L26 93L39 88M49 75L60 84L70 79" fill="none" stroke="#a96535" strokeWidth="5.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <ellipse className={lead ? styles.ruby : undefined} cx="74" cy="50" rx="3.7" ry="3" fill={lead ? "#ef354d" : "#503024"}/>
+        <path className={styles.nearLegs} d="M13 76L26 93L39 88M46 72L60 84L70 79" fill="none" stroke="#a96535" strokeWidth="5.8" strokeLinecap="round" strokeLinejoin="round"/>
         <path d="M36 55L45 80M43 58L52 72" fill="none" stroke="#b91c36" strokeWidth="4.8" strokeLinecap="round"/>
         <circle cx="45" cy="76" r="3" fill="#ffdc82"/>
       </g>
@@ -47,6 +47,19 @@ export function SantaFlight() {
   if (!isHolidaySeason()) return null;
   return (
     <div className={styles.santaSky} aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => (
+        <span key={i} className={styles.crystal} style={{left: (i * 43 % 99) + "%", animationDelay: -i * 3.7 + "s", animationDuration: (14 + i % 7) + "s"}}>{i % 3 ? "•" : "❄"}</span>
+      ))}
+      <div className={styles.parcel}>
+        <svg viewBox="0 0 52 74" focusable="false">
+          <path d="M3 26L21 55M49 26L31 55M17 25L24 55M35 25L28 55" stroke="#7186a4" fill="none"/>
+          <path fill="#d92340" d="M2 28C2 -5 50 -5 50 28Q42 22 35 28Q26 22 17 28Q10 22 2 28"/>
+          <path fill="#fff5da" d="M17 28Q17 8 26 3Q35 8 35 28Q26 22 17 28"/>
+          <rect x="14" y="52" width="24" height="20" rx="3" fill="#c92243"/>
+          <path d="M26 52V72M13 57H39" stroke="#ffce50" strokeWidth="5"/>
+          <path d="M26 52C6 52 20 38 26 52C32 38 46 52 26 52" stroke="#ffce50" strokeWidth="2.5" fill="none"/>
+        </svg>
+      </div>
       <div className={styles.santaFlight}>
         <svg className={styles.santaFloat} viewBox="0 0 520 132" focusable="false" xmlns="http://www.w3.org/2000/svg">
           <g className={styles.magicTrail} fill="#f5bd48">
@@ -173,6 +186,9 @@ export function HolidayGiftStrip() {
   if (!isHolidaySeason()) return null;
   return (
     <section className={styles.giftStrip} aria-label="Idées cadeaux">
+      <span className={styles.garland} aria-hidden="true">
+        {Array.from({length: 16}, (_, i) => <i key={i} style={{animationDelay: -i * .71 + "s"}}/>)}
+      </span>
       <span className={styles.giftStripTitle}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="8" width="18" height="4" rx="1" />
