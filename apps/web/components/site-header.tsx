@@ -9,7 +9,8 @@ import { HomeV2Search } from "./home-v2-search";
 import { lockBodyScroll } from "../lib/body-scroll-lock";
 import { navigateApp } from "../lib/app-navigation";
 import noticeStyles from "./recel-notice.module.css";
-import {SantaHat,holidayStyles} from "./holiday";
+import {SantaHat} from "./holiday";
+import holidayStyles from "./holiday.module.css";
 
 type Category={id:string;name:string;slug:string;domain:string;children?:Category[]};
 type HomeNotice={enabled:boolean;revision:string;content:{title:string;message:string;links:{label:string;href:string}[]}};

@@ -43,6 +43,7 @@ const DEFAULT_SITE = {
   maintenanceMode: false,
   allowRegistrations: true,
   moderationRequired: true,
+  holidayMode: "auto",
   watermarkEnabled: true,
   watermarkReinforced: false,
   watermarkOpacity: 0.88,
@@ -90,6 +91,7 @@ const siteSchema = z.object({
   maintenanceMode: z.boolean(),
   allowRegistrations: z.boolean(),
   moderationRequired: z.boolean(),
+  holidayMode: z.enum(["auto","on","off"]).default("auto"),
   watermarkEnabled: z.boolean(),
   watermarkReinforced: z.boolean(),
   watermarkOpacity: z.number().min(0.35).max(1),
@@ -389,7 +391,7 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     return reply.send({ site: {
       siteName: site.siteName, tagline: site.tagline, logoUrl: site.logoUrl, mobileLogoUrl: site.mobileLogoUrl, pwaIconUrl: site.pwaIconUrl, pwaIcon180Url: site.pwaIcon180Url, pwaIcon192Url: site.pwaIcon192Url, pwaIcon512Url: site.pwaIcon512Url, appLogoUrl: site.appLogoUrl, footerLogoUrl: site.footerLogoUrl, faviconUrl: site.faviconUrl,
       ogImageUrl: site.ogImageUrl, accentColor: site.accentColor, maintenanceMode: site.maintenanceMode,
-      allowRegistrations: site.allowRegistrations, watermarkEnabled: site.watermarkEnabled, watermarkReinforced: site.watermarkReinforced, watermarkOpacity: site.watermarkOpacity, seoTitle: site.seoTitle, seoDescription: site.seoDescription,
+      holidayMode: site.holidayMode, allowRegistrations: site.allowRegistrations, watermarkEnabled: site.watermarkEnabled, watermarkReinforced: site.watermarkReinforced, watermarkOpacity: site.watermarkOpacity, seoTitle: site.seoTitle, seoDescription: site.seoDescription,
       heroTitleLine1: site.heroTitleLine1, heroTitleLine2: site.heroTitleLine2, heroLead: site.heroLead,
       navigationCategorySlugs: site.navigationCategorySlugs, footerDescription: site.footerDescription, footerGroups: site.footerGroups, homeSections: site.homeSections,
     }});
@@ -398,7 +400,7 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
   app.get("/public/maintenance-status", async (_request, reply) => {
     reply.header("Cache-Control", "no-store, max-age=0");
     const site = await loadSiteSetting().catch(() => siteSchema.parse(DEFAULT_SITE));
-    return reply.send({ maintenanceMode: site.maintenanceMode, siteName: site.siteName, accentColor: site.accentColor, logoUrl: site.logoUrl });
+    return reply.send({ holidayMode: site.holidayMode, maintenanceMode: site.maintenanceMode, siteName: site.siteName, accentColor: site.accentColor, logoUrl: site.logoUrl });
   });
 
   app.get("/admin/settings/site", { preHandler: requireAdminRoles([...SITE_ADMIN]) }, async (_request, reply) => {
@@ -418,6 +420,9 @@ export async function registerAdminControlRoutes(app: FastifyInstance) {
     const parsed = siteSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid_site_settings", details: parsed.error.flatten() });
     const actor = await currentAdminId(request);
+    if (!Object.prototype.hasOwnProperty.call(request.body, "holidayMode")) {
+      parsed.data.holidayMode = (await loadSiteSetting()).holidayMode;
+    }
     await saveSiteSetting(parsed.data, actor);
     await audit(actor, "SITE_SETTINGS_UPDATED", "SITE_SETTINGS", "site.settings", { fields: Object.keys(parsed.data) });
     return reply.send({ saved: true, site: parsed.data });

@@ -6,7 +6,8 @@ import {AppIcon} from "../../components/app-icon";
 import {trackSiteConversion} from "../../components/site-telemetry";
 import {getRegistrationAttribution} from "../../components/registration-attribution";
 import styles from "../auth.module.css";
-import {AuthHolidayDecor,holidayStyles} from "../../components/holiday";
+import {AuthHolidayDecor} from "../../components/holiday";
+import holidayStyles from "../../components/holiday.module.css";
 
 type Kind="PARTICULIER"|"PROFESSIONNEL";
 type Company={legalName?:string;tradeName?:string|null;siren?:string;siret?:string;nafCode?:string|null;legalFormCode?:string|null;headquartersAddress?:string|null;headquartersCity?:string|null;headquartersPostalCode?:string|null;active?:boolean};

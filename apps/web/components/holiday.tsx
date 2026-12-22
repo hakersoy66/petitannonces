@@ -1,11 +1,45 @@
-import type { CSSProperties } from "react";
+"use client";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { HolidayMode } from "../lib/holiday";
 import { isHolidaySeason } from "../lib/holiday";
 import styles from "./holiday.module.css";
 
-export { isHolidaySeason };
+const HolidayContext = createContext(false);
+
+export function HolidayProvider({ initial, children }: { initial: boolean; children: ReactNode }) {
+  const [enabled, setEnabled] = useState(initial);
+  useEffect(() => {
+    let current: AbortController | undefined;
+    async function refresh() {
+      if (document.hidden) return;
+      current?.abort();
+      const request = current = new AbortController();
+      try {
+        const response = await fetch("/api/public/maintenance-status", {cache:"no-store", signal:request.signal});
+        if (!response.ok) return;
+        const mode: HolidayMode = (await response.json()).holidayMode;
+        if (!request.signal.aborted && ["on","off","auto"].includes(mode)) setEnabled(isHolidaySeason(mode));
+      } catch { /* Keep the last known setting while offline. */ }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      current?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  return <HolidayContext.Provider value={enabled}>{children}</HolidayContext.Provider>;
+}
+
+export function HolidayGreeting() {
+  if (!useContext(HolidayContext)) return null;
+  return <span className={styles.footerGreeting}><SnowflakeIcon/>Joyeuses fêtes !</span>;
+}
 
 export function SantaHat({ className = "" }: { className?: string }) {
-  if (!isHolidaySeason()) return null;
+  if (!useContext(HolidayContext)) return null;
   return (
     <svg className={`${styles.santaHat} ${className}`} viewBox="0 0 42 32" aria-hidden="true" focusable="false">
       <path d="M5 25C7 17 10 5 20 3C30 1 36 7 37 15L30 16C27 10 24 11 22 17L24 25Z" fill="#d92e3d" stroke="#ad2033" strokeWidth="1.1" strokeLinejoin="round"/>
@@ -44,7 +78,7 @@ function Reindeer({ x, delay, lead = false }: { x: number; delay: number; lead?:
 }
 
 export function SantaFlight() {
-  if (!isHolidaySeason()) return null;
+  if (!useContext(HolidayContext)) return null;
   return (
     <div className={styles.santaSky} aria-hidden="true">
       {Array.from({ length: 14 }, (_, i) => (
@@ -103,7 +137,7 @@ export function SantaFlight() {
 }
 
 export function SnowflakeIcon({ className = "" }: { className?: string }) {
-  if (!isHolidaySeason()) return null;
+  if (!useContext(HolidayContext)) return null;
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" focusable="false">
       <path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5" />
@@ -121,7 +155,7 @@ const FLAKES = Array.from({ length: 34 }, (_, i) => ({
 }));
 
 export function Snowfall({ fall = 320, className = "" }: { fall?: number; className?: string }) {
-  if (!isHolidaySeason()) return null;
+  if (!useContext(HolidayContext)) return null;
   return (
     <span className={`${styles.snowfall} ${className}`} aria-hidden="true">
       {FLAKES.map((f, i) => (
@@ -147,7 +181,7 @@ export function Snowfall({ fall = 320, className = "" }: { fall?: number; classN
 }
 
 export function AuthHolidayDecor() {
-  if (!isHolidaySeason()) return null;
+  if (!useContext(HolidayContext)) return null;
   return (
     <>
       <Snowfall fall={340} className={styles.authSnow} />
@@ -183,7 +217,7 @@ const GIFT_LINKS: [string, string][] = [
 ];
 
 export function HolidayGiftStrip() {
-  if (!isHolidaySeason()) return null;
+  if (!useContext(HolidayContext)) return null;
   return (
     <section className={styles.giftStrip} aria-label="Idées cadeaux">
       <span className={styles.garland} aria-hidden="true">
@@ -204,5 +238,3 @@ export function HolidayGiftStrip() {
     </section>
   );
 }
-
-export { styles as holidayStyles };

@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { LoginForm } from "../../components/login-form";
 import { AppIcon, type AppIconName } from "../../components/app-icon";
 import styles from "../auth.module.css";
-import {AuthHolidayDecor,holidayStyles} from "../../components/holiday";
+import {AuthHolidayDecor} from "../../components/holiday";
+import holidayStyles from "../../components/holiday.module.css";
 
 export const metadata:Metadata={title:{absolute:"Connexion | Petit Annonces"},description:"Connectez-vous à votre compte Petit Annonces."};
 
