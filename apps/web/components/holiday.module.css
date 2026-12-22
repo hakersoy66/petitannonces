@@ -1,10 +1,23 @@
 /* Seasonal dressing (auto-off after 2027-01-06 via lib/holiday.ts) */
 .logoWrap{position:relative;display:inline-flex;align-items:center;line-height:0;overflow:visible}
-.santaHat{padding:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;position:absolute;top:-6px;left:1px;width:23px!important;height:18px!important;max-width:none;transform:rotate(-12deg);pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1px rgba(16,39,71,.35))}
-.santaHatSmall{top:-5px;left:-2px;width:19px!important;height:15px!important}
-.footerHat{top:-7px;left:0}
-.tileIconWrap{position:relative;display:inline-flex;line-height:0}
-.tileHat{top:-9px;right:-11px;left:auto;width:24px!important;height:18px!important;transform:rotate(14deg)}
+.santaHat{padding:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;position:absolute;top:-15px;left:-1px;width:28px!important;height:21.34px!important;max-width:none;transform:rotate(-9deg);transform-origin:36% 84%;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1px rgba(16,39,71,.28))}
+.santaHatSmall{top:-10px;left:-1px;width:20px!important;height:15.24px!important}
+.logoWrap .footerHat{top:-14px;left:-1px;width:27px!important;height:20.57px!important}
+.tileIconWrap{position:relative;display:inline-flex;line-height:0;overflow:visible}
+/* The football sits inside a padded icon tile; fit the brim to the actual ball. */
+.tileIconWrap .tileHat{top:-10px;left:12px;right:auto;width:32px!important;height:24.38px!important;transform:rotate(-12deg)}
+:global(html[data-pa-home-theme="dark"]) :global(.pa-demo-home.pa-demo-surface .tile) .tileIconWrap .tileHat{background:transparent!important}
+.santaSky{position:fixed;inset:clamp(112px,22vh,230px) 0 auto;height:clamp(70px,12vw,122px);overflow:hidden;pointer-events:none;z-index:25}
+.santaFlight{position:absolute;top:3px;left:0;width:clamp(276px,38vw,460px);animation:paSantaFlight 32s linear 1.4s infinite;transform:translate3d(-105%,0,0);will-change:transform}
+.santaFloat{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 2px 2px rgba(46,27,19,.14));animation:paSantaFloat 2.8s ease-in-out infinite}
+.deerBounce{animation:paDeerLeap .85s ease-in-out infinite}
+.magicTrail{animation:paTwinkle 1.3s ease-in-out infinite;transform-origin:50px 85px}
+@keyframes paSantaFlight{0%{transform:translate3d(-105%,0,0);visibility:visible}34%{transform:translate3d(100vw,0,0);visibility:visible}35%,100%{transform:translate3d(100vw,0,0);visibility:hidden}}
+@keyframes paSantaFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes paDeerLeap{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes paTwinkle{0%,100%{opacity:.65}50%{opacity:1}}
+@media(max-width:720px){.logoWrap>.santaHat:not(.footerHat){top:-6px;left:-1px;width:19px!important;height:14.48px!important}.tileIconWrap .tileHat{top:-9px;left:8px;width:25px!important;height:19.05px!important}.santaSky{top:clamp(132px,23vh,186px);height:84px}}
+@media(max-width:360px){.logoWrap>.santaHat:not(.footerHat){top:-5px;width:17px!important;height:12.95px!important}}
 .snowfall{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
 .flake{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:0;animation-name:paSnowFall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform,opacity}
 @keyframes paSnowFall{0%{transform:translate3d(0,-12px,0);opacity:0}8%{opacity:var(--flake-opacity,.75)}92%{opacity:var(--flake-opacity,.75)}100%{transform:translate3d(var(--flake-drift,18px),var(--flake-fall,320px),0);opacity:0}}
@@ -15,7 +28,7 @@
 :global(html[data-pa-home-theme="dark"]) .authSnow .flake{background:#fff}
 .snowCap{position:absolute;top:-3px;left:14px;right:14px;height:7px;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#fff,#e6f0fd);box-shadow:0 1px 0 #d7e6f8;pointer-events:none;z-index:3}
 .snowman{position:absolute;top:-34px;right:10px;width:52px;height:64px;pointer-events:none;z-index:3;filter:drop-shadow(0 2px 3px rgba(16,39,71,.14))}
-@media(max-width:700px){.snowman{width:42px;height:52px;top:-28px;right:6px}.santaHat{width:20px!important;height:16px!important;top:-5px}.tileHat{width:23px!important;height:17px!important;top:-8px}.giftStrip{flex-direction:column;align-items:stretch}.giftChips{width:100%}.giftChips a{flex:1 1 30%}}
+@media(max-width:700px){.snowman{width:42px;height:52px;top:-28px;right:6px}.giftStrip{flex-direction:column;align-items:stretch}.giftChips{width:100%}.giftChips a{flex:1 1 30%}}
 .searchFlake{width:11px;height:11px;margin-right:2px;opacity:.9;flex:0 0 auto}
 .giftStrip{margin:14px 0 2px;padding:12px 14px;border:1px solid #dbe7f7;border-radius:14px;background:linear-gradient(115deg,#f2f7ff,#fff7f2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .giftStripTitle{display:flex;align-items:center;gap:8px;font-weight:800;color:#123c89;font-size:15px;white-space:nowrap}
@@ -28,4 +41,4 @@
 :global(html[data-pa-home-theme="dark"]) .giftChips a{background:#16294a;border-color:#2c4a7d;color:#bcd7fb}
 .footerGreeting{display:inline-flex;align-items:center;gap:6px;font-weight:650}
 .footerGreeting svg{width:14px;height:14px;color:#f2b8b5}
-@media(prefers-reduced-motion:reduce){.flake{display:none}.giftChips a{transition:none}.giftChips a:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.flake,.santaSky{display:none}.giftChips a{transition:none}.giftChips a:hover{transform:none}}
