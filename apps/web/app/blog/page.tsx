@@ -24,6 +24,8 @@ const guides=[
   {href:"/blog/acheter-velo-electrique-occasion",eyebrow:"Vélos",title:"Acheter un vélo électrique d’occasion",text:"Batterie, moteur, facture et essai : les vérifications avant d’acheter."},
   {href:"/blog/dossier-location-appartement",eyebrow:"Immobilier",title:"Dossier de location : préparer sa candidature",text:"Pièces, garant, revenus et protection de vos documents."},
   {href:"/blog/vendre-vetements-occasion",eyebrow:"Mode",title:"Vendre ses vêtements d’occasion",text:"Photos, tailles, mesures et prix pour vendre plus vite."},
+  {href:"/blog/acheter-moto-occasion",eyebrow:"Motos",title:"Acheter une moto d’occasion",text:"Permis, état, documents et essai : les vérifications avant l’achat."},
+  {href:"/blog/acheter-ordinateur-portable-occasion",eyebrow:"High-tech",title:"Acheter un ordinateur portable d’occasion",text:"Écran, batterie, performances et stockage : quoi vérifier avant de payer."},
   {href:"/vendre-voiture",eyebrow:"Automobile",title:"Vendre une voiture d’occasion",text:"Le parcours dédié à la vente automobile et les informations à préparer avant publication."},
   {href:"/observatoire",eyebrow:"Données",title:"Observatoire des petites annonces",text:"Villes les plus actives, catégories, nouvelles publications et données agrégées du catalogue."}
 ];

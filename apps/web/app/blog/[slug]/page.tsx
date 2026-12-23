@@ -160,7 +160,37 @@ const GUIDES:Record<string,Guide>={
   links:[{href:"/categorie/mode",label:"Mode d’occasion"},{href:"/deposer-annonce-gratuite",label:"Déposer une annonce gratuite"},{href:"/blog/rediger-annonce-efficace",label:"Rédiger une annonce efficace"}],
   faq:[{q:"Faut-il vendre en lot ou à l’unité ?",a:"Les pièces de marque se vendent souvent mieux à l’unité; les lots conviennent aux basiques et aux vêtements d’enfant."},{q:"Comment décrire un défaut sans faire fuir ?",a:"Soyez précis et photographiez-le : la transparence rassure et évite les litiges après réception."}]
  }
-
+,
+ "acheter-moto-occasion":{
+  title:"Acheter une moto d’occasion : les vérifications avant l’achat",
+  description:"Permis, kilométrage, entretien, documents et essai : la checklist pour acheter une moto d’occasion entre particuliers en sécurité.",
+  eyebrow:"Motos",
+  intro:"Une moto d’occasion se choisit autant sur son état mécanique que sur ses documents. Prendre le temps de vérifier le deux-roues, son historique et la cohérence du prix évite les mauvaises surprises après l’achat.",
+  sections:[
+   {title:"1. Vérifier que votre permis correspond à la moto",body:"Avant même de contacter le vendeur, vérifiez que votre catégorie de permis autorise la conduite du modèle visé, notamment selon sa puissance et sa cylindrée. Un bridage ou une version différente peut changer la catégorie applicable : demandez les précisions utiles au vendeur et vérifiez les informations sur la carte grise.",bullets:["Catégorie de permis adaptée au modèle","Puissance réelle et bridage éventuel","Carte grise cohérente avec l’annonce"]},
+   {title:"2. Examiner l’état général et les signes d’usure",body:"Observez le cadre, la fourche, les pneus, la chaîne ou la courroie, les freins et les éventuelles traces de chute. Des éléments d’usure importants doivent être pris en compte dans le prix, car leur remplacement s’ajoute au coût d’achat."},
+   {title:"3. Contrôler les documents et l’entretien",body:"Demandez la carte grise, les factures d’entretien disponibles et, lorsque le véhicule y est soumis, les éléments relatifs au contrôle technique. Un historique suivi et des documents cohérents avec le kilométrage annoncé rassurent sur l’origine de la moto."},
+   {title:"4. Essayer la moto dans de bonnes conditions",body:"Si vous êtes titulaire du permis adapté et avec l’accord du vendeur, essayez la moto pour vérifier le démarrage, la boîte de vitesses, le freinage et la tenue de route. Restez prudent lors de l’essai et ne forcez jamais une situation qui vous semble risquée."},
+   {title:"5. Comparer le prix et prévoir le coût total",body:"Comparez des modèles équivalents en année, kilométrage, cylindrée et état. Pensez aussi aux frais à prévoir après l’achat : équipement, assurance, immatriculation et entretien courant. Le prix affiché ne représente qu’une partie du budget total."}
+  ],
+  links:[{href:"/categorie/motos",label:"Motos d’occasion"},{href:"/categorie/vehicules",label:"Véhicules d’occasion"},{href:"/blog/acheter-occasion-securite",label:"Acheter d’occasion en sécurité"},{href:"/blog/fixer-prix-objet-occasion",label:"Comparer les prix"}],
+  faq:[{q:"Faut-il essayer une moto d’occasion avant de l’acheter ?",a:"Oui, lorsque vous avez le permis adapté et l’accord du vendeur. L’essai permet de vérifier le démarrage, le freinage et le comportement général."},{q:"Quels documents demander pour une moto d’occasion ?",a:"La carte grise, les factures d’entretien disponibles et tout document permettant de confirmer l’historique et la cohérence du kilométrage."}]
+ },
+ "acheter-ordinateur-portable-occasion":{
+  title:"Acheter un ordinateur portable d’occasion : quoi vérifier ?",
+  description:"Écran, batterie, performances, stockage et accessoires : les vérifications essentielles avant d’acheter un ordinateur portable d’occasion.",
+  eyebrow:"High-tech",
+  intro:"Un ordinateur portable d’occasion peut suffire pour la bureautique, les études ou le travail, à condition de vérifier son état réel, ses performances et l’état de sa batterie avant de payer.",
+  sections:[
+   {title:"1. Définir votre usage avant de comparer",body:"Bureautique, navigation, études, retouche photo ou jeux n’exigent pas les mêmes performances. Notez les caractéristiques qui comptent pour vous : taille d’écran, mémoire, stockage, processeur et poids si vous devez le transporter souvent.",bullets:["Usage principal : bureautique, études ou création","Taille et résolution de l’écran souhaitées","Mémoire et capacité de stockage nécessaires"]},
+   {title:"2. Tester l’écran, le clavier et la connectique",body:"Allumez l’ordinateur et vérifiez l’écran (pixels, luminosité, charnières), toutes les touches du clavier, le pavé tactile, la webcam, le son et les ports que vous utiliserez. Un port ou une touche défaillante peut rendre l’usage quotidien pénible."},
+   {title:"3. Vérifier la batterie et le stockage",body:"Demandez l’autonomie constatée et, si le système le permet, l’état de santé de la batterie. Contrôlez aussi la capacité réelle du disque et son type : un stockage presque plein ou très lent doit être pris en compte dans votre décision et dans le prix."},
+   {title:"4. Contrôler la réinitialisation et les accessoires",body:"L’ordinateur doit être réinitialisé et dissocié du compte de l’ancien propriétaire avant la remise. Vérifiez que le chargeur d’origine ou un chargeur compatible est inclus et que le système peut être activé et mis à jour normalement."},
+   {title:"5. Comparer le prix à configuration égale",body:"Comparez uniquement des modèles proches en génération, mémoire, stockage et état. Un prix bas peut s’expliquer par une batterie usée ou une configuration plus ancienne : assurez-vous de comparer ce qui est réellement comparable."}
+  ],
+  links:[{href:"/categorie/ordinateurs-portables",label:"Ordinateurs portables d’occasion"},{href:"/categorie/high-tech",label:"High-tech d’occasion"},{href:"/blog/acheter-smartphone-occasion",label:"Acheter un smartphone d’occasion"},{href:"/blog/acheter-occasion-securite",label:"Acheter d’occasion en sécurité"}],
+  faq:[{q:"Quelle est la vérification la plus importante sur un portable d’occasion ?",a:"L’état de la batterie, le bon fonctionnement de l’écran et du clavier, ainsi que la réinitialisation complète de l’appareil avant la remise."},{q:"Faut-il demander le chargeur d’origine ?",a:"C’est préférable. À défaut, vérifiez qu’un chargeur compatible adapté au modèle est fourni et fonctionne correctement."}]
+ }
 };
 
 function safe(value:unknown){return JSON.stringify(value).replace(/</g,"\\u003c")}
