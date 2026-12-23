@@ -1,5 +1,6 @@
 "use client";
 import{useEffect,useMemo,useState}from"react";
+import AdminSectionTabs from "../../../components/admin-section-tabs";
 
 type Signal={code:string;weight:number;detail:string};
 type RiskItem={userId:string;score:number;level:"LOW"|"MEDIUM"|"HIGH"|"CRITICAL";signals:Signal[];messagingRestrictedUntil:string|null;offerRestrictedUntil:string|null;reviewRequired:boolean;commerceReviewRequired:boolean;lastEventAt:string|null;assessedAt:string;email:string;kind:string;status:string;createdAt:string;name:string;eventCount30d:number};
@@ -41,7 +42,7 @@ export default function RiskClient(){
   setMsg({ok:r.ok,text:r.ok?(action==="APPROVE"?"Vérification validée.":"Transaction refusée après vérification."):"Impossible d’enregistrer la décision."});
   if(r.ok)await load();
  }
- return <>
+ return <div id="risk-sections">
   <div className="admin-page-head"><div><p>Sécurité</p><h1>Centre de risque</h1><span className="subtitle">Détection antifraude, restrictions comportementales et contrôle des transactions avant paiement ou versement.</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><select className="admin-select" value={level} onChange={e=>setLevel(e.target.value)}><option value="">Tous les niveaux</option><option value="CRITICAL">Critique</option><option value="HIGH">Élevé</option><option value="MEDIUM">Moyen</option><option value="LOW">Faible</option></select><button type="button" className="admin-btn" onClick={()=>void load()} disabled={busy}>Actualiser</button></div></div>
   {msg&&<div className={`admin-flash ${msg.ok?"ok":"err"}`}>{msg.text}</div>}
   <div className="admin-grid admin-kpis">
@@ -51,7 +52,7 @@ export default function RiskClient(){
    <article className="admin-card admin-kpi"><small>Restrictions actives</small><strong>{data.restricted}</strong><p>messages ou offres limités</p></article>
   </div>
 
-  <section className="admin-card admin-section" style={{marginTop:18}}>
+  <AdminSectionTabs targetId="risk-sections"/><section data-admin-tab="Vérifications de transaction" className="admin-card admin-section admin-mt-18">
    <div className="admin-section-head"><div><h2>Vérifications de transaction</h2><p>Les paiements critiques attendent une validation. Les ventes à risque ou les nouvelles ventes de valeur élevée peuvent être payées, mais le versement du vendeur reste retenu jusqu’à validation.</p></div><select className="admin-select" value={orderState} onChange={e=>setOrderState(e.target.value as typeof orderState)}><option value="all">Toutes</option><option value="payment">Paiement à vérifier</option><option value="payout">Versement à vérifier</option></select></div>
    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Commande</th><th>Acheteur / vendeur</th><th>Risque</th><th>Contrôles</th><th>Signaux</th><th>Décision</th></tr></thead><tbody>
     {orders.items.map(item=><tr key={item.orderId}>
@@ -66,12 +67,12 @@ export default function RiskClient(){
    </tbody></table></div>
   </section>
 
-  <section className="admin-card admin-section" style={{marginTop:18}}>
+  <section data-admin-tab="Profils évalués" className="admin-card admin-section admin-mt-18">
    <div className="admin-section-head"><div><h2>Profils évalués</h2><p>Le score combine les signaux observés par le système, les signalements, blocages, litiges et risques liés aux annonces. Les plaintes seules ne déclenchent pas une restriction automatique.</p></div></div>
    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Utilisateur</th><th>Risque</th><th>Signaux</th><th>Restrictions</th><th>Activité</th><th>Actions</th></tr></thead><tbody>
     {data.items.map(item=><tr key={item.userId}><td><strong>{item.name}</strong><br/><small>{item.email}</small><br/><small>{item.kind} · inscrit {new Date(item.createdAt).toLocaleDateString("fr-FR")}</small></td><td><span className={`admin-badge ${badge(item.level)}`}>{label[item.level]} · {item.score}/100</span>{item.reviewRequired&&<><br/><small>Examen requis</small></>}{item.commerceReviewRequired&&<><br/><small>Commerce à vérifier</small></>}</td><td>{item.signals?.length?<div style={{display:"grid",gap:4}}>{item.signals.slice(0,4).map(s=><small key={s.code}><strong>+{s.weight}</strong> {s.detail}</small>)}{item.signals.length>4&&<small>+ {item.signals.length-4} autre{(item.signals.length-4)>1?"s":""} signal{(item.signals.length-4)>1?"aux":""}</small>}</div>:<small>Aucun signal actif</small>}</td><td>{restricted(item)?<><span className="admin-badge orange">Limité</span><br/><small>Messages : {fmt(item.messagingRestrictedUntil)}</small><br/><small>Offres : {fmt(item.offerRestrictedUntil)}</small></>:<span className="admin-badge green">Libre</span>}</td><td><strong>{item.eventCount30d??0}</strong> événement{(item.eventCount30d??0)>1?"s":""} / 30 j<br/><small>Évalué : {fmt(item.assessedAt)}</small></td><td><div style={{display:"flex",gap:6,flexWrap:"wrap"}}><button type="button" className="admin-btn" onClick={()=>void refresh(item.userId)}>Recalculer</button><button type="button" className="admin-btn" onClick={()=>void restrict(item.userId,2)}>Limiter 2 h</button><button type="button" className="admin-btn" onClick={()=>void restrict(item.userId,24)}>Limiter 24 h</button>{restricted(item)&&<button type="button" className="admin-btn" onClick={()=>void restrict(item.userId,0)}>Lever</button>}<a className="admin-btn" href={`/users/${item.userId}`}>Utilisateur</a></div></td></tr>)}
     {!data.items.length&&<tr><td colSpan={6}><div className="admin-empty">{busy?"Chargement…":"Aucun profil dans cette vue."}</div></td></tr>}
    </tbody></table></div>
   </section>
- </>
+ </div>
 }

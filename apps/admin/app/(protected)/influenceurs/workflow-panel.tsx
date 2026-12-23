@@ -8,7 +8,7 @@ type Event={campaignId:string;action:string;actorKind:string;createdAt:string};
 type Repo={partners:Partner[];campaigns:Campaign[]};
 type Workflow={proposals:Proposal[];evidence:Evidence[];events:Event[]};
 const button:CSSProperties={padding:'10px 15px',fontWeight:800,border:'1px solid #d2d5ea',background:'#fff',color:'#4b4391',borderRadius:9,cursor:'pointer'};
-const primary:CSSProperties={...button,background:'#5b4cf0',borderColor:'#5b4cf0',color:'#fff'};
+const primary:CSSProperties={...button,background:'#2563eb',borderColor:'#2563eb',color:'#fff'};
 const area:CSSProperties={width:'100%',padding:'10px 12px',border:'1px solid #d3d7e7',borderRadius:8,color:'#1b2440',background:'#fff',minWidth:0};
 const eur=(n:number)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n||0)/100);
 const DEFAULT_TERMS=`ANNONCEUR : Hakan ERSOY EI, éditeur de PetitAnnonces.fr, 16 rue de la Libération, 42150 La Ricamarie, France. SIREN 813 061 256. Contact : info@petitannonces.fr. Résidence fiscale : France.
@@ -53,7 +53,7 @@ export default function WorkflowPanel(){
    const proofs=workflow.evidence.filter(e=>e.campaignId===p.campaignId);
    const campaign=repo.campaigns.find(c=>c.id===p.campaignId);
    return <article key={p.id} style={{border:'1px solid #e0e3ee',borderRadius:12,padding:16,display:'grid',gap:11}}>
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'start',gap:12,flexWrap:'wrap'}}><div><strong>{p.campaignTitle}</strong><small style={{color:'#758098',display:'block'}}>@{p.handle} · v{p.revision} · {eur(p.feeMinor)}</small></div><span style={{fontSize:12,color:'#5b4cf0',fontWeight:800}}>{p.status} / {p.legalStatus}</span></div>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'start',gap:12,flexWrap:'wrap'}}><div><strong>{p.campaignTitle}</strong><small style={{color:'#758098',display:'block'}}>@{p.handle} · v{p.revision} · {eur(p.feeMinor)}</small></div><span style={{fontSize:12,color:'#2563eb',fontWeight:800}}>{p.status} / {p.legalStatus}</span></div>
     {p.status==='COUNTERED'&&<p style={{color:'#654fb6',fontSize:13}}>Contre-proposition : <strong>{eur(p.counterFeeMinor??0)}</strong> — {p.counterMessage}. Utilisez le formulaire ci-dessus pour envoyer une nouvelle offre.</p>}
     {p.status==='ACCEPTED'&&<div style={{fontSize:12,color:'#586377',lineHeight:1.6}}><div>Identité déclarée : <strong>{p.identityName}</strong>, {p.identityAddress}; résidence fiscale : {p.taxResidence}</div><div>Empreinte d’acceptation : <code>{p.consentDigest?.slice(0,16)}…</code> · <a href={'/api/admin/influencer-proposals/'+p.id+'/receipt'} target='_blank' rel='noopener noreferrer'>Télécharger l’attestation ↗</a></div><div>Revue juridique : <b>{p.legalStatus}</b>{p.legalStatus==='NEEDS_FORMAL_SIGNATURE'?' — document formel signé nécessaire, avec contrôle manuel.':''}</div></div>}
     <div style={{display:'grid',gap:6}}>{proofs.map(e=><button type="button" key={e.id} onClick={()=>void download(e.id)} style={{...button,textAlign:'left',fontSize:12,padding:'8px 11px'}}>🔒 {e.kind} : {e.originalName} ↗</button>)}{!proofs.length&&<small style={{color:'#758098'}}>Aucun justificatif transmis.</small>}</div>

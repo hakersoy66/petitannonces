@@ -109,7 +109,7 @@ export default function UsersClient(){
      <tbody>
       {rows.map(u=>{
        const fullName=u.displayName||[u.firstName,u.lastName].filter(Boolean).join(" ")||"Sans nom";
-       return <tr key={u.id}>
+       return <tr key={u.id} className="admin-row-clickable" onClick={e=>{if((e.target as HTMLElement).closest("button,a,details,input,label,summary,select,textarea"))return;setPreview(u)}}>
         <td data-label="Utilisateur" data-mobile-primary>
          <button type="button" className="admin-identity-cell admin-listing-preview-link" onClick={()=>setPreview(u)}>
           <span className="admin-identity-avatar">{fullName.slice(0,2).toUpperCase()}</span>
@@ -139,7 +139,7 @@ export default function UsersClient(){
          </details>
         </td>
         <td data-label="Actions" data-mobile-actions>
-         <div className="admin-direct-actions"><button type="button" className="admin-btn" onClick={()=>setPreview(u)}><AdminIcon name="users"/>Aperçu</button>{canManage&&<button type="button" className="admin-btn" onClick={()=>openEdit(u)}><AdminIcon name="edit"/>Modifier</button>}{canManage&&u.id!==actorId&&!u.roles.includes("SUPER_ADMIN")&&u.status!=="DELETED"&&(u.status==="SUSPENDED"?<button type="button" className="admin-btn success" onClick={()=>openStatus(u,"ACTIVE")}>Réactiver le compte</button>:<button type="button" className="admin-btn danger-solid" onClick={()=>openStatus(u,"SUSPENDED")}>Bloquer l’utilisateur</button>)}<details className="admin-popover admin-action-popover">
+         <div className="admin-direct-actions">{canManage&&<button type="button" className="admin-btn" onClick={()=>openEdit(u)}><AdminIcon name="edit"/>Modifier</button>}{canManage&&u.id!==actorId&&!u.roles.includes("SUPER_ADMIN")&&u.status!=="DELETED"&&(u.status==="SUSPENDED"?<button type="button" className="admin-btn success" onClick={()=>openStatus(u,"ACTIVE")}>Réactiver le compte</button>:<button type="button" className="admin-btn danger-solid" onClick={()=>openStatus(u,"SUSPENDED")}>Bloquer l’utilisateur</button>)}<details className="admin-popover admin-action-popover">
           <summary className="admin-icon-button" aria-label="Actions utilisateur">•••</summary>
           <div className="admin-popover-panel admin-action-panel">
            <a href={`/users/${u.id}`} onClick={closeMenus}><AdminIcon name="users"/><span><strong>Ouvrir le compte</strong><small>Voir l’activité complète</small></span></a>

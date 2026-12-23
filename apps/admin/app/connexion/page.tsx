@@ -59,19 +59,19 @@ export default function AdminLoginPage() {
     }finally{setBusy(false)}
   }
 
-  return <main style={{minHeight:"100dvh",display:"grid",placeItems:"center",padding:"max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))",background:"radial-gradient(circle at 20% 10%,#eeeaff 0,transparent 32%),radial-gradient(circle at 85% 80%,#e8faf4 0,transparent 30%),#f8f8fc",color:"#1d1c2d",fontFamily:"Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"}}>
+  return <main style={{minHeight:"100dvh",display:"grid",placeItems:"center",padding:"max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))",background:"radial-gradient(circle at 20% 10%,#dbeafe 0,transparent 32%),radial-gradient(circle at 85% 80%,#e8faf4 0,transparent 30%),#f8f8fc",color:"#1d1c2d",fontFamily:"Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"}}>
     <section style={{width:"min(460px,100%)",background:"rgba(255,255,255,.96)",border:"1px solid #e6e3f1",borderRadius:24,padding:"clamp(22px,6vw,34px)",boxShadow:"0 24px 70px rgba(43,35,96,.12)"}}>
       <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:28}}>
-        <div style={{width:48,height:48,borderRadius:15,display:"grid",placeItems:"center",background:"#5b4cf0",color:"white",fontWeight:950,fontSize:18}}>PA</div>
+        <div style={{width:48,height:48,borderRadius:15,display:"grid",placeItems:"center",background:"#2563eb",color:"white",fontWeight:950,fontSize:18}}>PA</div>
         <div><strong style={{display:"block",fontSize:18}}>Petit Annonces</strong><span style={{color:"#5d5a6e",fontSize:12,fontWeight:750}}>Administration sécurisée</span></div>
       </div>
-      <p style={{margin:"0 0 7px",color:"#5b4cf0",fontSize:11,fontWeight:900,textTransform:"uppercase",letterSpacing:".1em"}}>Centre d’opérations</p>
+      <p style={{margin:"0 0 7px",color:"#2563eb",fontSize:11,fontWeight:900,textTransform:"uppercase",letterSpacing:".1em"}}>Centre d’opérations</p>
       <h1 style={{margin:"0 0 9px",fontSize:30,lineHeight:1.12,letterSpacing:"-.035em"}}>{challenge?"Vérification en deux étapes":"Connexion administrateur"}</h1>
       <p style={{margin:"0 0 25px",color:"#5d5a6e",fontSize:14,lineHeight:1.6}}>{challenge?"Saisissez le code de sécurité de votre compte.":"Utilisez votre compte Petit Annonces autorisé pour accéder aux outils d’administration."}</p>
       {!challenge?<form onSubmit={submit} style={{display:"grid",gap:15}}>
         <label style={{display:"grid",gap:7,fontSize:13,fontWeight:800}}>Adresse e-mail<input autoComplete="email" type="email" required value={email} onChange={e=>setEmail(e.target.value)} style={inputStyle}/></label>
         <label style={{display:"grid",gap:7,fontSize:13,fontWeight:800}}>Mot de passe<span style={{position:"relative",display:"block"}}><input autoComplete="current-password" type={showPassword?"text":"password"} required value={password} onChange={e=>setPassword(e.target.value)} style={{...inputStyle,paddingRight:48}}/><button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"Masquer le mot de passe":"Afficher le mot de passe"} aria-pressed={showPassword} style={{position:"absolute",right:6,top:"50%",transform:"translateY(-50%)",width:38,height:38,border:0,borderRadius:10,background:"transparent",color:"#5d5a6e",cursor:"pointer",display:"grid",placeItems:"center"}}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
-        <a href="https://petitannonces.fr/mot-de-passe-oublie" style={{justifySelf:"end",marginTop:-6,color:"#5b4cf0",fontSize:12.5,fontWeight:800,textDecoration:"none"}}>Mot de passe oublié ?</a>
+        <a href="https://petitannonces.fr/mot-de-passe-oublie" style={{justifySelf:"end",marginTop:-6,color:"#2563eb",fontSize:12.5,fontWeight:800,textDecoration:"none"}}>Mot de passe oublié ?</a>
         {error&&<div style={errorStyle}>{error}</div>}
         <button disabled={busy} style={buttonStyle}>{busy?"Connexion…":"Se connecter"}</button>
       </form>:<form onSubmit={submit2fa} style={{display:"grid",gap:15}}>
@@ -86,5 +86,5 @@ export default function AdminLoginPage() {
 }
 
 const inputStyle={width:"100%",boxSizing:"border-box" as const,height:50,border:"1px solid #dcd8e8",borderRadius:13,padding:"0 14px",background:"#fff",font:"inherit",fontSize:16,color:"#242232",outline:"none"};
-const buttonStyle={height:52,border:0,borderRadius:14,background:"#5b4cf0",color:"#fff",fontWeight:900,fontSize:14,cursor:"pointer",boxShadow:"0 10px 24px rgba(91,76,240,.22)"};
+const buttonStyle={height:52,border:0,borderRadius:14,background:"#2563eb",color:"#fff",fontWeight:900,fontSize:14,cursor:"pointer",boxShadow:"0 10px 24px rgba(37,99,235,.22)"};
 const errorStyle={padding:"11px 13px",borderRadius:11,background:"#fff1f2",border:"1px solid #fecdd3",color:"#9f1239",fontSize:12.5,fontWeight:700};

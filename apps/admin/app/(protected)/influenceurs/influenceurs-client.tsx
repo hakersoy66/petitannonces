@@ -16,7 +16,7 @@ type Campaign = {
 };
 type Data={partners:Partner[];campaigns:Campaign[];summary:{partners:number;campaigns:number;budgetMinor:number;clicksRaw:number;visitorsConsented:number;registrationsEstimated:number;publishedListingsEstimated:number};definitions:Record<string,string>};
 const button:CSSProperties={padding:'9px 14px',border:'1px solid #cbd5e1',borderRadius:10,background:'#fff',color:'#1e293b',fontWeight:700,cursor:'pointer'};
-const primary:CSSProperties={...button,background:'#5b4cf0',color:'#fff',borderColor:'#5b4cf0'};
+const primary:CSSProperties={...button,background:'#2563eb',color:'#fff',borderColor:'#2563eb'};
 const input:CSSProperties={width:'100%',padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#111827',fontSize:14};
 const label:CSSProperties={display:'grid',gap:5,fontSize:12,fontWeight:700,color:'#475569'};
 const grid:CSSProperties={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12};
@@ -64,7 +64,7 @@ export default function InfluenceursClient(){
    <label style={label}>Tarif annoncé (€)<input style={input} type="number" min="0" step="0.01" value={pForm.suggestedFee} onChange={e=>setPForm({...pForm,suggestedFee:Number(e.target.value)})}/></label>
   </div><label style={label}>Notes<textarea style={input} rows={2} maxLength={4000} value={pForm.notes} onChange={e=>setPForm({...pForm,notes:e.target.value})}/></label><div><button style={primary} disabled={busy}>Enregistrer le profil</button></div></form></section>}
   <section className="admin-card admin-section"><div className="admin-section-head"><div><h2>Influenceurs</h2><p>Sélectionnez un profil pour voir ses campagnes et son suivi.</p></div></div>
-   <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:16}}>{(data?.partners??[]).map(p=><button type="button" onClick={()=>{setChosen(p.id);setEditing(null)}} key={p.id} style={{...button,background:chosen===p.id?'#eeeaff':'#fff',borderColor:chosen===p.id?'#5b4cf0':'#cbd5e1'}}><strong>@{p.handle}</strong> · {p.platform}</button>)}{data&&data.partners.length===0&&<p>Aucun influenceur. Cliquez sur « + Influenceur » pour commencer.</p>}</div>
+   <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:16}}>{(data?.partners??[]).map(p=><button type="button" onClick={()=>{setChosen(p.id);setEditing(null)}} key={p.id} style={{...button,background:chosen===p.id?'#dbeafe':'#fff',borderColor:chosen===p.id?'#2563eb':'#cbd5e1'}}><strong>@{p.handle}</strong> · {p.platform}</button>)}{data&&data.partners.length===0&&<p>Aucun influenceur. Cliquez sur « + Influenceur » pour commencer.</p>}</div>
    {partner&&<div style={{display:'grid',gap:12}}><div style={grid}><article><small>Abonnés</small><h3>{number(partner.followers)}</h3></article><article><small>Vues moyennes</small><h3>{number(partner.averageViews)}</h3></article><article><small>Audience française</small><h3>{partner.franceAudiencePercent===null?'Non renseignée':Number(partner.franceAudiencePercent)+' %'}</h3></article><article><small>Prix indicatif</small><h3>{money(partner.suggestedFeeMinor)}</h3></article></div>
    <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}><span>Statut</span><select style={{...input,width:220}} value={partner.status} onChange={e=>void updatePartner(e.target.value as Partner['status'])}>{partnerStatuses.map(x=><option key={x} value={x}>{statusLabels[x]}</option>)}</select>{partner.email&&<a href={`mailto:${partner.email}`}>{partner.email}</a>}</div>{partner.notes&&<p>{partner.notes}</p>}</div>}
   </section>

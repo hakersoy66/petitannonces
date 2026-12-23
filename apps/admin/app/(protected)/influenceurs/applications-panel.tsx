@@ -7,7 +7,7 @@ const num=(n:number)=>Number(n||0).toLocaleString('fr-FR');
 function paReference(followers:number):{min:number;max:number}|null {if(followers<1000)return null;if(followers<10000)return{min:50,max:130};if(followers<50000)return{min:150,max:400};if(followers<100000)return{min:400,max:850};return null;}
 function paRange(followers:number){const x=paReference(followers);return x?`${euro(x.min*100)} – ${euro(x.max*100)}`:'Sur étude / devis';}
 const base:CSSProperties={padding:'10px 15px',fontWeight:750,borderRadius:10,border:'1px solid #d4d9e6',background:'white',color:'#273449',cursor:'pointer'};
-const action:CSSProperties={...base,color:'#fff',background:'#5b4cf0',borderColor:'#5b4cf0'};
+const action:CSSProperties={...base,color:'#fff',background:'#2563eb',borderColor:'#2563eb'};
 const box:CSSProperties={padding:22,display:'grid',gap:16};
 const badge:Record<string,string>={PENDING:'En attente',APPROVED:'Validée',REJECTED:'Refusée'};
 const colors:Record<string,string>={PENDING:'#fff5d8',APPROVED:'#e5f7ec',REJECTED:'#fce5e7'};

@@ -74,9 +74,10 @@ const groupedRoutes:Array<[string,string[]]>=[
  ["Pilotage",["/","/performance","/alerts","/tasks"]],
  ["Annonces & utilisateurs",["/moderation","/listings","/users","/professionals","/crm","/support","/inbox","/bulk"]],
  ["Ventes & finances",["/finance","/finance/wallets","/hbx-bookings","/suppliers","/marketplace-health"]],
- ["Marketing & analyses",["/analytics","/reports","/growth","/loyalty","/seo","/google-merchant","/emploi-analytics","/commercial","/commercial/black-friday","/influenceurs"]],
+ ["Marketing & analyses",["/analytics","/reports","/growth","/loyalty","/seo","/google-merchant","/emploi-analytics","/commercial","/influenceurs"]],
  ["Sécurité & conformité",["/risk","/dsa","/blocked-users","/inspection","/security","/audit"]],
- ["Site & automatisation",["/content","/settings","/categories","/intelligence-artificielle","/notifications","/tasks/automation","/integrations","/imports","/mobile-ui","/mobile-release","/system"]],
+ ["Site & automatisation",["/content","/settings","/categories","/notifications","/integrations","/mobile-ui"]],
+ ["Outils avancés",["/tasks/automation","/intelligence-artificielle","/imports","/mobile-release","/commercial/black-friday","/system"]],
 ];
 const originalItems=originalGroups.flatMap(g=>g.items);const byHref=new Map(originalItems.map(i=>[i.href,i]));const grouped=new Set(groupedRoutes.flatMap(([,paths])=>paths));
 export const adminNavGroups:AdminNavGroup[]=[...groupedRoutes.map(([label,paths])=>({label,items:paths.flatMap(href=>{const item=byHref.get(href);return item?[item]:[]})})),...originalGroups.map(g=>({...g,items:g.items.filter(i=>!grouped.has(i.href))})).filter(g=>g.items.length)];
