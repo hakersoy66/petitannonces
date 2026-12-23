@@ -1331,3 +1331,5 @@ button:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
 .mobile-ui-block{min-width:0}
 .mobile-ui-fields{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 @media(max-width:680px){.admin-page-head h1{font-size:23px}}
+.admin-redesign .admin-page-head h1{font-size:27px}
+.admin-workspace-hero h1,.admin-redesign .admin-workspace-hero h1{font-size:27px}
