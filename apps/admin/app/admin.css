@@ -1333,3 +1333,8 @@ button:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
 @media(max-width:680px){.admin-page-head h1{font-size:23px}}
 .admin-redesign .admin-page-head h1{font-size:27px}
 .admin-workspace-hero h1,.admin-redesign .admin-workspace-hero h1{font-size:27px}
+.admin-sticky-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.admin-sticky-toolbar .admin-search-shell{flex:1 1 260px;min-width:0}
+.admin-sticky-toolbar .admin-search{width:100%;min-width:0}
+.admin-sticky-toolbar .admin-filter-row{display:flex;flex-wrap:wrap;gap:7px;flex:1 1 100%;order:3;overflow:visible}
+.admin-sticky-toolbar .admin-filter-submit{order:2}
