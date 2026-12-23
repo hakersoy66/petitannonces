@@ -1307,3 +1307,27 @@ button:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
  .admin-moderation-metrics strong{font-size:16px}
  .admin-moderation-entry{flex-wrap:wrap}
 }
+
+/* ===== ADMIN CONSISTENCY PASS 2026-12-23 (audit) ===== */
+.admin-btn.danger-solid{background:#c33b4a;border-color:#c33b4a;color:#fff}
+.admin-btn.danger-solid:hover{background:#ad3241;border-color:#ad3241;color:#fff}
+.admin-page-head h1{font-size:27px;line-height:1.12}
+.admin-page-head .subtitle{color:#5d5e6e}
+.admin-table th{color:#67687a}
+.admin-kpi small{color:#6d6e7f}
+.admin-kpi p{color:#6d6e7f}
+.admin-section-head p{color:#6d6e7f}
+.admin-empty{color:#6d6e7f}
+.admin-category-form{min-width:0;max-width:100%}
+.admin-category-form .admin-input,.admin-category-form .admin-select{width:100%;min-width:0}
+.admin-category-columns>*{min-width:0}
+.admin-users-table{min-width:1120px}
+.admin-users-table th:nth-child(4),.admin-users-table td:nth-child(4){white-space:nowrap}
+.admin-direct-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.admin-sticky-toolbar .admin-filter-row{flex-wrap:wrap;overflow-x:visible}
+.admin-filter-select{flex:1 1 150px;min-width:150px}
+.mobile-ui-workspace{grid-template-columns:minmax(0,1fr) 340px}
+.mobile-ui-editor{min-width:0}
+.mobile-ui-block{min-width:0}
+.mobile-ui-fields{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+@media(max-width:680px){.admin-page-head h1{font-size:23px}}
