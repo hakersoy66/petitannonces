@@ -25,9 +25,10 @@ export function AdminShell({user,children}:{user:User;children:React.ReactNode})
  const groups:Array<[string,string[]]>=[
  ["Activité",["/alerts","/tasks","/performance","/analytics","/reports","/emploi-analytics"]],
  ["Clients & ventes",["/crm","/inbox","/finance","/finance/wallets","/hbx-bookings","/suppliers","/loyalty"]],
- ["Marketing",["/growth","/commercial","/commercial/black-friday","/influenceurs","/seo","/google-merchant"]],
+ ["Marketing",["/growth","/commercial","/influenceurs","/seo","/google-merchant"]],
  ["Sécurité",["/risk","/dsa","/blocked-users","/inspection","/security","/audit","/marketplace-health"]],
- ["Paramètres",["/content","/settings","/categories","/notifications","/integrations","/intelligence-artificielle","/tasks/automation","/bulk","/imports","/mobile-ui","/mobile-release","/system"]]
+ ["Paramètres",["/content","/settings","/categories","/notifications","/integrations","/bulk","/mobile-ui"]],
+ ["Outils avancés",["/tasks/automation","/intelligence-artificielle","/imports","/mobile-release","/commercial/black-friday","/system"]]
  ];
  const assigned=new Set([...primaryRoutes,...groups.flatMap(([,paths])=>paths)]);
  const displayedGroups:NavGroup[]=groups.map(([label,paths])=>({label,items:paths.flatMap(h=>{const i=byHref.get(h);return i?[[i.icon,i.label,i.href] as NavItem]:[]})})).filter(g=>g.items.length);
