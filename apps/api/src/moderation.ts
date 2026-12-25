@@ -308,7 +308,7 @@ export async function registerModerationRoutes(app: FastifyInstance) {
       id: listing.id, slug: listing.slug, title: listing.title, description: listing.description,
       priceMinor: listing.priceMinor, currency: listing.currency, city: listing.city, postalCode: listing.postalCode,
       region: listing.region, latitude: listing.latitude, longitude: listing.longitude,
-      category: { name: listing.category.name, slug: listing.category.slug, domain: listing.category.domain },
+      category: { id: listing.category.id, name: listing.category.name, slug: listing.category.slug, domain: listing.category.domain },
       cda:listing.category.domain==="ANIMAL"?(await adminCdaStatuses([listing.id])).get(listing.id)??null:null,
       attributes: values, vehicle: listing.vehicle, property: listing.property, energy: listing.energy,
       media: media.map(item => ({ ...item, url: item.publicUrl })), reports,
