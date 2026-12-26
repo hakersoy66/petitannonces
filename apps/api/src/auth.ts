@@ -13,6 +13,7 @@ import { applyReferralCodeForUser, rewardReferralAfterEmailVerification } from "
 import { recordUserRiskEvent } from "./risk-engine.js";
 import { getBlockingSpamHold } from "./listing-content-policy.js";
 import { recordRegistrationAcquisition } from "./registration-acquisition.js";
+import { registrationEmail } from "./email-domain-policy.js";
 
 
 async function isLegacyMigratedUser(userId:string){
@@ -25,7 +26,7 @@ async function isLegacyMigratedUser(userId:string){
 }
 const SESSION_COOKIE="pa_session";const SESSION_TTL_MS=1000*60*60*24*30;const SESSION_SHORT_TTL_MS=1000*60*60*24;const EMAIL_TOKEN_TTL_MS=1000*60*60*24;
 const EMAIL_VERIFICATION_REQUIRED=process.env.AUTH_EMAIL_VERIFICATION_REQUIRED!=="false";
-const registerSchema=z.object({email:z.string().trim().toLowerCase().email(),password:z.string().min(10).max(128),displayName:z.string().trim().min(2).max(80).optional(),kind:z.enum(["PARTICULIER","PROFESSIONNEL"]).default("PARTICULIER"),referralCode:z.string().trim().min(4).max(40).optional(),acquisitionSource:z.string().trim().max(40).optional(),acquisitionMedium:z.string().trim().max(40).optional(),acquisitionCampaign:z.string().trim().max(160).optional(),acquisitionLandingPath:z.string().trim().max(300).optional(),returnPath:z.string().trim().max(500).optional(),onboardingWizard:z.boolean().optional().default(false)});
+const registerSchema=z.object({email:registrationEmail(),password:z.string().min(10).max(128),displayName:z.string().trim().min(2).max(80).optional(),kind:z.enum(["PARTICULIER","PROFESSIONNEL"]).default("PARTICULIER"),referralCode:z.string().trim().min(4).max(40).optional(),acquisitionSource:z.string().trim().max(40).optional(),acquisitionMedium:z.string().trim().max(40).optional(),acquisitionCampaign:z.string().trim().max(160).optional(),acquisitionLandingPath:z.string().trim().max(300).optional(),returnPath:z.string().trim().max(500).optional(),onboardingWizard:z.boolean().optional().default(false)});
 const loginSchema=z.object({email:z.string().trim().toLowerCase().email(),password:z.string().min(1).max(128),remember:z.boolean().default(true)});
 
 function sha256(v:string){return createHash("sha256").update(v).digest("hex")}function newOpaqueToken(bytes=32){return randomBytes(bytes).toString("base64url")}
