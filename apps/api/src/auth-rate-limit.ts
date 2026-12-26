@@ -7,8 +7,11 @@ function sha256(value:string){return createHash("sha256").update(value).digest("
 // Do not read X-Forwarded-For directly: its leftmost address is client-controlled.
 function clientIp(request:FastifyRequest){return (request.ip||"unknown").slice(0,120)}
 
-export async function enforceAuthRateLimit(args:{request:FastifyRequest;reply:FastifyReply;action:string;identity?:string;limit:number;windowMs:number;blockMs?:number}){
-  const keyHash=sha256(`${clientIp(args.request)}|${(args.identity??"").trim().toLowerCase()}`);
+export async function enforceAuthRateLimit(args:{request:FastifyRequest;reply:FastifyReply;action:string;identity?:string;limit:number;windowMs:number;blockMs?:number;keyScope?:"pair"|"identity"|"ip"}){
+  // keyScope: "pair" (defaut, IP+identite), "identity" (plafond global par identite,
+  // insensible aux changements d'IP) ou "ip" (plafond global par IP).
+  const subject=args.keyScope==="identity"?(args.identity??"").trim().toLowerCase():args.keyScope==="ip"?clientIp(args.request):`${clientIp(args.request)}|${(args.identity??"").trim().toLowerCase()}`;
+  const keyHash=sha256(subject);
   const now=new Date();
   const rows=await prisma.$queryRawUnsafe<Array<{count:number;windowStartedAt:Date;blockedUntil:Date|null}>>(`SELECT "count","windowStartedAt","blockedUntil" FROM "AuthRateLimit" WHERE "action"=$1 AND "keyHash"=$2 LIMIT 1`,args.action,keyHash);
   const row=rows[0];
