@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Domaines réservés à la documentation (RFC 2606) ou non routables :
 // les comptes créés avec ces adresses ne peuvent jamais être vérifiés.
-export const BLOCKED_REGISTRATION_EMAIL_DOMAINS: ReadonlySet<string> = new Set(["example.org"]);
+export const BLOCKED_REGISTRATION_EMAIL_DOMAINS: ReadonlySet<string> = new Set(["example.org", "example.fr", "example.com", "example.net", "example.de", "example.be"]);
 
 export function isBlockedRegistrationEmailDomain(email: string): boolean {
   const domain = email.trim().toLowerCase().split("@").pop() ?? "";
