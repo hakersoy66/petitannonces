@@ -3,7 +3,11 @@ import { DISPOSABLE_EMAIL_DOMAINS_DATA } from "./disposable-email-domains.js";
 
 // Domaines réservés à la documentation (RFC 2606) ou non routables :
 // les comptes créés avec ces adresses ne peuvent jamais être vérifiés.
-export const BLOCKED_REGISTRATION_EMAIL_DOMAINS: ReadonlySet<string> = new Set(["example.org", "example.fr", "example.com", "example.net", "example.de", "example.be"]);
+// S'y ajoutent nos propres domaines de service (petitannonces.fr/.be) :
+// aucune inscription avec une adresse de la plateforme elle-meme
+// (risque d'usurpation d'identite de l'equipe), ainsi que test.fr,
+// domaine de test observe dans la vague abusive du 2026-12-27.
+export const BLOCKED_REGISTRATION_EMAIL_DOMAINS: ReadonlySet<string> = new Set(["example.org", "example.fr", "example.com", "example.net", "example.de", "example.be", "petitannonces.fr", "petitannonces.be", "test.fr"]);
 
 // Domaines de messagerie jetable (à usage unique) : ces boîtes permettent de
 // valider un compte sans identité réelle et sont utilisées en masse par les
