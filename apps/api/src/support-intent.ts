@@ -3,8 +3,13 @@ export function normalizeSupportText(value:string){
 }
 export type SupportIntent="renewal"|"import"|"ambiguous"|null;
 export function classifySupportIntent(category:string,subject:string,body:string):SupportIntent{
- if(!["LISTING","OTHER"].includes(category))return null;
  const text=normalizeSupportText(subject+" "+body);
+ // Phone/SMS verification errors and draft-expiry questions are not published-ad renewals.
+ const phoneVerification=/\b(?:sms|otp|phone verification|mobile verification|telephone|numero de portable|telephone portable|code de verification|verification mobile|verification du numero|verification du telephone|code invalide|invalid code|expired code)\b/.test(text);
+ const verificationIssue=/\b(?:verif\w*|code|otp|sms|invalid\w*|expir\w*|erreur|fail\w*|bloqu\w*|block\w*|reject\w*)\b/.test(text);
+ if(phoneVerification&&verificationIssue)return "ambiguous";
+ if(/\b(?:brouillon|draft)\b/.test(text)&&/\b(?:expir\w*|delet\w*|supprim\w*|publish\w*|publi\w*|perd\w*)\b/.test(text))return "ambiguous";
+ if(!["LISTING","OTHER"].includes(category))return null;
  const item=/\b(?:annonces?|articles?|objets?|produits?|jouets?)\b/.test(text);
  const renewal=/\b(?:prolong\w*|renouvel\w*|renouvell\w*|expir\w*|republi\w*)\b/.test(text);
  const importing=/\b(?:import\w*|leboncoin|vinted|csv|flux xml|flux json)\b/.test(text);

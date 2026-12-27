@@ -11,14 +11,14 @@ export async function cleanupAbandonedListingDrafts(limit=100){
     SELECT l."id" FROM "Listing" l
     WHERE l."status"='DRAFT'
       AND l."updatedAt" < CURRENT_TIMESTAMP - ($1::text || ' hours')::interval
-      AND NOT EXISTS (SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l."id")
+      AND NOT EXISTS (SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l."id") AND NOT EXISTS (SELECT 1 FROM "SupportTicket" st WHERE st."listingId"=l."id" AND st."userId"=l."sellerId" AND st."priority" IN ('HIGH','URGENT') AND (st."status" IN ('OPEN','PENDING_INTERNAL','PENDING_CUSTOMER') OR st."resolvedAt">CURRENT_TIMESTAMP-INTERVAL '48 hours'))
       AND NOT EXISTS (SELECT 1 FROM "ModerationCase" mc WHERE mc."targetType"='LISTING' AND mc."targetId"=l."id")
       AND NOT EXISTS (SELECT 1 FROM "MarketplaceOrder" o WHERE o."listingId"=l."id") AND NOT EXISTS (SELECT 1 FROM "ListingExtraPublication" e WHERE e."listingId"=l."id" AND (e."paidAt" IS NOT NULL OR e."updatedAt">CURRENT_TIMESTAMP-INTERVAL '2 days'))
     ORDER BY l."updatedAt" ASC LIMIT $2`,String(hours),limit);
   let deleted=0,objects=0;
   for(const row of rows){
     const media=await prisma.$queryRawUnsafe<Array<{objectKey:string}>>(`SELECT "objectKey" FROM "ListingMedia" WHERE "listingId"=$1`,row.id);
-    const removed=await prisma.$executeRawUnsafe(`DELETE FROM "Listing" l WHERE l."id"=$1 AND l."status"='DRAFT' AND l."updatedAt" < CURRENT_TIMESTAMP - ($2::text || ' hours')::interval AND NOT EXISTS (SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l."id") AND NOT EXISTS (SELECT 1 FROM "ModerationCase" mc WHERE mc."targetType"='LISTING' AND mc."targetId"=l."id") AND NOT EXISTS (SELECT 1 FROM "MarketplaceOrder" o WHERE o."listingId"=l."id") AND NOT EXISTS (SELECT 1 FROM "ListingExtraPublication" e WHERE e."listingId"=l."id" AND (e."paidAt" IS NOT NULL OR e."updatedAt">CURRENT_TIMESTAMP-INTERVAL '2 days'))`,row.id,String(hours));
+    const removed=await prisma.$executeRawUnsafe(`DELETE FROM "Listing" l WHERE l."id"=$1 AND l."status"='DRAFT' AND l."updatedAt" < CURRENT_TIMESTAMP - ($2::text || ' hours')::interval AND NOT EXISTS (SELECT 1 FROM "ListingEditSession" es WHERE es."workingListingId"=l."id") AND NOT EXISTS (SELECT 1 FROM "SupportTicket" st WHERE st."listingId"=l."id" AND st."userId"=l."sellerId" AND st."priority" IN ('HIGH','URGENT') AND (st."status" IN ('OPEN','PENDING_INTERNAL','PENDING_CUSTOMER') OR st."resolvedAt">CURRENT_TIMESTAMP-INTERVAL '48 hours')) AND NOT EXISTS (SELECT 1 FROM "ModerationCase" mc WHERE mc."targetType"='LISTING' AND mc."targetId"=l."id") AND NOT EXISTS (SELECT 1 FROM "MarketplaceOrder" o WHERE o."listingId"=l."id") AND NOT EXISTS (SELECT 1 FROM "ListingExtraPublication" e WHERE e."listingId"=l."id" AND (e."paidAt" IS NOT NULL OR e."updatedAt">CURRENT_TIMESTAMP-INTERVAL '2 days'))`,row.id,String(hours));
     if(!removed)continue;
     await prisma.$executeRawUnsafe(`DELETE FROM "ListingImportLog" WHERE "listingId"=$1`,row.id).catch(()=>undefined);
     deleted+=removed;
