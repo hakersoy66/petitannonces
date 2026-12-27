@@ -12766,4 +12766,8 @@ export const DISPOSABLE_EMAIL_DOMAINS_DATA: ReadonlySet<string> = new Set([
   "zzzzzzzzzzzzzz-969.dynv6.net",
   "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.loseyourip.com",
   "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.ooguy.com",
+  "tempmail.org",
+  "h-email.net",
+  "mailtowin.com",
+  "mimimail.me",
 ]);

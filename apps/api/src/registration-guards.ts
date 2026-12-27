@@ -25,7 +25,7 @@ export async function emailDomainHasMx(email: string): Promise<boolean> {
         setTimeout(() => reject(Object.assign(new Error("mx_lookup_timeout"), { code: "ETIMEOUT" })), MX_LOOKUP_TIMEOUT_MS),
       ),
     ]);
-    ok = Array.isArray(records) && records.length > 0;
+    ok = Array.isArray(records) && records.some(record => Boolean(record.exchange?.trim()) && record.exchange !== ".");
   } catch (error) {
     const code = (error as NodeJS.ErrnoException | undefined)?.code;
     if (code === "ENOTFOUND" || code === "ENODATA") {
@@ -52,9 +52,9 @@ export function turnstileEnabled(): boolean {
   return Boolean(process.env.TURNSTILE_SECRET_KEY?.trim());
 }
 
-export async function verifyTurnstileToken(token: string | undefined, remoteIp?: string): Promise<boolean> {
+export async function verifyTurnstileToken(token: string | undefined, remoteIp?: string, required = false): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
-  if (!secret) return true;
+  if (!secret) return !required;
   if (!token) return false;
   try {
     const body = new URLSearchParams({ secret, response: token });
@@ -64,10 +64,16 @@ export async function verifyTurnstileToken(token: string | undefined, remoteIp?:
       body,
       signal: AbortSignal.timeout(5000),
     });
-    const data = (await response.json()) as { success?: boolean };
-    return data.success === true;
+    if (!response.ok) return false;
+    const data = (await response.json()) as { success?: boolean; hostname?: string };
+    return data.success === true && (!required || ["petitannonces.fr", "www.petitannonces.fr"].includes(data.hostname ?? ""));
   } catch {
-    console.warn(JSON.stringify({ event: "turnstile_siteverify_fail_open" }));
-    return true;
+    console.warn(JSON.stringify({ event: required ? "turnstile_registration_fail_closed" : "turnstile_siteverify_fail_open" }));
+    return !required;
   }
+}
+
+// Account creation always requires a valid token issued for the production site.
+export function verifyRegistrationTurnstileToken(token: string | undefined, remoteIp?: string) {
+  return verifyTurnstileToken(token, remoteIp, true);
 }

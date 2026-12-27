@@ -200,11 +200,13 @@ export function PwaAppShell({initialPath='/'}:{initialPath?:string}){
     return()=>sub.remove();
   },[canGoBack]);
 
-  function allowNavigation(request:{url:string}){
+  function allowNavigation(request:{url:string;isTopFrame?:boolean}){
     if(request.url==='about:blank')return true;
     try{
       const target=new URL(request.url);
       if(['petitannonces.fr','www.petitannonces.fr'].includes(target.hostname))return true;
+      // Turnstile embeds the security challenge in an HTTPS frame. Never send that frame to the external browser.
+      if(target.protocol==='https:'&&target.hostname==='challenges.cloudflare.com'&&request.isTopFrame!==true)return true;
       if(['http:','https:','mailto:','tel:'].includes(target.protocol)){void Linking.openURL(request.url);return false}
       return false;
     }catch{return false}

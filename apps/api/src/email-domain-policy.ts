@@ -15,7 +15,12 @@ export const DISPOSABLE_EMAIL_DOMAINS: ReadonlySet<string> = DISPOSABLE_EMAIL_DO
 
 export function isBlockedRegistrationEmailDomain(email: string): boolean {
   const domain = email.trim().toLowerCase().split("@").pop() ?? "";
-  return BLOCKED_REGISTRATION_EMAIL_DOMAINS.has(domain) || DISPOSABLE_EMAIL_DOMAINS.has(domain);
+  const labels = domain.split(".");
+  for (let i=0; i<labels.length-1; i++) {
+    const suffix=labels.slice(i).join(".");
+    if (BLOCKED_REGISTRATION_EMAIL_DOMAINS.has(suffix) || DISPOSABLE_EMAIL_DOMAINS.has(suffix)) return true;
+  }
+  return false;
 }
 
 // Schéma e-mail partagé par tous les parcours d'inscription (web, mobile, pro).

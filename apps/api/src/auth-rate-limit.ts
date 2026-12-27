@@ -12,18 +12,30 @@ export async function enforceAuthRateLimit(args:{request:FastifyRequest;reply:Fa
   // insensible aux changements d'IP) ou "ip" (plafond global par IP).
   const subject=args.keyScope==="identity"?(args.identity??"").trim().toLowerCase():args.keyScope==="ip"?clientIp(args.request):`${clientIp(args.request)}|${(args.identity??"").trim().toLowerCase()}`;
   const keyHash=sha256(subject);
-  // Keep duration calculations in PostgreSQL, where these naive timestamps are created.
-  // JavaScript Date serialization uses UTC and previously disagreed with the DB clock.
-  const rows=await prisma.$queryRawUnsafe<Array<{count:number;elapsedMs:number;retryAfterSeconds:number|null}>>(`SELECT "count",(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP::timestamp-"windowStartedAt"))*1000)::double precision AS "elapsedMs",CEIL(EXTRACT(EPOCH FROM ("blockedUntil"-CURRENT_TIMESTAMP::timestamp)))::int AS "retryAfterSeconds" FROM "AuthRateLimit" WHERE "action"=$1 AND "keyHash"=$2 LIMIT 1`,args.action,keyHash);
-  const row=rows[0];
-  if(row?.retryAfterSeconds!=null&&row.retryAfterSeconds>0){const retryAfter=row.retryAfterSeconds;args.reply.header("Retry-After",String(retryAfter)).code(429).send({error:"rate_limited",retryAfterSeconds:retryAfter});return false}
-  const windowExpired=!row||row.elapsedMs>=args.windowMs;
-  const nextCount=windowExpired?1:(row.count+1);
-  const blockMs=nextCount>args.limit?(args.blockMs??args.windowMs):null;
-  if(!row){await prisma.$executeRawUnsafe(`INSERT INTO "AuthRateLimit" ("action","keyHash","count","windowStartedAt","blockedUntil","updatedAt") VALUES ($1,$2,$3,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP + ($4::bigint * INTERVAL '1 millisecond'),CURRENT_TIMESTAMP)`,args.action,keyHash,nextCount,blockMs)}
-  else if(windowExpired){await prisma.$executeRawUnsafe(`UPDATE "AuthRateLimit" SET "count"=1,"windowStartedAt"=CURRENT_TIMESTAMP,"blockedUntil"=NULL,"updatedAt"=CURRENT_TIMESTAMP WHERE "action"=$1 AND "keyHash"=$2`,args.action,keyHash)}
-  else{await prisma.$executeRawUnsafe(`UPDATE "AuthRateLimit" SET "count"=$3,"blockedUntil"=CURRENT_TIMESTAMP + ($4::bigint * INTERVAL '1 millisecond'),"updatedAt"=CURRENT_TIMESTAMP WHERE "action"=$1 AND "keyHash"=$2`,args.action,keyHash,nextCount,blockMs)}
-  if(blockMs!==null){const retryAfter=Math.max(1,Math.ceil(blockMs/1000));args.reply.header("Retry-After",String(retryAfter)).code(429).send({error:"rate_limited",retryAfterSeconds:retryAfter});return false}
+  // One atomic upsert serializes concurrent requests on the same key. The
+  // timestamps remain in PostgreSQL's local clock for existing counters.
+  const rows=await prisma.$queryRawUnsafe<Array<{retryAfterSeconds:number|null}>>(`
+    INSERT INTO "AuthRateLimit" AS r ("action","keyHash","count","windowStartedAt","blockedUntil","updatedAt")
+    VALUES ($1,$2,1,CURRENT_TIMESTAMP::timestamp,NULL,CURRENT_TIMESTAMP::timestamp)
+    ON CONFLICT ("action","keyHash") DO UPDATE SET
+      "count"=CASE
+        WHEN r."blockedUntil">CURRENT_TIMESTAMP::timestamp THEN r."count"
+        WHEN r."windowStartedAt"+($3::bigint*INTERVAL '1 millisecond')<=CURRENT_TIMESTAMP::timestamp THEN 1
+        ELSE r."count"+1 END,
+      "windowStartedAt"=CASE
+        WHEN r."blockedUntil">CURRENT_TIMESTAMP::timestamp THEN r."windowStartedAt"
+        WHEN r."windowStartedAt"+($3::bigint*INTERVAL '1 millisecond')<=CURRENT_TIMESTAMP::timestamp THEN CURRENT_TIMESTAMP::timestamp
+        ELSE r."windowStartedAt" END,
+      "blockedUntil"=CASE
+        WHEN r."blockedUntil">CURRENT_TIMESTAMP::timestamp THEN r."blockedUntil"
+        WHEN r."windowStartedAt"+($3::bigint*INTERVAL '1 millisecond')<=CURRENT_TIMESTAMP::timestamp THEN NULL
+        WHEN r."count"+1>$4::int THEN CURRENT_TIMESTAMP::timestamp+($5::bigint*INTERVAL '1 millisecond')
+        ELSE NULL END,
+      "updatedAt"=CASE WHEN r."blockedUntil">CURRENT_TIMESTAMP::timestamp THEN r."updatedAt" ELSE CURRENT_TIMESTAMP::timestamp END
+    RETURNING CEIL(EXTRACT(EPOCH FROM ("blockedUntil"-CURRENT_TIMESTAMP::timestamp)))::int AS "retryAfterSeconds"`,
+    args.action,keyHash,args.windowMs,args.limit,args.blockMs??args.windowMs);
+  const retryAfter=rows[0]?.retryAfterSeconds;
+  if(retryAfter!=null&&retryAfter>0){args.reply.header("Retry-After",String(retryAfter)).code(429).send({error:"rate_limited",retryAfterSeconds:retryAfter});return false}
   return true
 }
 

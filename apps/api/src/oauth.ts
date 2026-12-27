@@ -1,3 +1,4 @@
+import { isBlockedRegistrationEmailDomain } from "./email-domain-policy.js";
 import { createHash, createPublicKey, randomBytes, randomUUID, sign as cryptoSign, verify as cryptoVerify } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { prisma } from "@pa/database";
@@ -77,6 +78,7 @@ async function linkOrCreate(identity:Identity){
   }else{
     const site=await getSiteSettings();if(!site.allowRegistrations)throw new Error("registrations_disabled");
     if(!identity.emailVerified)throw new Error("oauth_email_not_verified");
+    if(isBlockedRegistrationEmailDomain(identity.email))throw new Error("email_not_accepted");
     user=await prisma.user.create({data:{email:identity.email,passwordHash:await randomPasswordHash(),kind:"PARTICULIER",status:"ACTIVE",emailVerifiedAt:new Date(),profile:{create:{displayName:identity.displayName??undefined,locale:"fr-FR",countryCode:"FR"}}},select:{id:true,status:true,emailVerifiedAt:true}});
     created=true;
     const credit=await grantWelcomeSiteCredit(user.id);
