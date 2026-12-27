@@ -13,6 +13,7 @@ import { evaluateListing } from "./publication.js";
 import { rejectListingAttemptForPolicy, descriptionContactIssues } from "./listing-content-policy.js";
 import { scheduleTrustedListingAutoApproval } from "./auto-approval.js";
 import { queueAdminRoleEmail, queueTransactionalEmail } from "./transactional-email.js";
+import { checkPendingListingCap } from "./listing-limits.js";
 
 const SESSION_COOKIE="pa_session";
 const GROWTH_ROLES=new Set(["SUPER_ADMIN","ADMIN","MARKETING","FINANCE"]);
@@ -76,6 +77,8 @@ async function submitPromotionDraftToModeration(listingId:string,userId:string){
   if(!current)return false;
   if(current.status==="PENDING"||current.status==="PUBLISHED")return true;
   if(current.status!=="DRAFT")return false;
+  const pendingCap=await checkPendingListingCap(userId,listingId);
+  if(!pendingCap.allowed)return false;
   const evaluated=await evaluateListing(listingId,userId);
   if(!evaluated?.ready)return false;
   const slug=current.slug??((evaluated.listing.title??"annonce").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"").slice(0,70)+"-"+randomUUID().slice(0,8));

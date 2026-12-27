@@ -14,6 +14,7 @@ import { categoryAttributeDefinitions, categoryBelongsToRootSlug } from "./categ
 import { rejectListingAttemptForPolicy, descriptionContactIssues } from "./listing-content-policy.js";
 import { applyWorkingCopyToOriginal, editSessionByWorkingId, finalizeEditSessionCleanup } from "./listing-edit-session.js";
 import {notifyFollowersForListing} from "./following.js";
+import { checkPendingListingCap } from "./listing-limits.js";
 import { rewardReferralAfterFirstPublishedListing } from "./referrals.js";
 
 const idParams = z.object({ id: z.string().min(1) });
@@ -317,6 +318,8 @@ export async function registerPublicationRoutes(app: FastifyInstance) {
     const originalForEdit=editSession?await prisma.listing.findFirst({where:{id:editSession.originalListingId,sellerId:user.id},select:{id:true,slug:true,publishedAt:true}}):null;
     if(editSession&&!originalForEdit)return reply.code(404).send({error:"edit_original_missing"});
     const targetId=editSession?.originalListingId??result.listing.id;
+    const pendingCap=await checkPendingListingCap(user.id,targetId);
+    if(!pendingCap.allowed)return reply.code(409).send({error:pendingCap.error,message:pendingCap.message});
     const slug = originalForEdit?.slug ?? result.listing.slug ?? `${slugify(result.listing.title!)}-${randomBytes(4).toString("hex")}`;
     const consentId = randomUUID();
     const userAgent = String(request.headers["user-agent"] ?? "").slice(0, 500) || null;

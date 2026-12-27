@@ -8,6 +8,7 @@ import { getSiteSettings } from "./admin-control.js";
 import { issueSession } from "./auth.js";
 import { grantWelcomeSiteCredit, WELCOME_SITE_CREDIT_MINOR } from "./site-credit.js";
 import { queueAdminRoleEmail, queueTransactionalEmail } from "./transactional-email.js";
+import { maybeAlertRegistrationSurge } from "./registration-surge.js";
 import { createTwoFactorLoginChallenge, isTwoFactorEnabled, verifyTwoFactorLoginChallenge } from "./two-factor.js";
 
 const OAUTH_2FA_COOKIE="pa_oauth_2fa";
@@ -81,6 +82,7 @@ async function linkOrCreate(identity:Identity){
     const credit=await grantWelcomeSiteCredit(user.id);
     await queueTransactionalEmail({userId:user.id,eventKind:"AUTH_WELCOME",title:"Bienvenue sur Petit Annonces 🎉",body:"Votre compte est actif. Votre crédit de bienvenue a été ajouté à votre compte, utilisable uniquement pour les services Petit Annonces.",actionUrl:"/mon-compte/portefeuille",metadata:{purpose:"WELCOME",welcomeCreditMinor:credit.grantedMinor||WELCOME_SITE_CREDIT_MINOR,oauthProvider:identity.provider}}).catch(()=>undefined);
     await queueAdminRoleEmail({roles:["SUPER_ADMIN","ADMIN"],eventKind:"ADMIN_NEW_REGISTRATION",title:"Nouvelle inscription sur Petit Annonces",body:`Un nouveau membre vient de créer un compte via ${identity.provider==="google"?"Google":"Apple"} : ${identity.displayName??identity.email} · ${identity.email} · PARTICULIER.`,actionUrl:`https://admin.petitannonces.fr/users?search=${encodeURIComponent(identity.email)}`,metadata:{purpose:"ADMIN_NEW_REGISTRATION",userId:user.id,kind:"PARTICULIER",status:"ACTIVE",channel:"OAUTH",oauthProvider:identity.provider}}).catch(()=>undefined);
+    await maybeAlertRegistrationSurge().catch(()=>undefined);
   }
 
   await prisma.$executeRawUnsafe(`INSERT INTO "OAuthAccount" ("id","userId","provider","providerSubject","providerEmail","updatedAt") VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP) ON CONFLICT ("provider","providerSubject") DO NOTHING`,randomUUID(),user.id,identity.provider,identity.subject,identity.email);

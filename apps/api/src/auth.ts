@@ -14,6 +14,7 @@ import { applyReferralCodeForUser, rewardReferralAfterEmailVerification } from "
 import { recordUserRiskEvent } from "./risk-engine.js";
 import { getBlockingSpamHold } from "./listing-content-policy.js";
 import { recordRegistrationAcquisition } from "./registration-acquisition.js";
+import { maybeAlertRegistrationSurge } from "./registration-surge.js";
 import { registrationEmail } from "./email-domain-policy.js";
 
 
@@ -61,7 +62,9 @@ async function getCurrentUser(request:FastifyRequest){const token=requestSession
 async function issueVerificationEmail(userId:string,email:string,client:"WEB"|"NATIVE"="WEB",next?:string|null){const verificationToken=newOpaqueToken();await prisma.emailVerificationToken.updateMany({where:{userId,usedAt:null},data:{usedAt:new Date()}});await prisma.emailVerificationToken.create({data:{userId,tokenHash:sha256(verificationToken),expiresAt:new Date(Date.now()+EMAIL_TOKEN_TTL_MS)}});await queueTransactionalEmail({userId,eventKind:"AUTH_VERIFY_EMAIL",title:"Confirmez votre adresse e-mail",body:`Confirmez l’adresse ${email} pour activer votre compte Petit Annonces. Ce lien est valable 24 heures.`,actionUrl:client==="NATIVE"?nativeVerificationActionUrl(verificationToken):verificationActionUrl(verificationToken,next),metadata:{purpose:"EMAIL_VERIFICATION",client}});return verificationToken}
 async function notifyAdminsNewRegistration(user:{id:string;email:string;kind:string;status:string},displayName:string|undefined,channel:"WEB"|"NATIVE"){
   const label=displayName?.trim()||user.email;
-  return queueAdminRoleEmail({roles:["SUPER_ADMIN","ADMIN"],eventKind:"ADMIN_NEW_REGISTRATION",title:"Nouvelle inscription sur Petit Annonces",body:`Un nouveau membre vient de créer un compte : ${label} · ${user.email} · ${user.kind}. Statut : ${user.status}.`,actionUrl:`https://admin.petitannonces.fr/users?search=${encodeURIComponent(user.email)}`,metadata:{purpose:"ADMIN_NEW_REGISTRATION",userId:user.id,kind:user.kind,status:user.status,channel}});
+  const queued=await queueAdminRoleEmail({roles:["SUPER_ADMIN","ADMIN"],eventKind:"ADMIN_NEW_REGISTRATION",title:"Nouvelle inscription sur Petit Annonces",body:`Un nouveau membre vient de créer un compte : ${label} · ${user.email} · ${user.kind}. Statut : ${user.status}.`,actionUrl:`https://admin.petitannonces.fr/users?search=${encodeURIComponent(user.email)}`,metadata:{purpose:"ADMIN_NEW_REGISTRATION",userId:user.id,kind:user.kind,status:user.status,channel}});
+  await maybeAlertRegistrationSurge().catch(()=>undefined);
+  return queued;
 }
 
 class VerificationUnavailable extends Error{}

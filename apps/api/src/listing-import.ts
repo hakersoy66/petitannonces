@@ -9,6 +9,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import sharp from "sharp";
 import { requireListingUser } from "./listing-auth.js";
+import { checkDailyListingCap } from "./listing-limits.js";
 import { getRuntimeIntegration } from "./admin-control.js";
 import { requireAdminRoles } from "./rbac.js";
 import { ensureImportLogTable, existingImport, importFingerprint, importHistory, recordImport } from "./import-log.js";
@@ -1199,6 +1200,8 @@ export async function registerListingImportRoutes(app:FastifyInstance){
       }
     }
     if(d.title&&!d.allowSimilarDuplicate){const similar=await prisma.$queryRawUnsafe<Array<{id:string;title:string|null;status:string;priceMinor:number|null;city:string|null}>>(`SELECT "id","title","status","priceMinor","city" FROM "Listing" WHERE "sellerId"=$1 AND "status" NOT IN ('EXPIRED','DELETED') AND (lower(COALESCE("title",''))=lower($2) OR lower(COALESCE("title",'')) LIKE '%'||lower($2)||'%' OR lower($2) LIKE '%'||lower(COALESCE("title",''))||'%') AND ($3::int IS NULL OR "priceMinor" IS NULL OR abs("priceMinor"-$3)<=GREATEST(500,ROUND($3*0.08))) AND ($4::text IS NULL OR lower(COALESCE("city",''))=lower($4)) ORDER BY "updatedAt" DESC LIMIT 1`,user.id,d.title,d.priceMinor??null,effectiveCity).catch(()=>[]);if(similar[0])return reply.send({duplicate:true,duplicateKind:"similar",listing:similar[0],editUrl:`/deposer-une-annonce?listingId=${encodeURIComponent(similar[0].id)}`});}
+    const dailyCap=await checkDailyListingCap(user);
+    if(!dailyCap.allowed)return reply.code(429).send({error:dailyCap.error,message:dailyCap.message});
     const listing=await prisma.listing.create({data:{sellerId:user.id,categoryId:category.id,title:d.title||undefined,description:cleanDescription&&cleanDescription.length>=20?cleanDescription:undefined,priceMinor:d.priceMinor??undefined,city:effectiveCity||undefined,postalCode:effectivePostalCode||undefined,draftSavedAt:new Date()},include:{category:true}});
     const recorded=await recordImport(user.id,listing.id,sourceType,d.sourceUrl,fingerprint);
     if(!recorded){await prisma.listing.delete({where:{id:listing.id}}).catch(()=>undefined);const winner=await existingImport(user.id,fingerprint,d.sourceUrl);if(winner){const existing=await prisma.listing.findFirst({where:{id:winner.listingId,sellerId:user.id},select:{id:true,title:true,status:true}});if(existing)return reply.send({duplicate:true,duplicateKind:"exact",listing:existing,editUrl:`/deposer-une-annonce?listingId=${encodeURIComponent(existing.id)}`});}return reply.code(409).send({error:"import_conflict"});}

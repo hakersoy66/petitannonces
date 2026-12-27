@@ -2,6 +2,7 @@ import {enforceAdminUserPermission} from "./admin-user-permissions.js";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@pa/database";
 import { canProfessionalPublish } from "./pro-reverification.js";
+import { getPendingListingState, MAX_PENDING_LISTINGS_PER_SELLER, PENDING_LISTING_LIMIT_ERROR, PENDING_LISTING_LIMIT_MESSAGE } from "./listing-limits.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { createPresignedUpload, makeStoredObjectPublic, publicObjectUrl, storageConfigured, uploadStoredObject, verifyStoredObject } from "./storage.js";
@@ -459,6 +460,10 @@ export async function registerProfessionalRoutes(app: FastifyInstance) {
       const invalid=listings.filter(x=>x.status!=="PUBLISHED").map(x=>({id:x.id,status:x.status}));if(invalid.length)return reply.code(409).send({error:"invalid_bulk_transition",action:"EXTEND_30",requiredStatus:"PUBLISHED",invalid});
       const subscription=await prisma.professionalSubscription.findFirst({where:{userId:ownerId,OR:[{status:"ACTIVE"},{status:"TRIALING",trialEndsAt:{gt:new Date()}}]},include:{plan:true},orderBy:{createdAt:"desc"}});if(!subscription?.plan.autoRenewListings)return reply.code(403).send({error:"auto_renew_not_in_plan"});
       await ensureListingLifecycleSchema();const ids=listings.map(x=>x.id);await prisma.$executeRawUnsafe(`UPDATE "ListingLifecycle" SET "expiresAt"=GREATEST("expiresAt",CURRENT_TIMESTAMP)+INTERVAL '30 days',"renewalCount"="renewalCount"+1,"lastRenewedAt"=CURRENT_TIMESTAMP,"updatedAt"=CURRENT_TIMESTAMP WHERE "listingId"=ANY($1::text[])`,ids);return reply.send({action:"EXTEND_30",count:ids.length,updated:ids.map(id=>({id}))});
+    }
+    if(body.data.action==="RESUME"){
+      const pendingState=await getPendingListingState(ownerId);
+      if(pendingState.count+listings.length>MAX_PENDING_LISTINGS_PER_SELLER)return reply.code(409).send({error:PENDING_LISTING_LIMIT_ERROR,message:PENDING_LISTING_LIMIT_MESSAGE,limit:MAX_PENDING_LISTINGS_PER_SELLER,pendingCount:pendingState.count});
     }
     const updated = await prisma.$transaction(listings.map(listing => {
       if (body.data.action === "PAUSE") return prisma.listing.update({where:{id:listing.id},data:{status:"SUSPENDED"},select:{id:true,status:true,storeId:true,priceMinor:true}});

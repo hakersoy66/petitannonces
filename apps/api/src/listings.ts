@@ -12,6 +12,7 @@ import { deleteStoredObject } from "./storage.js";
 import { categoryAttributeDefinitions } from "./category-attributes.js";
 import { rejectListingAttemptForPolicy, descriptionContactIssues } from "./listing-content-policy.js";
 import { discardListingEditSession, openListingEditSession } from "./listing-edit-session.js";
+import { checkDailyListingCap, checkPendingListingCap } from "./listing-limits.js";
 
 const idParams = z.object({ id: z.string().min(1) });
 const energyClass = z.enum(["A", "B", "C", "D", "E", "F", "G"]);
@@ -284,6 +285,8 @@ export async function registerListingRoutes(app: FastifyInstance) {
     if (!body.success) return reply.code(400).send({ error: "invalid_request" });
     const category = await prisma.category.findUnique({ where: { id: body.data.categoryId } });
     if (!category || !category.isActive) return reply.code(404).send({ error: "category_not_found" });
+    const dailyCap = await checkDailyListingCap(user);
+    if (!dailyCap.allowed) return reply.code(429).send({ error: dailyCap.error, message: dailyCap.message });
     const listing = await prisma.listing.create({ data: { sellerId: user.id, categoryId: category.id, draftSavedAt: null }, include: { category: true } });
     return reply.code(201).send({ listing, transient: true });
   });
@@ -656,6 +659,8 @@ export async function registerListingRoutes(app: FastifyInstance) {
     }
 
     if (errors.length) return reply.code(422).send({ ready: false, errors, warnings });
+    const pendingCap = await checkPendingListingCap(user.id, listing.id);
+    if (!pendingCap.allowed) return reply.code(409).send({ ready: false, error: pendingCap.error, message: pendingCap.message, errors: [pendingCap.error], warnings });
     const slug = `${slugify(listing.title!)}-${randomBytes(4).toString("hex")}`;
     return reply.send({ ready: true, listing: await prisma.listing.update({ where: { id: listing.id }, data: { status: "PENDING", slug } }), warnings });
   });
