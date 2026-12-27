@@ -3,11 +3,12 @@ import { queueAdminRoleEmail } from "./transactional-email.js";
 
 // Alerte administrateur en cas de pic d'inscriptions (tous canaux confondus).
 // Seuil calibré le 27/12/2026 sur les données des 7 derniers jours : le pic
-// horaire normal est de 2 inscriptions/heure ; le seuil est fixé au plancher
-// de 10 inscriptions/heure (environ 3x le pic normal, avec un minimum de 10).
+// horaire normal est de 2 inscriptions/heure ; le seuil, initialement fixé à
+// 10/heure, a été abaissé à 5/heure le 27/12/2026 sur décision de l'exploitant,
+// le cluster de la nuit précédente ayant culminé à environ 6 inscriptions/heure.
 // Au plus une alerte par heure : la déduplication s'appuie sur la présence
 // d'une alerte déjà en file dans NotificationDeliveryOutbox.
-export const REGISTRATION_SURGE_THRESHOLD_PER_HOUR = 10;
+export const REGISTRATION_SURGE_THRESHOLD_PER_HOUR = 5;
 export const REGISTRATION_SURGE_EVENT_KIND = "ADMIN_REGISTRATION_SURGE";
 
 export async function maybeAlertRegistrationSurge(): Promise<void> {
