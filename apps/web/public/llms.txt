@@ -1,0 +1,27 @@
+# PetitAnnonces.fr
+
+> Petites annonces en France : achetez et vendez près de chez vous. Véhicules, immobilier, high-tech, emploi, mode, maison et occasions en tout genre. Dépôt d'annonce gratuit pour les particuliers.
+
+## Parcourir les annonces
+
+- [Accueil](https://petitannonces.fr/) : annonces récentes et catégories
+- [Emploi](https://petitannonces.fr/categorie/emploi) : offres d'emploi près de chez vous
+- [Vacances](https://petitannonces.fr/vacances) : locations et offres de vacances
+- [Professionnels](https://petitannonces.fr/professionnels) : boutiques et vendeurs professionnels
+
+## Vendre
+
+- [Déposer une annonce gratuite](https://petitannonces.fr/deposer-annonce-gratuite)
+- [Vendre sa voiture](https://petitannonces.fr/vendre-voiture)
+- [Ouvrir une boutique pro](https://petitannonces.fr/ouvrir-boutique-pro)
+
+## Guides et conseils
+
+- [Blog](https://petitannonces.fr/blog) : guides d'achat et de vente d'occasion
+- [Acheter d'occasion en sécurité](https://petitannonces.fr/blog/acheter-occasion-securite)
+- [Rédiger une annonce efficace](https://petitannonces.fr/blog/rediger-annonce-efficace)
+- [Fixer le prix d'un objet d'occasion](https://petitannonces.fr/blog/fixer-prix-objet-occasion)
+
+## Optional
+
+- [Sitemap](https://petitannonces.fr/sitemap.xml)
