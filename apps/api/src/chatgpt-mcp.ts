@@ -100,6 +100,7 @@ export async function registerChatgptMcp(app:FastifyInstance){
  await app.register(async scope=>{
   scope.get('/chatgpt/oauth-protected-resource',async(_req,reply)=>reply.send({resource:RESOURCE,authorization_servers:[SITE],scopes_supported:[SCOPE],resource_policy_uri:SITE+'/confidentialite',resource_tos_uri:SITE+'/conditions-generales'}));
   scope.get('/chatgpt/oauth-authorization-server',async(_req,reply)=>reply.send({issuer:SITE,authorization_response_iss_parameter_supported:true,authorization_endpoint:SITE+'/api/chatgpt/authorize',token_endpoint:SITE+'/api/chatgpt/token',client_id_metadata_document_supported:true,token_endpoint_auth_methods_supported:['none'],response_types_supported:['code'],grant_types_supported:['authorization_code'],code_challenge_methods_supported:['S256'],scopes_supported:[SCOPE]}));
+  if(scope.hasContentTypeParser('application/x-www-form-urlencoded'))scope.removeContentTypeParser('application/x-www-form-urlencoded');
   scope.addContentTypeParser('application/x-www-form-urlencoded',{parseAs:'string',bodyLimit:8192},(_request,body,done)=>{try{const p=new URLSearchParams(String(body));if([...p.keys()].some(k=>p.getAll(k).length!==1))throw new Error('duplicate_form_parameter');done(null,Object.fromEntries(p))}catch(e){done(e as Error,undefined)}});
   scope.get('/chatgpt/authorize',async(req,reply)=>{
    noStore(reply);if(!await enabled())return reply.code(503).send({error:'integration_disabled'});
