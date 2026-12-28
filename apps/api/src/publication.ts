@@ -264,7 +264,9 @@ export async function registerPublicationRoutes(app: FastifyInstance) {
     await saveListingQualitySnapshot(result.listing.id,user.id,result.quality).catch(()=>undefined);
     const phoneRows=await prisma.$queryRawUnsafe<Array<{phoneVerified:boolean}>>(`SELECT ("phoneVerifiedAt" IS NOT NULL) AS "phoneVerified" FROM "UserProfile" WHERE "userId"=$1 LIMIT 1`,user.id);
     const phoneVerified=Boolean(phoneRows[0]?.phoneVerified);
-    const phoneVerificationRequired=requiresPhoneVerification(user.createdAt)&&!phoneVerified;
+    // Phone is not required for submission into moderation; paid extra listings are still protected.
+    const phoneVerificationRequired=false;
+    const phoneVerificationRequiredForPayment=requiresPhoneVerification(user.createdAt)&&!phoneVerified;
     const editSession=await editSessionByWorkingId(params.data.id,user.id);
     const duplicate=await findDuplicateListing(result.listing as unknown as DuplicateSource,user.id,[params.data.id,...(editSession?[editSession.originalListingId]:[])]);
     const fallbackComplianceId=editSession?.originalListingId??params.data.id;
@@ -277,7 +279,7 @@ export async function registerPublicationRoutes(app: FastifyInstance) {
     const renewalRequired=Boolean(lifecycle&&lifecycle.isExpired);
     const issues=issueDetails(result.errors,result.warnings);
     const publicationCapacity=user.kind==="PROFESSIONNEL"?await professionalPublicationCapacity(user.id,lifecycleId):null;
-    return reply.send({ ready: result.ready&&!renewalRequired&&!duplicate&&!publicationCapacity?.blocked&&!phoneVerificationRequired, publicationCapacity, phoneVerified, phoneVerificationRequired, manualModerationRequired:!phoneVerified||result.listing.category.domain==="ANIMAL", sellerKind:user.kind, compliance:{productSafety:safetyRows[0]??null,consumerDisclosure:disclosureRows[0]??null}, errors: result.errors, warnings: result.warnings, issues, quality: result.quality, summary: result.summary, duplicate:duplicate?duplicatePayload(duplicate):null, renewalRequired, renewal:lifecycle?{expiresAt:lifecycle.expiresAt,freeRenewalAvailable:!lifecycle.freeRenewalUsed,costMinor:lifecycle.freeRenewalUsed?LISTING_RENEWAL_COST_MINOR:0,currency:LISTING_RENEWAL_CURRENCY}:null, edit:editSession?{isolated:true,originalListingId:editSession.originalListingId,previousStatus:editSession.previousStatus}:null });
+    return reply.send({ ready: result.ready&&!renewalRequired&&!duplicate&&!publicationCapacity?.blocked, publicationCapacity, phoneVerified, phoneVerificationRequired, phoneVerificationRequiredForPayment, manualModerationRequired:!phoneVerified||result.listing.category.domain==="ANIMAL", sellerKind:user.kind, compliance:{productSafety:safetyRows[0]??null,consumerDisclosure:disclosureRows[0]??null}, errors: result.errors, warnings: result.warnings, issues, quality: result.quality, summary: result.summary, duplicate:duplicate?duplicatePayload(duplicate):null, renewalRequired, renewal:lifecycle?{expiresAt:lifecycle.expiresAt,freeRenewalAvailable:!lifecycle.freeRenewalUsed,costMinor:lifecycle.freeRenewalUsed?LISTING_RENEWAL_COST_MINOR:0,currency:LISTING_RENEWAL_CURRENCY}:null, edit:editSession?{isolated:true,originalListingId:editSession.originalListingId,previousStatus:editSession.previousStatus}:null });
   });
 
   app.post("/listings/:id/publish", async (request, reply) => {

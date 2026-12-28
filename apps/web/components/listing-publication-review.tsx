@@ -13,6 +13,7 @@ type PublicationCheck = {
   ready: boolean;
   phoneVerified?: boolean;
   phoneVerificationRequired?: boolean;
+  phoneVerificationRequiredForPayment?: boolean;
   manualModerationRequired?: boolean;
   renewalRequired?: boolean;
   publicationCapacity?: {cap:number|null;used:number;planName:string;blocked:boolean;extraPaid?:boolean;extraPriceMinor?:number}|null;
@@ -159,7 +160,7 @@ export function ListingPublicationReview({ listingId, promotionCode="", promotio
     return true;
   }
 
-  const canPayExtra=Boolean(listingId&&!check?.phoneVerificationRequired&&check?.publicationCapacity?.blocked&&!check.errors.length&&!check.duplicate&&!check.renewalRequired&&returnPolicyReady&&!extraBusy&&!publishing);
+  const canPayExtra=Boolean(listingId&&!check?.phoneVerificationRequired&&!check?.phoneVerificationRequiredForPayment&&check?.publicationCapacity?.blocked&&!check.errors.length&&!check.duplicate&&!check.renewalRequired&&returnPolicyReady&&!extraBusy&&!publishing);
   async function payExtra(){
     if(!canPayExtra||!listingId)return;
     setExtraBusy(true);setExtraMessage("");
@@ -262,6 +263,7 @@ export function ListingPublicationReview({ listingId, promotionCode="", promotio
       {loading && <div className={styles.loading}>Vérification de l’annonce…</div>}
       {check?.phoneVerificationRequired&&<div className={styles.publishHint}><AppIcon name="info"/><div><strong>Vérifiez votre téléphone pour publier</strong><span>Votre brouillon est conservé. Confirmez votre numéro par SMS puis revenez ici.</span><a href="/mon-compte/securite">Vérifier mon numéro</a></div></div>}
 
+      {check?.publicationCapacity?.blocked&&check.phoneVerificationRequiredForPayment&&<div className={styles.publishHint}><AppIcon name="info"/><div><strong>Vérifiez votre téléphone pour un achat supplémentaire</strong><span>La vérification SMS reste nécessaire pour payer une annonce supplémentaire. Vous pouvez libérer une place dans votre formule sans paiement.</span><a href="/mon-compte/securite">Vérifier mon numéro</a></div></div>}
       {check && (
         <>
           <div className={styles.summaryGrid}>

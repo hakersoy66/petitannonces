@@ -10,7 +10,9 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 // Existing accounts retain access; newer accounts must verify before sensitive actions.
 const PHONE_VERIFICATION_REQUIRED_FROM = new Date("2026-12-06T00:42:18Z");
 export function requiresPhoneVerification(createdAt:Date){return createdAt>=PHONE_VERIFICATION_REQUIRED_FROM;}
-const phoneProtectedActions=new Set(["/listings/:id/publish","/listings/:id/submit","/listings/:id/promotions","/billing/stripe/extra-listing/checkout","/conversations","/conversations/:id/messages","/conversations/:id/offers","/conversations/:id/attachments/upload-direct","/pro/stores"]);
+// Normal /publish submissions are allowed without SMS; unverified new sellers go to manual moderation.
+// Keep the legacy /submit gate and sensitive commerce/messaging actions protected.
+const phoneProtectedActions=new Set(["/listings/:id/submit","/listings/:id/promotions","/billing/stripe/extra-listing/checkout","/conversations","/conversations/:id/messages","/conversations/:id/offers","/conversations/:id/attachments/upload-direct","/pro/stores"]);
 export async function phoneVerificationPreHandler(request:FastifyRequest,reply:FastifyReply){
   if(request.method!=="POST"||!phoneProtectedActions.has(request.routeOptions.url??""))return;
   const bearer=request.headers.authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];

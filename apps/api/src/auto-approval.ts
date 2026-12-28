@@ -14,6 +14,7 @@ import { prepareListingSocialPost } from "./social-growth.js";
 import { notifyFollowersForListing } from "./following.js";
 import { notifyInstantSavedSearchesForListing } from "./saved-search-alerts.js";
 import { queueAdminRoleEmail } from "./transactional-email.js";
+import { requiresPhoneVerification } from "./phone-verification.js";
 
 const SETTINGS_KEY="moderation.autoApproval";
 const ADMIN_ROLES=["SUPER_ADMIN","ADMIN"] as const;
@@ -107,6 +108,8 @@ export async function evaluateAutoApprovalEligibility(sellerId:string,settings?:
   const manualApprovals=history[0]?.approved??0;
   const trustScore=Math.max(rep.trust.score,listingHistoryTrustScore(manualApprovals,ageDays));
   const base={trustScore,riskScore:risk.score,phoneVerified:Boolean(rep.metrics.phoneVerified),manualApprovals};
+  // The SMS-free submission change must not grant new sellers automatic publication.
+  if(requiresPhoneVerification(user.createdAt)&&!base.phoneVerified)return{eligible:false as const,reason:"phone_unverified_manual_review",...base};
   const verifiedProWithDocuments=professionalDocumentsVerified[0]?.eligible===true;
   if((cfg.requireEmailVerified||verifiedProWithDocuments)&&!user.emailVerifiedAt)return{eligible:false as const,reason:"email_not_verified",...base};
   // An explicit individual administrator grant replaces the automatic trust prerequisites.

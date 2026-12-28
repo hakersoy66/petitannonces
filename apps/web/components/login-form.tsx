@@ -9,16 +9,7 @@ function apiBase(){return (process.env.NEXT_PUBLIC_API_URL??"/api").replace(/\/$
 const CANONICAL_ORIGIN="https://petitannonces.fr";
 function safeDestination(path:string){return new URL(safeReturnPath(path)??"/mon-compte",CANONICAL_ORIGIN).href}
 function nextPaint(){return new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))}
-async function destinationAfterLogin(path:string){
-  try{
-    const response=await fetchWithTimeout(`${apiBase()}/account/security`,{credentials:"include",cache:"no-store"},5000);
-    if(response.ok){
-      const data=await response.json();
-      if(data.security?.phoneVerificationRequired)return safeDestination("/mon-compte/securite");
-    }
-  }catch{/* Preserve access if the optional status lookup is temporarily unavailable. */}
-  return safeDestination(path);
-}
+function destinationAfterLogin(path:string){return safeDestination(path)}
 async function fetchWithTimeout(input:RequestInfo|URL,init:RequestInit={},timeoutMs=12000){
   const controller=new AbortController();
   const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
