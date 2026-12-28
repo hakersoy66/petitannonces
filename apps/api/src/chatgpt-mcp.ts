@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { prisma } from '@pa/database';
 import { z } from 'zod';
@@ -14,6 +14,9 @@ const SCOPE='listings:manage';
 const token=()=>randomBytes(32).toString('base64url');
 const hash=(x:string)=>createHash('sha256').update(x).digest('hex');
 const pkce=(x:string)=>createHash('sha256').update(x).digest('base64url');
+// Stable, high-entropy values tied to the verified browser session prevent duplicate
+// submissions or repeated consent page loads from invalidating the same request.
+const consentValue=(sessionToken:string,purpose:'csrf'|'code',request:string,csrf='')=>createHmac('sha256',sessionToken).update(JSON.stringify(['petitannonces-chatgpt-v1',purpose,request,csrf])).digest('base64url');
 const opaque=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const field=z.string().trim().min(1).max(120);
 const slug=z.string().regex(/^[a-z0-9-]{1,120}$/);
@@ -50,6 +53,7 @@ const SETTINGS_KEY="integration.chatgpt_publishing";
 async function enabled(){const rows=await prisma.$queryRaw<Array<{value:unknown}>>`SELECT "value" FROM "AdminSetting" WHERE "key"=${SETTINGS_KEY}`;return rows[0]?.value===true}
 async function ensureSchema(){
  await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "ChatgptConsent" ("requestHash" TEXT PRIMARY KEY, "state" TEXT NOT NULL, "challenge" TEXT NOT NULL, "sessionId" TEXT REFERENCES "Session"(id) ON DELETE CASCADE, "csrfHash" TEXT, "expiresAt" TIMESTAMPTZ NOT NULL)`;
+ await prisma.$executeRaw`ALTER TABLE "ChatgptConsent" ADD COLUMN IF NOT EXISTS "decision" TEXT`;
  await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "ChatgptCode" ("codeHash" TEXT PRIMARY KEY,"sessionId" TEXT NOT NULL REFERENCES "Session"(id) ON DELETE CASCADE,"userId" TEXT NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,"challenge" TEXT NOT NULL,"expiresAt" TIMESTAMPTZ NOT NULL)`;
  await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "ChatgptGrant" ("accessHash" TEXT PRIMARY KEY,"sessionId" TEXT NOT NULL REFERENCES "Session"(id) ON DELETE CASCADE,"userId" TEXT NOT NULL REFERENCES "User"(id) ON DELETE CASCADE,"resource" TEXT NOT NULL,"scope" TEXT NOT NULL,"expiresAt" TIMESTAMPTZ NOT NULL)`;
  await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "ChatgptAttempt" ("userId" TEXT NOT NULL REFERENCES "User"(id) ON DELETE CASCADE, "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
@@ -111,17 +115,36 @@ export async function registerChatgptMcp(app:FastifyInstance){
     const a=parsed.data;const requestKey=token();await cleanupExpired();await prisma.$executeRaw`INSERT INTO "ChatgptConsent" ("requestHash","state","challenge","expiresAt") VALUES (${hash(requestKey)},${a.state},${a.code_challenge},NOW()+INTERVAL '10 minutes')`;return reply.redirect('/api/chatgpt/authorize?request='+requestKey);
    }
    const parsed=opaque.safeParse(q.request);if(!parsed.success)return reply.code(400).send({error:'invalid_request'});const key=parsed.data;
-   const rows=await prisma.$queryRaw<Array<{state:string;sessionId:string|null}>>`SELECT "state","sessionId" FROM "ChatgptConsent" WHERE "requestHash"=${hash(key)} AND "expiresAt">NOW()`;if(!rows.length)return reply.code(400).send({error:'expired_request'});
+   const rows=await prisma.$queryRaw<Array<{state:string;sessionId:string|null;decision:string|null}>>`SELECT "state","sessionId","decision" FROM "ChatgptConsent" WHERE "requestHash"=${hash(key)} AND "expiresAt">NOW()`;if(!rows.length)return reply.code(400).send({error:'expired_request'});
    const s=await browserSession(req);if(!s)return reply.redirect('/connexion?next='+encodeURIComponent('/api/chatgpt/authorize?request='+key));
    if(!activeSession(s)||await getBlockingSpamHold(req,s.user.id))return html(reply,'<h1>Connexion non autorisée</h1><p>Utilisez un compte vendeur actif, vérifié et sans privilèges administratifs.</p><p><a href="/mon-compte/securite">Sécurité du compte</a></p>');
-   const csrf=token();const updated=await prisma.$executeRaw`UPDATE "ChatgptConsent" SET "sessionId"=${s.id},"csrfHash"=${hash(csrf)} WHERE "requestHash"=${hash(key)} AND "expiresAt">NOW() AND ("sessionId" IS NULL OR "sessionId"=${s.id})`;if(!updated)return reply.code(403).send({error:'session_mismatch'});
+   if(rows[0]!.decision){if(rows[0]!.sessionId!==s.id)return reply.code(403).send({error:'session_mismatch'});return html(reply,'<h1>Demande déjà traitée</h1><p>Retournez dans ChatGPT pour continuer. Si la connexion n’a pas abouti, lancez une nouvelle demande.</p>')}
+   const csrf=consentValue(req.cookies.pa_session!,'csrf',key);const updated=await prisma.$executeRaw`UPDATE "ChatgptConsent" SET "sessionId"=${s.id},"csrfHash"=${hash(csrf)} WHERE "requestHash"=${hash(key)} AND "expiresAt">NOW() AND "decision" IS NULL AND ("sessionId" IS NULL OR "sessionId"=${s.id})`;if(!updated)return reply.code(403).send({error:'session_mismatch'});
    return html(reply,`<h1>Connecter ChatGPT</h1><p>Autoriser ChatGPT à accéder à vos annonces Petit Annonces et à créer des brouillons avec les photos que vous choisissez. Il pourra les soumettre à la modération après votre confirmation. Les photos seront hébergées par notre service média. Aucun accès aux messages, paiements ni paramètres de compte.</p><p>Vous pouvez interrompre l’accès en déconnectant la session Petit Annonces depuis la rubrique Sécurité. L’autorisation expire au plus tard dans une heure.</p><form method="post" action="/api/chatgpt/authorize"><input type="hidden" name="request" value="${escapeHtml(key)}"><input type="hidden" name="csrf" value="${escapeHtml(csrf)}"><button type="submit" name="approve" value="yes">Autoriser</button> <button type="submit" name="deny" value="yes">Refuser</button></form><p><small><a href="/confidentialite">Politique de confidentialité</a></small></p>`);
   });
   scope.post('/chatgpt/authorize',async(req,reply)=>{
    noStore(reply);if(!await enabled())return reply.code(503).send({error:'integration_disabled'});if(req.headers.origin!==SITE)return reply.code(403).send({error:'invalid_origin'});
    const p=z.object({request:opaque,csrf:opaque,approve:z.literal('yes').optional(),deny:z.literal('yes').optional()}).strict().safeParse(req.body);if(!p.success||Boolean(p.data.approve)===Boolean(p.data.deny))return reply.code(400).send({error:'invalid_request'});
    const s=await browserSession(req);if(!s||!activeSession(s)||await getBlockingSpamHold(req,s.user.id))return reply.code(403).send({error:'unauthenticated'});
-   const code=token();const state=await prisma.$transaction(async tx=>{const rows=await tx.$queryRaw<Array<{state:string;challenge:string}>>`DELETE FROM "ChatgptConsent" WHERE "requestHash"=${hash(p.data.request)} AND "csrfHash"=${hash(p.data.csrf)} AND "sessionId"=${s.id} AND "expiresAt">NOW() RETURNING "state","challenge"`;if(!rows[0])return null;if(p.data.approve)await tx.$executeRaw`INSERT INTO "ChatgptCode" ("codeHash","sessionId","userId","challenge","expiresAt") VALUES (${hash(code)},${s.id},${s.user.id},${rows[0].challenge},NOW()+INTERVAL '2 minutes')`;return rows[0].state});if(state===null)return reply.code(400).send({error:'invalid_consent'});return reply.redirect(authRedirect(state,p.data.approve?{code}:{error:'access_denied'}),303);
+   const code=consentValue(req.cookies.pa_session!,'code',p.data.request,p.data.csrf);const decision=p.data.approve?'approved':'denied';
+   const result=await prisma.$transaction(async tx=>{
+    const rows=await tx.$queryRaw<Array<{state:string;challenge:string;decision:string|null}>>`SELECT "state","challenge","decision" FROM "ChatgptConsent" WHERE "requestHash"=${hash(p.data.request)} AND "csrfHash"=${hash(p.data.csrf)} AND "sessionId"=${s.id} AND "expiresAt">NOW() FOR UPDATE`;
+    const row=rows[0];if(!row)return {kind:'invalid'} as const;
+    if(row.decision){
+     if(row.decision!==decision)return {kind:'completed'} as const;
+     if(decision==='approved'){
+      const existing=await tx.$queryRaw<Array<{ok:boolean}>>`SELECT EXISTS(SELECT 1 FROM "ChatgptCode" WHERE "codeHash"=${hash(code)} AND "sessionId"=${s.id} AND "userId"=${s.user.id} AND "expiresAt">NOW()) AS ok`;
+      if(!existing[0]?.ok)return {kind:'completed'} as const;
+     }
+     return {kind:'redirect',state:row.state} as const;
+    }
+    if(decision==='approved')await tx.$executeRaw`INSERT INTO "ChatgptCode" ("codeHash","sessionId","userId","challenge","expiresAt") VALUES (${hash(code)},${s.id},${s.user.id},${row.challenge},NOW()+INTERVAL '2 minutes')`;
+    await tx.$executeRaw`UPDATE "ChatgptConsent" SET "decision"=${decision} WHERE "requestHash"=${hash(p.data.request)}`;
+    return {kind:'redirect',state:row.state} as const;
+   });
+   if(result.kind==='invalid')return html(reply.code(400),'<h1>Demande expirée ou invalide</h1><p>Retournez dans ChatGPT et relancez la connexion. Aucun nouvel accès n’a été accordé.</p>');
+   if(result.kind==='completed')return html(reply,'<h1>Demande déjà traitée</h1><p>Retournez dans ChatGPT. Si nécessaire, lancez une nouvelle demande de connexion.</p>');
+   return reply.redirect(authRedirect(result.state,decision==='approved'?{code}:{error:'access_denied'}),303);
   });
   scope.post('/chatgpt/token',async(req,reply)=>{
    noStore(reply);if(!await enabled())return reply.code(503).send({error:'temporarily_unavailable'});const p=z.object({grant_type:z.literal('authorization_code'),client_id:z.literal(CLIENT),redirect_uri:z.literal(CALLBACK),resource:z.literal(RESOURCE),code:opaque,code_verifier:z.string().regex(/^[A-Za-z0-9._~-]{43,128}$/)}).strict().safeParse(req.body);if(!p.success)return reply.code(400).send({error:'invalid_request'});
