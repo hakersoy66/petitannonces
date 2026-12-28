@@ -1,4 +1,5 @@
 import DashboardDailyReport from "../../components/dashboard-daily-report";
+import ChatgptIntegration from "../../components/chatgpt-integration";
 import DashboardShortcuts from "../../components/dashboard-shortcuts";
 import { adminServerFetch } from "../../lib/server-api";
 import { AdminIcon, type AdminIconName } from "../../components/admin-icon";
@@ -87,7 +88,7 @@ export default async function AdminHome(){
    </section>
    <DashboardShortcuts items={visibleQuick}/>
   </div>
-  {viewer?.user?.roles?.some(role=>["SUPER_ADMIN","ADMIN"].includes(role))&&<DashboardDailyReport/>}
+  {viewer?.user?.roles?.some(role=>["SUPER_ADMIN","ADMIN"].includes(role))&&<><ChatgptIntegration/><DashboardDailyReport/></>}
   <div className="admin-workspace-columns admin-workspace-activity">
    <section className="admin-card admin-workspace-panel">
     <div className="admin-workspace-heading"><div><h2>Activité récente</h2><span>Comparaison des périodes</span></div></div>
