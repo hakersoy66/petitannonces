@@ -190,8 +190,39 @@ const GUIDES:Record<string,Guide>={
   ],
   links:[{href:"/categorie/ordinateurs-portables",label:"Ordinateurs portables d’occasion"},{href:"/categorie/high-tech",label:"High-tech d’occasion"},{href:"/blog/acheter-smartphone-occasion",label:"Acheter un smartphone d’occasion"},{href:"/blog/acheter-occasion-securite",label:"Acheter d’occasion en sécurité"}],
   faq:[{q:"Quelle est la vérification la plus importante sur un portable d’occasion ?",a:"L’état de la batterie, le bon fonctionnement de l’écran et du clavier, ainsi que la réinitialisation complète de l’appareil avant la remise."},{q:"Faut-il demander le chargeur d’origine ?",a:"C’est préférable. À défaut, vérifiez qu’un chargeur compatible adapté au modèle est fourni et fonctionne correctement."}]
+ },
+ "vendre-canape-occasion":{
+  title:"Vendre un canapé d’occasion : photos, mesures et prix",
+  description:"Mesures, état, photos et prix : la méthode pour vendre un canapé d’occasion entre particuliers, sans mauvaise surprise lors de la remise.",
+  eyebrow:"Maison & jardin",
+  intro:"Un canapé se vend d’abord sur des informations précises : dimensions exactes, état réel de l’assise et possibilité de le sortir du logement. Un acheteur qui peut vérifier ces points avant de se déplacer décide plus vite et annule moins souvent.",
+  sections:[
+   {title:"1. Mesurer le canapé et l’accès au logement",body:"Indiquez la longueur, la profondeur, la hauteur totale et la hauteur d’assise, ainsi que la largeur des portes et, si besoin, de la cage d’escalier ou de l’ascenseur. Précisez si le canapé se démonte, si les pieds se retirent et s’il s’agit d’un canapé fixe ou d’un canapé convertible.",bullets:["Longueur, profondeur et hauteur en centimètres","Canapé démontable ou non, pieds amovibles ou non","Étage, ascenseur et largeur de porte à vérifier"]},
+   {title:"2. Décrire l’état sans le minimiser",body:"Précisez la matière du revêtement, la couleur réelle, l’état des coussins et de l’assise, ainsi que les taches, décolorations, accrocs ou odeurs éventuels. Si le logement est fumeur ou accueille un animal, le mentionner évite une déception lors de la remise."},
+   {title:"3. Prendre des photos utiles, en lumière naturelle",body:"Photographiez le canapé entier de face, de trois quarts, l’assise de près, les accoudoirs et chaque défaut visible. Évitez les filtres et les photos trop sombres : l’acheteur compare la couleur et l’état à partir de vos images."},
+   {title:"4. Fixer un prix cohérent avec l’état et la logistique",body:"Comparez des canapés proches en taille, matière et état, en tenant compte du fait qu’un modèle volumineux coûte plus cher à transporter. Un prix réaliste, qui intègre cette contrainte, attire davantage de demandes sérieuses qu’un prix élevé suivi de longues négociations."},
+   {title:"5. Organiser l’enlèvement en toute sécurité",body:"Convenez à l’avance du jour, de l’heure, du nombre de personnes nécessaires et du moyen de paiement. Préparez le passage avant l’arrivée de l’acheteur et ne démontez rien de définitif tant que la vente n’est pas confirmée sur place."}
+  ],
+  links:[{href:"/categorie/maison-jardin",label:"Maison & jardin d’occasion"},{href:"/blog/fixer-prix-objet-occasion",label:"Fixer un prix d’occasion"},{href:"/blog/vendre-objet-occasion",label:"Vendre un objet d’occasion"},{href:"/blog/rediger-annonce-efficace",label:"Rédiger une annonce efficace"}],
+  faq:[{q:"Faut-il indiquer les dimensions exactes d’un canapé ?",a:"Oui. Longueur, profondeur et hauteur permettent à l’acheteur de vérifier qu’il rentre chez lui et dans son véhicule ou son ascenseur."},{q:"Dois-je mentionner une tache ou une usure ?",a:"Oui, avec une photo de près. Une description honnête évite un refus au moment de la remise et des échanges inutiles."}]
+ },
+ "preparer-demenagement-occasion":{
+  title:"Déménagement : vendre, donner et acheter d’occasion",
+  description:"Trier, vendre ce qui ne suit pas, acheter d’occasion pour le nouveau logement et organiser les remises : le guide pratique du déménagement.",
+  eyebrow:"Déménagement",
+  intro:"Un déménagement est le moment où l’on découvre ce que l’on possède vraiment. Trier tôt, vendre ce qui ne suivra pas et acheter d’occasion ce qui manque dans le nouveau logement réduit le volume à transporter et les achats neufs inutiles.",
+  sections:[
+   {title:"1. Trier pièce par pièce, le plus tôt possible",body:"Commencez par les pièces les moins utilisées et classez chaque objet en trois groupes : à emporter, à vendre ou donner, à recycler. Photographiez dès le tri les meubles et appareils que vous souhaitez vendre, tant qu’ils sont encore installés et faciles à présenter.",bullets:["À emporter : utile et adapté au nouveau logement","À vendre ou donner : en bon état mais inutile ou en double","À recycler : hors d’usage ou incomplet"]},
+   {title:"2. Vendre les meubles volumineux avant le jour J",body:"Canapés, armoires, tables et gros électroménager sont plus faciles à vendre lorsque l’acheteur peut venir les chercher sans précipitation. Indiquez les dimensions, l’étage et les conditions d’accès, et prévoyez une marge de temps plutôt qu’une remise la veille du départ."},
+   {title:"3. Acheter d’occasion ce qui manque, après avoir mesuré",body:"Mesurez d’abord les pièces, les portes et les emplacements prévus dans le nouveau logement. Recherchez ensuite meubles, électroménager et rangements d’occasion aux dimensions compatibles, au lieu d’acheter dans l’urgence des modèles inadaptés."},
+   {title:"4. Regrouper les remises et les enlèvements",body:"Proposez des créneaux regroupés pour les acheteurs et précisez qui démonte, qui porte et quel véhicule est nécessaire. Conservez les messages et les confirmations jusqu’à l’enlèvement effectif, surtout pour les objets volumineux."},
+   {title:"5. Prévoir une solution pour les invendus",body:"Si un objet ne trouve pas preneur à temps, envisagez le don à un proche, à une association ou via une annonce à petit prix, plutôt que de le transporter sans utilité. Vérifiez les règles locales pour les encombrants et la déchetterie de votre commune."}
+  ],
+  links:[{href:"/categorie/maison-jardin",label:"Maison & jardin d’occasion"},{href:"/categorie/electromenager",label:"Électroménager d’occasion"},{href:"/categorie/services",label:"Services entre particuliers"},{href:"/blog/vendre-objet-occasion",label:"Vendre un objet d’occasion"}],
+  faq:[{q:"Quand commencer à vendre avant un déménagement ?",a:"Le plus tôt possible, dès le tri. Les meubles volumineux demandent plus de temps, car l’acheteur doit organiser l’enlèvement."},{q:"Vaut-il mieux vendre ou donner un meuble ?",a:"S’il est en bon état et recherché, la vente est possible. S’il est difficile à transporter ou si le délai est court, le don peut être plus réaliste."}]
  }
 };
+
 
 function safe(value:unknown){return JSON.stringify(value).replace(/</g,"\\u003c")}
 export function generateStaticParams(){return Object.keys(GUIDES).map(slug=>({slug}))}

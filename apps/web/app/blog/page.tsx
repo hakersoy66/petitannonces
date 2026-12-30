@@ -26,6 +26,8 @@ const guides=[
   {href:"/blog/vendre-vetements-occasion",eyebrow:"Mode",title:"Vendre ses vêtements d’occasion",text:"Photos, tailles, mesures et prix pour vendre plus vite."},
   {href:"/blog/acheter-moto-occasion",eyebrow:"Motos",title:"Acheter une moto d’occasion",text:"Permis, état, documents et essai : les vérifications avant l’achat."},
   {href:"/blog/acheter-ordinateur-portable-occasion",eyebrow:"High-tech",title:"Acheter un ordinateur portable d’occasion",text:"Écran, batterie, performances et stockage : quoi vérifier avant de payer."},
+  {href:"/blog/vendre-canape-occasion",eyebrow:"Maison & jardin",title:"Vendre un canapé d’occasion",text:"Mesures, état, photos et prix pour vendre un canapé entre particuliers."},
+  {href:"/blog/preparer-demenagement-occasion",eyebrow:"Déménagement",title:"Déménagement : vendre et acheter d’occasion",text:"Trier, vendre les volumineux et équiper le nouveau logement en occasion."},
   {href:"/vendre-voiture",eyebrow:"Automobile",title:"Vendre une voiture d’occasion",text:"Le parcours dédié à la vente automobile et les informations à préparer avant publication."},
   {href:"/observatoire",eyebrow:"Données",title:"Observatoire des petites annonces",text:"Villes les plus actives, catégories, nouvelles publications et données agrégées du catalogue."}
 ];
