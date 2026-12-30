@@ -4307,6 +4307,7 @@ export const DISPOSABLE_EMAIL_DOMAINS_DATA: ReadonlySet<string> = new Set([
   "gasuda.com",
   "gav0.com",
   "gavrom.com",
+  "gavthijokes.com",
   "gawab.com",
   "gaxetovemail.com",
   "gbcmail.win",
